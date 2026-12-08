@@ -26,7 +26,7 @@
 #include "Recipe.h"
 #include "Order.h"
 #include <string>
-
+#include <memory>
 
 USING_NS_CC;
 
@@ -97,8 +97,10 @@ bool HelloWorld::init()
     else
     {
         // position the label on the center of the screen
-        label->setPosition(Vec2(origin.x + visibleSize.width/2,
-                                origin.y + visibleSize.height - label->getContentSize().height));
+        label->setAnchorPoint(cocos2d::Vec2(0.5f, 1.0f));
+        label->setPosition(cocos2d::Vec2(
+            origin.x + visibleSize.width / 2.0f,
+            origin.y + visibleSize.height - 12.0f));
 
         // add the label as a child to this layer
         this->addChild(label, 1);
@@ -188,12 +190,26 @@ bool HelloWorld::init()
     const bool queueTimeoutTestsPassed =
         timedDelivery == 60 && repeatTimedDelivery == 0;
 
+    restaurant::OrderQueue limitedQueue;
+    limitedQueue.addOrder(1);
+    limitedQueue.addOrder(10, restaurant::Dish::PanFriedMeat);
+
+    const bool fullQueueRejected =
+        !limitedQueue.tryAddOrder(2, 10, restaurant::Dish::TomatoMeatPlatter);
+
+    limitedQueue.tickOneSecond();
+
+    const bool expiredOrderFreedSlot =
+        limitedQueue.tryAddOrder(2, 10, restaurant::Dish::TomatoMeatPlatter);
+
+    const bool orderLimitTestsPassed = fullQueueRejected && expiredOrderFreedSlot;
+
     const bool orderTestsPassed =
         wrongPlateRejected && correctPlateScored && repeatDeliveryRejected &&
         expiredOrderRejected && activeOrderScored &&
         firstSalad == 60 && secondSalad == 60 && thirdSalad == 0 &&
         unmatchedSalad == 0 && platter == 100 && meat == 50 && repeatMeat == 0 &&
-        queueTimeoutTestsPassed;
+        queueTimeoutTestsPassed && orderLimitTestsPassed;
 
     if (label != nullptr) {
         if (!passed) {
@@ -212,20 +228,104 @@ bool HelloWorld::init()
                     demoQueue.addOrder(8);
                     demoQueue.addOrder(12, restaurant::Dish::PanFriedMeat);
 
-                    label->setString("Salad: 8s | Meat: 12s");
+                    label->setString("Round: 15s\nSalad: 8s | Meat: 12s");
+                    struct RoundDemo {
+                        restaurant::OrderQueue orders;
+                        int score = 0;
+                        bool finished = false;
+                        bool paused = false;
+                        std::string feedback = "Press Space to serve salad";
+                    };
 
-                    this->schedule([label, demoQueue](float) mutable {
+                    auto round = std::make_shared<RoundDemo>();
+                    round->orders = demoQueue;
+
+                    int elapsedSeconds = 0;
+                    std::size_t nextDish = 2;
+
+                    this->schedule([this, label, round, elapsedSeconds, nextDish](float) mutable {
+                        if (round->paused) {
+                            label->setString("Paused\nPress P to resume");
+                            return;
+                        }
+                        auto& demoQueue = round->orders;
+                        const restaurant::Dish rotation[] = {
+                            restaurant::Dish::Salad,
+                            restaurant::Dish::PanFriedMeat,
+                            restaurant::Dish::TomatoMeatPlatter
+                        };
+
                         demoQueue.tickOneSecond();
+                        ++elapsedSeconds;
 
-                        const int saladSeconds = demoQueue.remainingSeconds(0);
-                        const int meatSeconds = demoQueue.remainingSeconds(1);
-                        const std::string saladText = saladSeconds > 0
-                            ? std::to_string(saladSeconds) + "s" : "Expired";
-                        const std::string meatText = meatSeconds > 0
-                            ? std::to_string(meatSeconds) + "s" : "Expired";
+                        if (elapsedSeconds >= 15) {
+                            round->finished = true;
+                            label->setString("Round over\nScore: " + std::to_string(round->score) +
+                                (round->score >= 60 ? " | Passed" : " | Not passed"));
+                            this->unschedule("demo-order-countdown");
+                            return;
+                        }
 
-                        label->setString("Salad: " + saladText + " | Meat: " + meatText);
+                        if (elapsedSeconds % 3 == 0 &&
+                            demoQueue.tryAddOrder(2, 10, rotation[nextDish])) {
+                            nextDish = (nextDish + 1) % 3;
+                        }
+
+                        std::string orderText;
+                        for (const auto& order : demoQueue.orders()) {
+                            if (!order.isActive()) {
+                                continue;
+                            }
+                            
+                            if (!orderText.empty()) {
+                                orderText += " | ";
+                            }
+
+                            switch (order.dish()) {
+                                case restaurant::Dish::Salad:
+                                    orderText += "Salad: ";
+                                    break;
+                                case restaurant::Dish::PanFriedMeat:
+                                    orderText += "Meat: ";
+                                    break;
+                                case restaurant::Dish::TomatoMeatPlatter:
+                                    orderText += "Platter: ";
+                                    break;
+                            }
+
+                            orderText += std::to_string(order.remainingSeconds()) + "s";
+                        }
+
+                        const int roundSecondsLeft = 15 - elapsedSeconds;
+                        const std::string roundText = "Round: " + std::to_string(roundSecondsLeft) +
+                            "s | Score: " + std::to_string(round->score);
+
+                        label->setString(roundText + "\n" +
+                            (orderText.empty() ? "Waiting for orders" : orderText) +
+                            "\n" + round->feedback);
                         }, 1.0f, "demo-order-countdown");
+                    auto keyboard = cocos2d::EventListenerKeyboard::create();
+                    keyboard->onKeyReleased = [round, lettuce, tomato](
+                        cocos2d::EventKeyboard::KeyCode key, cocos2d::Event*) {
+                            if (round->finished) {
+                                return;
+                            }
+
+                            if (key == cocos2d::EventKeyboard::KeyCode::KEY_P) {
+                                round->paused = !round->paused;
+                                return;
+                            }
+
+                            if (key == cocos2d::EventKeyboard::KeyCode::KEY_SPACE && !round->paused) {
+                                const int points = round->orders.deliver({ lettuce, tomato });
+                                round->score += points;
+                                round->feedback = points > 0
+                                    ? "Salad served: +60"
+                                    : "No active salad order";
+                            }
+                        };
+
+                    this->getEventDispatcher()->addEventListenerWithSceneGraphPriority(keyboard, this);
                 }
             }
         }

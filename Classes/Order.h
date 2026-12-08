@@ -48,6 +48,15 @@ namespace restaurant {
             }
             return points;
         }
+        Dish dish() const
+        {
+            return dish_;
+        }
+        bool isActive() const
+        {
+            return !completed_ && remainingSeconds_ > 0;
+        }
+
         int remainingSeconds() const
         {
             return remainingSeconds_;
@@ -64,6 +73,25 @@ namespace restaurant {
         {
             orders_.emplace_back(seconds, dish);
         }
+
+        bool tryAddOrder(std::size_t maxActiveOrders, int seconds, Dish dish)
+        {
+            std::size_t activeCount = 0;
+
+            for (const auto& order : orders_) {
+                if (order.isActive()) {
+                    ++activeCount;
+                }
+            }
+
+            if (activeCount >= maxActiveOrders) {
+                return false;
+            }
+
+            addOrder(seconds, dish);
+            return true;
+        }
+
         void tickOneSecond()
         {
             for (auto& order : orders_) {
@@ -83,6 +111,10 @@ namespace restaurant {
         int remainingSeconds(std::size_t index) const
         {
             return orders_.at(index).remainingSeconds();
+        }
+        const std::vector<Order>& orders() const
+        {
+            return orders_;
         }
     private:
         std::vector<Order> orders_;
