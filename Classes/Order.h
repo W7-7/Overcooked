@@ -48,7 +48,10 @@ namespace restaurant {
             }
             return points;
         }
-
+        int remainingSeconds() const
+        {
+            return remainingSeconds_;
+        }
     private:
         int remainingSeconds_;
         Dish dish_;
@@ -61,7 +64,12 @@ namespace restaurant {
         {
             orders_.emplace_back(seconds, dish);
         }
-
+        void tickOneSecond()
+        {
+            for (auto& order : orders_) {
+                order.tickOneSecond();
+            }
+        }
         int deliver(const std::vector<Ingredient>& plate)
         {
             for (auto& order : orders_) {
@@ -72,7 +80,10 @@ namespace restaurant {
             }
             return 0;
         }
-
+        int remainingSeconds(std::size_t index) const
+        {
+            return orders_.at(index).remainingSeconds();
+        }
     private:
         std::vector<Order> orders_;
     };

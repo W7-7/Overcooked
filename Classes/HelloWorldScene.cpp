@@ -25,6 +25,8 @@
 #include "HelloWorldScene.h"
 #include "Recipe.h"
 #include "Order.h"
+#include <string>
+
 
 USING_NS_CC;
 
@@ -176,11 +178,22 @@ bool HelloWorld::init()
     const int meat = mixedQueue.deliver({ cookedMeat });
     const int repeatMeat = mixedQueue.deliver({ cookedMeat });
 
+    restaurant::OrderQueue timedQueue;
+    timedQueue.addOrder(1);
+    timedQueue.addOrder(2);
+    timedQueue.tickOneSecond();
+
+    const int timedDelivery = timedQueue.deliver({ lettuce, tomato });
+    const int repeatTimedDelivery = timedQueue.deliver({ lettuce, tomato });
+    const bool queueTimeoutTestsPassed =
+        timedDelivery == 60 && repeatTimedDelivery == 0;
+
     const bool orderTestsPassed =
         wrongPlateRejected && correctPlateScored && repeatDeliveryRejected &&
         expiredOrderRejected && activeOrderScored &&
         firstSalad == 60 && secondSalad == 60 && thirdSalad == 0 &&
-        unmatchedSalad == 0 && platter == 100 && meat == 50 && repeatMeat == 0;
+        unmatchedSalad == 0 && platter == 100 && meat == 50 && repeatMeat == 0 &&
+        queueTimeoutTestsPassed;
 
     if (label != nullptr) {
         if (!passed) {
@@ -194,7 +207,26 @@ bool HelloWorld::init()
                 label->setString("Platter tests failed");
             }
             else {
-                label->setString(orderTestsPassed ? "Mixed order tests passed" : "Order tests failed");
+                if (orderTestsPassed) {
+                    restaurant::OrderQueue demoQueue;
+                    demoQueue.addOrder(8);
+                    demoQueue.addOrder(12, restaurant::Dish::PanFriedMeat);
+
+                    label->setString("Salad: 8s | Meat: 12s");
+
+                    this->schedule([label, demoQueue](float) mutable {
+                        demoQueue.tickOneSecond();
+
+                        const int saladSeconds = demoQueue.remainingSeconds(0);
+                        const int meatSeconds = demoQueue.remainingSeconds(1);
+                        const std::string saladText = saladSeconds > 0
+                            ? std::to_string(saladSeconds) + "s" : "Expired";
+                        const std::string meatText = meatSeconds > 0
+                            ? std::to_string(meatSeconds) + "s" : "Expired";
+
+                        label->setString("Salad: " + saladText + " | Meat: " + meatText);
+                        }, 1.0f, "demo-order-countdown");
+                }
             }
         }
     }
