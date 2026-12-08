@@ -23,6 +23,7 @@
  ****************************************************************************/
 
 #include "HelloWorldScene.h"
+#include "Recipe.h"
 
 USING_NS_CC;
 
@@ -114,7 +115,52 @@ bool HelloWorld::init()
         // add the sprite as a child to this layer
         this->addChild(sprite, 0);
     }
+    using namespace restaurant;
+
+    const Ingredient lettuce{ IngredientType::Lettuce, true, HeatState::Unheated };
+    const Ingredient tomato{ IngredientType::Tomato, true, HeatState::Unheated };
+    const Ingredient cookedTomato{ IngredientType::Tomato, true, HeatState::Cooked };
+
+    const bool passed =
+        isVegetableSalad({ lettuce, tomato }) &&
+        isVegetableSalad({ tomato, lettuce }) &&
+        !isVegetableSalad({ lettuce }) &&
+        !isVegetableSalad({ lettuce, tomato, tomato }) &&
+        !isVegetableSalad({ lettuce, cookedTomato });
+
+    const Ingredient cookedMeat{ IngredientType::Meat, false, HeatState::Cooked };
+    const Ingredient rawMeat{ IngredientType::Meat, false, HeatState::Unheated };
+    const Ingredient burntMeat{ IngredientType::Meat, false, HeatState::Burnt };
+
+    const bool meatTestsPassed =
+        isPanFriedMeat({ cookedMeat }) &&
+        !isPanFriedMeat({ rawMeat }) &&
+        !isPanFriedMeat({ burntMeat });
+
+    const Ingredient unchoppedCookedTomato{
+    IngredientType::Tomato, false, HeatState::Cooked
+    };
+
+    const bool platterTestsPassed =
+        isTomatoMeatPlatter({ cookedTomato, cookedMeat }) &&
+        isTomatoMeatPlatter({ cookedMeat, cookedTomato }) &&
+        !isTomatoMeatPlatter({ tomato, cookedMeat }) &&
+        !isTomatoMeatPlatter({ unchoppedCookedTomato, cookedMeat }) &&
+        !isTomatoMeatPlatter({ cookedTomato, burntMeat });
+
+    if (label != nullptr) {
+        if (!passed) {
+            label->setString("Salad tests failed");
+        }
+        else if (!meatTestsPassed) {
+            label->setString("Meat tests failed");
+        }
+        else {
+            label->setString(platterTestsPassed ? "All recipe tests passed" : "Platter tests failed");
+        }
+    }
     return true;
+
 }
 
 
