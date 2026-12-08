@@ -149,30 +149,38 @@ bool HelloWorld::init()
         !isTomatoMeatPlatter({ unchoppedCookedTomato, cookedMeat }) &&
         !isTomatoMeatPlatter({ cookedTomato, burntMeat });
 
-    restaurant::SaladOrder order;
-    int score = 0;
+    restaurant::Order order;
+    const bool wrongPlateRejected = order.deliver({ lettuce }) == 0;
+    const bool correctPlateScored = order.deliver({ lettuce, tomato }) == 60;
+    const bool repeatDeliveryRejected = order.deliver({ lettuce, tomato }) == 0;
 
-    score += order.deliver({ lettuce });
-    const bool wrongPlateRejected = score == 0;
-
-    score += order.deliver({ lettuce, tomato });
-    const bool correctPlateScored = score == 60;
-
-    score += order.deliver({ lettuce, tomato });
-    const bool repeatDeliveryDidNotScore = score == 60;
-
-    restaurant::SaladOrder firstOrder(1);
-    restaurant::SaladOrder secondOrder(2);
-
+    restaurant::Order firstOrder(1);
+    restaurant::Order secondOrder(2);
     firstOrder.tickOneSecond();
     secondOrder.tickOneSecond();
-
     const bool expiredOrderRejected = firstOrder.deliver({ lettuce, tomato }) == 0;
     const bool activeOrderScored = secondOrder.deliver({ lettuce, tomato }) == 60;
 
+    restaurant::OrderQueue saladQueue;
+    saladQueue.addOrder();
+    saladQueue.addOrder();
+    const int firstSalad = saladQueue.deliver({ lettuce, tomato });
+    const int secondSalad = saladQueue.deliver({ lettuce, tomato });
+    const int thirdSalad = saladQueue.deliver({ lettuce, tomato });
+
+    restaurant::OrderQueue mixedQueue;
+    mixedQueue.addOrder(60, restaurant::Dish::PanFriedMeat);
+    mixedQueue.addOrder(60, restaurant::Dish::TomatoMeatPlatter);
+    const int unmatchedSalad = mixedQueue.deliver({ lettuce, tomato });
+    const int platter = mixedQueue.deliver({ cookedTomato, cookedMeat });
+    const int meat = mixedQueue.deliver({ cookedMeat });
+    const int repeatMeat = mixedQueue.deliver({ cookedMeat });
+
     const bool orderTestsPassed =
-        wrongPlateRejected && correctPlateScored && repeatDeliveryDidNotScore &&
-        expiredOrderRejected && activeOrderScored;
+        wrongPlateRejected && correctPlateScored && repeatDeliveryRejected &&
+        expiredOrderRejected && activeOrderScored &&
+        firstSalad == 60 && secondSalad == 60 && thirdSalad == 0 &&
+        unmatchedSalad == 0 && platter == 100 && meat == 50 && repeatMeat == 0;
 
     if (label != nullptr) {
         if (!passed) {
@@ -186,7 +194,7 @@ bool HelloWorld::init()
                 label->setString("Platter tests failed");
             }
             else {
-                label->setString(orderTestsPassed ? "Order tests passed" : "Order tests failed");
+                label->setString(orderTestsPassed ? "Mixed order tests passed" : "Order tests failed");
             }
         }
     }

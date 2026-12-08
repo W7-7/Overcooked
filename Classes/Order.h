@@ -4,9 +4,16 @@
 
 namespace restaurant {
 
-    class SaladOrder {
+    enum class Dish {
+        Salad,
+        PanFriedMeat,
+        TomatoMeatPlatter
+    };
+
+    class Order {
     public:
-        explicit SaladOrder(int seconds = 60) : remainingSeconds_(seconds)
+        explicit Order(int seconds = 60, Dish dish = Dish::Salad)
+            : remainingSeconds_(seconds), dish_(dish)
         {
         }
 
@@ -19,17 +26,55 @@ namespace restaurant {
 
         int deliver(const std::vector<Ingredient>& plate)
         {
-            if (completed_ || remainingSeconds_ <= 0 || !isVegetableSalad(plate)) {
+            if (completed_ || remainingSeconds_ <= 0) {
                 return 0;
             }
 
-            completed_ = true;
-            return 60;
+            int points = 0;
+            switch (dish_) {
+                case Dish::Salad:
+                    points = isVegetableSalad(plate) ? 60 : 0;
+                    break;
+                case Dish::PanFriedMeat:
+                    points = isPanFriedMeat(plate) ? 50 : 0;
+                    break;
+                case Dish::TomatoMeatPlatter:
+                    points = isTomatoMeatPlatter(plate) ? 100 : 0;
+                    break;
+            }
+
+            if (points > 0) {
+                completed_ = true;
+            }
+            return points;
         }
 
     private:
         int remainingSeconds_;
+        Dish dish_;
         bool completed_ = false;
+    };
+
+    class OrderQueue {
+    public:
+        void addOrder(int seconds = 60, Dish dish = Dish::Salad)
+        {
+            orders_.emplace_back(seconds, dish);
+        }
+
+        int deliver(const std::vector<Ingredient>& plate)
+        {
+            for (auto& order : orders_) {
+                const int points = order.deliver(plate);
+                if (points > 0) {
+                    return points;
+                }
+            }
+            return 0;
+        }
+
+    private:
+        std::vector<Order> orders_;
     };
 
 }
