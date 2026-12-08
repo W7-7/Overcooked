@@ -24,6 +24,7 @@
 
 #include "HelloWorldScene.h"
 #include "Recipe.h"
+#include "Order.h"
 
 USING_NS_CC;
 
@@ -148,6 +149,31 @@ bool HelloWorld::init()
         !isTomatoMeatPlatter({ unchoppedCookedTomato, cookedMeat }) &&
         !isTomatoMeatPlatter({ cookedTomato, burntMeat });
 
+    restaurant::SaladOrder order;
+    int score = 0;
+
+    score += order.deliver({ lettuce });
+    const bool wrongPlateRejected = score == 0;
+
+    score += order.deliver({ lettuce, tomato });
+    const bool correctPlateScored = score == 60;
+
+    score += order.deliver({ lettuce, tomato });
+    const bool repeatDeliveryDidNotScore = score == 60;
+
+    restaurant::SaladOrder firstOrder(1);
+    restaurant::SaladOrder secondOrder(2);
+
+    firstOrder.tickOneSecond();
+    secondOrder.tickOneSecond();
+
+    const bool expiredOrderRejected = firstOrder.deliver({ lettuce, tomato }) == 0;
+    const bool activeOrderScored = secondOrder.deliver({ lettuce, tomato }) == 60;
+
+    const bool orderTestsPassed =
+        wrongPlateRejected && correctPlateScored && repeatDeliveryDidNotScore &&
+        expiredOrderRejected && activeOrderScored;
+
     if (label != nullptr) {
         if (!passed) {
             label->setString("Salad tests failed");
@@ -156,7 +182,12 @@ bool HelloWorld::init()
             label->setString("Meat tests failed");
         }
         else {
-            label->setString(platterTestsPassed ? "All recipe tests passed" : "Platter tests failed");
+            if (!platterTestsPassed) {
+                label->setString("Platter tests failed");
+            }
+            else {
+                label->setString(orderTestsPassed ? "Order tests passed" : "Order tests failed");
+            }
         }
     }
     return true;
