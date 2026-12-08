@@ -92,11 +92,19 @@ namespace restaurant {
             return true;
         }
 
-        void tickOneSecond()
+        int tickOneSecond()
         {
+            int expiredCount = 0;
+
             for (auto& order : orders_) {
+                const bool wasActive = order.isActive();
                 order.tickOneSecond();
+                if (wasActive && !order.isActive()) {
+                    ++expiredCount;
+                }
             }
+
+            return expiredCount;
         }
         int deliver(const std::vector<Ingredient>& plate)
         {
