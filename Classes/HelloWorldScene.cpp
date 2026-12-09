@@ -25,6 +25,7 @@
 #include "HelloWorldScene.h"
 #include "Recipe.h"
 #include "Order.h"
+#include "PlateDelivery.h"
 #include <string>
 #include <memory>
 
@@ -119,6 +120,7 @@ bool HelloWorld::init()
 
         // add the sprite as a child to this layer
         this->addChild(sprite, 0);
+        sprite->setVisible(false);
     }
     using namespace restaurant;
 
@@ -203,8 +205,29 @@ bool HelloWorld::init()
         limitedQueue.tryAddOrder(2, 10, restaurant::Dish::TomatoMeatPlatter);
 
     const bool orderLimitTestsPassed = fullQueueRejected && expiredOrderFreedSlot;
+    restaurant::OrderQueue plateTestOrders;
+    plateTestOrders.addOrder();
 
+    kitchen::Plate testPlate;
+    auto testLettuce = std::make_unique<kitchen::Food>(kitchen::FoodType::Lettuce);
+    auto testTomato = std::make_unique<kitchen::Food>(kitchen::FoodType::Tomato);
+
+    const bool lettuceAdded = testLettuce->tryCut() && testPlate.tryAdd(testLettuce);
+    const auto failedDelivery = restaurant::submitKitchenPlate(plateTestOrders, testPlate);
+    const bool failedPlateKept =
+        failedDelivery.status == restaurant::DeliveryStatus::InvalidRecipe &&
+        failedDelivery.points == 0 && testPlate.size() == 1;
+
+    const bool tomatoAdded = testTomato->tryCut() && testPlate.tryAdd(testTomato);
+    const auto successfulDelivery = restaurant::submitKitchenPlate(plateTestOrders, testPlate);
+    const bool successfulPlateCleared =
+        successfulDelivery.status == restaurant::DeliveryStatus::Served &&
+        successfulDelivery.points == 60 && testPlate.size() == 0;
+
+    const bool plateTestPassed =
+        lettuceAdded && failedPlateKept && tomatoAdded && successfulPlateCleared;
     const bool orderTestsPassed =
+        plateTestPassed &&
         wrongPlateRejected && correctPlateScored && repeatDeliveryRejected &&
         expiredOrderRejected && activeOrderScored &&
         firstSalad == 60 && secondSalad == 60 && thirdSalad == 0 &&
@@ -301,18 +324,18 @@ bool HelloWorld::init()
                             }
                             
                             if (!orderText.empty()) {
-                                orderText += " | ";
+                                orderText += "\n";
                             }
 
                             switch (order.dish()) {
                                 case restaurant::Dish::Salad:
-                                    orderText += "Salad: ";
+                                    orderText += "Salad: cut lettuce + cut tomato, ";
                                     break;
                                 case restaurant::Dish::PanFriedMeat:
-                                    orderText += "Meat: ";
+                                    orderText += "Meat: cook meat, ";
                                     break;
                                 case restaurant::Dish::TomatoMeatPlatter:
-                                    orderText += "Platter: ";
+                                    orderText += "Platter: cut then cook tomato + cooked meat, ";
                                     break;
                             }
 
@@ -329,7 +352,7 @@ bool HelloWorld::init()
                             "\n" + round->feedback);
                         }, 1.0f, "demo-order-countdown");
                     auto keyboard = cocos2d::EventListenerKeyboard::create();
-                    keyboard->onKeyReleased = [round, lettuce, tomato, cookedTomato, cookedMeat](
+                    keyboard->onKeyReleased = [round, lettuce, tomato, cookedTomato, cookedMeat, burntMeat](
                         cocos2d::EventKeyboard::KeyCode key, cocos2d::Event*) {
                             using KeyCode = cocos2d::EventKeyboard::KeyCode;
 
@@ -356,29 +379,45 @@ bool HelloWorld::init()
                                 return;
                             }
 
-                            int points = 0;
+                            std::vector<restaurant::Ingredient> plate;
                             switch (key) {
                                 case KeyCode::KEY_1:
                                 case KeyCode::KEY_SPACE:
-                                    points = round->orders.deliver({ lettuce, tomato });
+                                    plate = { lettuce, tomato };
                                     break;
                                 case KeyCode::KEY_2:
-                                    points = round->orders.deliver({ cookedMeat });
+                                    plate = { cookedMeat };
                                     break;
                                 case KeyCode::KEY_3:
-                                    points = round->orders.deliver({ cookedTomato, cookedMeat });
+                                    plate = { cookedTomato, cookedMeat };
+                                    break;
+                                case KeyCode::KEY_4:
+                                    plate = { lettuce };  // 模拟一盘缺番茄的沙拉
+                                    break;
+                                case KeyCode::KEY_5:
+                                    plate = { burntMeat };
                                     break;
                                 default:
                                     return;
                             }
 
-                            round->score += points;
-                            if (points > 0) {
-                                ++round->deliveredCount;
+                            const auto result = round->orders.submitPlate(plate);
+                            switch (result.status) {
+                                case restaurant::DeliveryStatus::Served:
+                                    round->score += result.points;
+                                    ++round->deliveredCount;
+                                    round->feedback = "Served: +" + std::to_string(result.points);
+                                    break;
+                                case restaurant::DeliveryStatus::BurntFood:
+                                    round->feedback = "Cannot serve burnt food";
+                                    break;
+                                case restaurant::DeliveryStatus::InvalidRecipe:
+                                    round->feedback = "Plate does not match a recipe";
+                                    break;
+                                case restaurant::DeliveryStatus::NoActiveOrder:
+                                    round->feedback = "No matching active order";
+                                    break;
                             }
-                            round->feedback = points > 0
-                                ? "Served: +" + std::to_string(points)
-                                : "No matching active order";
                         };
 
                     this->getEventDispatcher()->addEventListenerWithSceneGraphPriority(keyboard, this);

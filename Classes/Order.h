@@ -66,7 +66,17 @@ namespace restaurant {
         Dish dish_;
         bool completed_ = false;
     };
+    enum class DeliveryStatus {
+        Served,
+        BurntFood,
+        InvalidRecipe,
+        NoActiveOrder
+    };
 
+    struct DeliveryResult {
+        DeliveryStatus status;
+        int points;
+    };
     class OrderQueue {
     public:
         void addOrder(int seconds = 60, Dish dish = Dish::Salad)
@@ -115,6 +125,26 @@ namespace restaurant {
                 }
             }
             return 0;
+        }
+        DeliveryResult submitPlate(const std::vector<Ingredient>& plate)
+        {
+            for (const auto& ingredient : plate) {
+                if (ingredient.heat == HeatState::Burnt) {
+                    return { DeliveryStatus::BurntFood, 0 };
+                }
+            }
+
+            if (!isVegetableSalad(plate) &&
+                !isPanFriedMeat(plate) &&
+                !isTomatoMeatPlatter(plate)) {
+                return { DeliveryStatus::InvalidRecipe, 0 };
+            }
+
+            const int points = deliver(plate);
+            if (points == 0) {
+                return { DeliveryStatus::NoActiveOrder, 0 };
+            }
+            return { DeliveryStatus::Served, points };
         }
         int remainingSeconds(std::size_t index) const
         {
