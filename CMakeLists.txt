@@ -62,10 +62,18 @@ endif()
 list(APPEND GAME_SOURCE
      Classes/AppDelegate.cpp
      Classes/HelloWorldScene.cpp
+     Classes/Kitchen/CuttingStation.cpp
+     Classes/Kitchen/Food.cpp
+     Classes/Kitchen/Plate.cpp
+     Classes/Kitchen/Worktop.cpp
      )
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
      Classes/HelloWorldScene.h
+     Classes/Kitchen/CuttingStation.h
+     Classes/Kitchen/Food.h
+     Classes/Kitchen/Plate.h
+     Classes/Kitchen/Worktop.h
      )
 
 if(ANDROID)
