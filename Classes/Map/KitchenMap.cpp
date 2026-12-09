@@ -1,0 +1,210 @@
+#include "KitchenMap.h"
+#include <cmath>
+
+USING_NS_CC;
+
+namespace {
+const std::array<std::string, KitchenMap::ROWS> LEVEL_1 = {
+    "#############", "#LTM..CH....#", "#...........#",
+    "#...........#", "#...B.B.....#", "#...........#",
+    "#.....S.....#", "#G.P..A.O...#", "#############"};
+
+const std::array<std::string, KitchenMap::ROWS> LEVEL_2 = {
+    "#############", "#LTM..#..H..#", "#.....#.....#",
+    "#..C..#..B..#", "#...........#", "#..B.....A..#",
+    "#.....#.....#", "#P.S..#..OG.#", "#############"};
+
+Color4F getTileColor(char tile) {
+  switch (tile) {
+  case '#':
+    return Color4F(0.25f, 0.30f, 0.35f, 1.0f);
+
+  case 'L':
+    return Color4F(0.40f, 0.75f, 0.35f, 1.0f);
+
+  case 'T':
+    return Color4F(0.90f, 0.35f, 0.30f, 1.0f);
+
+  case 'M':
+    return Color4F(0.70f, 0.40f, 0.35f, 1.0f);
+
+  case 'P':
+    return Color4F(0.65f, 0.80f, 0.95f, 1.0f);
+
+  case 'C':
+    return Color4F(0.75f, 0.55f, 0.35f, 1.0f);
+
+  case 'H':
+    return Color4F(0.95f, 0.55f, 0.20f, 1.0f);
+
+  case 'A':
+    return Color4F(0.30f, 0.75f, 0.70f, 1.0f);
+
+  case 'O':
+    return Color4F(0.95f, 0.80f, 0.30f, 1.0f);
+
+  case 'G':
+    return Color4F(0.45f, 0.45f, 0.45f, 1.0f);
+
+  case 'B':
+    return Color4F(0.65f, 0.50f, 0.35f, 1.0f);
+
+  default:
+    return Color4F(0.90f, 0.85f, 0.75f, 1.0f);
+  }
+}
+
+const char *getTileName(char tile) {
+  switch (tile) {
+  case 'L':
+    return "Lettuce";
+  case 'T':
+    return "Tomato";
+  case 'M':
+    return "Meat";
+  case 'P':
+    return "Plate";
+  case 'C':
+    return "Cut";
+  case 'H':
+    return "Cook";
+  case 'A':
+    return "Assemble";
+  case 'O':
+    return "Serve";
+  case 'G':
+    return "Trash";
+  case 'B':
+    return "Counter";
+
+  default:
+    return "";
+  }
+}
+} // namespace
+
+bool KitchenMap::init() {
+  if (!Node::init()) {
+    return false;
+  }
+
+  setContentSize(Size(COLS * TILE_SIZE, ROWS * TILE_SIZE));
+
+  return loadLevel(1);
+}
+
+bool KitchenMap::loadLevel(int level) {
+  if (level == 1) {
+    _mapData = LEVEL_1;
+  } else if (level == 2) {
+    _mapData = LEVEL_2;
+  } else {
+    return false;
+  }
+
+  _currentLevel = level;
+
+  for (int row = 0; row < ROWS; ++row) {
+    for (int col = 0; col < COLS; ++col) {
+      if (_mapData[row][col] == 'S') {
+        _spawnPosition = tileToPosition(row, col);
+      }
+    }
+  }
+
+  drawMap();
+
+  return true;
+}
+
+char KitchenMap::getTile(int row, int col) const {
+  if (row < 0 || row >= ROWS || col < 0 || col >= COLS) {
+    return '#';
+  }
+
+  return _mapData[row][col];
+}
+
+bool KitchenMap::isWalkable(int row, int col) const {
+  char tile = getTile(row, col);
+
+  return tile == '.' || tile == 'S';
+}
+
+Vec2 KitchenMap::tileToPosition(int row, int col) const {
+  float x = col * TILE_SIZE + TILE_SIZE / 2;
+
+  float y = (ROWS - 1 - row) * TILE_SIZE + TILE_SIZE / 2;
+
+  return Vec2(x, y);
+}
+
+Vec2 KitchenMap::getSpawnPosition() const { return _spawnPosition; }
+
+int KitchenMap::getCurrentLevel() const { return _currentLevel; }
+
+void KitchenMap::drawMap() {
+  removeAllChildren();
+
+  auto drawNode = DrawNode::create();
+
+  addChild(drawNode, 0);
+
+  for (int row = 0; row < ROWS; ++row) {
+    for (int col = 0; col < COLS; ++col) {
+      char tile = getTile(row, col);
+
+      Vec2 center = tileToPosition(row, col);
+
+      float half = TILE_SIZE / 2;
+
+      Vec2 bottomLeft(center.x - half, center.y - half);
+
+      Vec2 topRight(center.x + half, center.y + half);
+
+      drawNode->drawSolidRect(bottomLeft, topRight, getTileColor(tile));
+
+      drawNode->drawRect(bottomLeft, topRight, Color4F(0.3f, 0.3f, 0.3f, 1.0f));
+
+      if (tile != '#' && tile != '.' && tile != 'S') {
+        auto label =
+            Label::createWithTTF(getTileName(tile), "fonts/arial.ttf", 11);
+
+        if (label != nullptr) {
+          label->setPosition(center);
+
+          label->setTextColor(Color4B::BLACK);
+
+          addChild(label, 1);
+        }
+      }
+    }
+  }
+}
+bool KitchenMap::canOccupy(const Vec2 &position, float halfWidth,
+                           float halfHeight) const {
+  const float epsilon = 0.001f;
+
+  int left = static_cast<int>(std::floor((position.x - halfWidth) / TILE_SIZE));
+
+  int right = static_cast<int>(
+      std::floor((position.x + halfWidth - epsilon) / TILE_SIZE));
+
+  int bottom =
+      static_cast<int>(std::floor((position.y - halfHeight) / TILE_SIZE));
+
+  int top = static_cast<int>(
+      std::floor((position.y + halfHeight - epsilon) / TILE_SIZE));
+
+  for (int y = bottom; y <= top; ++y) {
+    for (int col = left; col <= right; ++col) {
+      int row = ROWS - 1 - y;
+
+      if (!isWalkable(row, col)) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}

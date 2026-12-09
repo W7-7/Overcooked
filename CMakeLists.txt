@@ -62,11 +62,17 @@ endif()
 list(APPEND GAME_SOURCE
      Classes/AppDelegate.cpp
      Classes/HelloWorldScene.cpp
-     )
+     Classes/Player/Player.cpp
+     Classes/Map/KitchenMap.cpp
+     Classes/Scenes/GameScene.cpp
+)
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
      Classes/HelloWorldScene.h
-     )
+     Classes/Player/Player.h
+     Classes/Map/KitchenMap.h
+     Classes/Scenes/GameScene.h
+)
 
 if(ANDROID)
     # change APP_NAME to the share library name for Android, it's value depend on AndroidManifest.xml
