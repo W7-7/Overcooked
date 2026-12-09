@@ -26,9 +26,9 @@
 #include "Recipe.h"
 #include "Order.h"
 #include "PlateDelivery.h"
+#include "Player/Player.h"
 #include <string>
 #include <memory>
-
 USING_NS_CC;
 
 Scene* HelloWorld::createScene()
@@ -425,6 +425,24 @@ bool HelloWorld::init()
             }
         }
     }
+    // 创建玩家
+auto player = Player::create();
+
+if (player == nullptr)
+{
+    return false;
+}
+
+// 设置玩家初始位置为屏幕中心
+player->setPosition(
+    Vec2(
+        origin.x + visibleSize.width / 2,
+        origin.y + visibleSize.height / 2
+    )
+);
+
+// 把玩家加入当前场景
+this->addChild(player, 2);
     return true;
 
 }
