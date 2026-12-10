@@ -64,7 +64,11 @@ list(APPEND GAME_SOURCE
      Classes/HelloWorldScene.cpp
      Classes/Kitchen/CuttingStation.cpp
      Classes/Kitchen/Food.cpp
+     Classes/Kitchen/IngredientSource.cpp
      Classes/Kitchen/Plate.cpp
+     Classes/Kitchen/PlateRack.cpp
+     Classes/Kitchen/Stove.cpp
+     Classes/Kitchen/TrashBin.cpp
      Classes/Kitchen/Worktop.cpp
      )
 list(APPEND GAME_HEADER
@@ -72,7 +76,11 @@ list(APPEND GAME_HEADER
      Classes/HelloWorldScene.h
      Classes/Kitchen/CuttingStation.h
      Classes/Kitchen/Food.h
+     Classes/Kitchen/IngredientSource.h
      Classes/Kitchen/Plate.h
+     Classes/Kitchen/PlateRack.h
+     Classes/Kitchen/Stove.h
+     Classes/Kitchen/TrashBin.h
      Classes/Kitchen/Worktop.h
      )
 
