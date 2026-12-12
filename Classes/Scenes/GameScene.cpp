@@ -1,4 +1,5 @@
 #include "GameScene.h"
+#include <string>
 
 USING_NS_CC;
 
@@ -65,7 +66,7 @@ bool GameScene::init() {
 
   // Control instructions
   auto tips =
-      Label::createWithTTF("WASD / Arrow Keys: Move    F1 / F2: Switch Level",
+      Label::createWithTTF("WASD / Arrow Keys: Move    7 / 8: Switch Level",
                            "fonts/arial.ttf", 18);
 
   if (tips) {
@@ -73,7 +74,13 @@ bool GameScene::init() {
 
     addChild(tips, 20);
   }
-
+  _orderLabel = Label::createWithTTF("", "fonts/arial.ttf", 18);
+  if (_orderLabel) {
+      _orderLabel->setPosition(origin.x + visibleSize.width / 2,
+          origin.y + visibleSize.height - 78);
+      addChild(_orderLabel, 20);
+  }
+  resetOrders(_map->getCurrentLevel());
   setupKeyboard();
 
   return true;
@@ -89,6 +96,7 @@ void GameScene::switchLevel(int level) {
   }
 
   _player->setPosition(_map->getSpawnPosition());
+  resetOrders(level);
 
   if (_levelLabel) {
     if (level == 1) {
@@ -98,18 +106,61 @@ void GameScene::switchLevel(int level) {
     }
   }
 }
+void GameScene::resetOrders(int level) {
+    _orders = restaurant::OrderQueue{};
+    _orders.addOrder(60, restaurant::Dish::Salad);
+    _orders.addOrder(60, restaurant::Dish::PanFriedMeat);
 
+    if (level == 2) {
+        _orders.addOrder(60, restaurant::Dish::TomatoMeatPlatter);
+    }
+
+    refreshOrderLabel();
+
+    unschedule("order-countdown");
+    schedule([this](float) {
+        _orders.tickOneSecond();
+        refreshOrderLabel();
+        }, 1.0f, "order-countdown");
+}
+
+void GameScene::refreshOrderLabel() {
+    std::string orderText = "Orders";
+    for (const auto& order : _orders.orders()) {
+        if (!order.isActive()) {
+            continue;
+        }
+        orderText += " | ";
+        switch (order.dish()) {
+            case restaurant::Dish::Salad:
+                orderText += "Salad";
+                break;
+            case restaurant::Dish::PanFriedMeat:
+                orderText += "Pan-fried meat";
+                break;
+            case restaurant::Dish::TomatoMeatPlatter:
+                orderText += "Tomato-meat platter";
+                break;
+        }
+        orderText += " (" + std::to_string(order.remainingSeconds()) + "s)";
+    }
+
+    if (_orderLabel) {
+        _orderLabel->setString(orderText);
+    }
+}
 void GameScene::setupKeyboard() {
+
   auto listener = EventListenerKeyboard::create();
 
   listener->onKeyPressed = [this](EventKeyboard::KeyCode keyCode,
                                   Event *event) {
     switch (keyCode) {
-    case EventKeyboard::KeyCode::KEY_F1:
+    case EventKeyboard::KeyCode::KEY_7:
       switchLevel(1);
       break;
 
-    case EventKeyboard::KeyCode::KEY_F2:
+    case EventKeyboard::KeyCode::KEY_8:
       switchLevel(2);
       break;
 

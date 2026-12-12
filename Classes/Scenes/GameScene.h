@@ -3,6 +3,7 @@
 #include "Map/KitchenMap.h"
 #include "Player/Player.h"
 #include "cocos2d.h"
+#include "Order.h"
 
 class GameScene : public cocos2d::Scene {
 public:
@@ -20,6 +21,11 @@ private:
   Player *_player = nullptr;
 
   cocos2d::Label *_levelLabel = nullptr;
+  restaurant::OrderQueue _orders;
+  cocos2d::Label* _orderLabel = nullptr;
 
+  void resetOrders(int level);
+  void refreshOrderLabel();
   void setupKeyboard();
+
 };
