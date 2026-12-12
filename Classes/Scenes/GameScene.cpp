@@ -108,6 +108,10 @@ void GameScene::switchLevel(int level) {
 }
 void GameScene::resetOrders(int level) {
     _orders = restaurant::OrderQueue{};
+    _score = 0;
+    _targetScore = level == 2 ? 450 : 300;
+    _roundFinished = false;
+    _deliveryFeedback.clear();
     _orders.addOrder(60, restaurant::Dish::Salad);
     _orders.addOrder(60, restaurant::Dish::PanFriedMeat);
 
@@ -117,15 +121,70 @@ void GameScene::resetOrders(int level) {
 
     refreshOrderLabel();
 
+    const int spawnInterval = level == 2 ? 15 : 20;
+    const std::size_t maxActiveOrders = level == 2 ? 3 : 2;
+    int elapsedSeconds = 0;
+    std::size_t nextDish = level == 2 ? 0 : 2;
+
     unschedule("order-countdown");
-    schedule([this](float) {
-        _orders.tickOneSecond();
-        refreshOrderLabel();
+    schedule([this, spawnInterval, maxActiveOrders,
+        elapsedSeconds, nextDish](float) mutable {
+            const restaurant::Dish rotation[] = {
+                restaurant::Dish::Salad,
+                restaurant::Dish::PanFriedMeat,
+                restaurant::Dish::TomatoMeatPlatter
+            };
+
+            _orders.tickOneSecond();
+            ++elapsedSeconds;
+
+            if (elapsedSeconds >= 180) {
+                _roundFinished = true;
+                if (_orderLabel) {
+                    _orderLabel->setString("Time's up | Score: " + std::to_string(_score) +
+                        " / " + std::to_string(_targetScore) +
+                        (_score >= _targetScore ? " | Passed" : " | Not passed"));
+                }
+                unschedule("order-countdown");
+                return;
+            }
+
+            if (elapsedSeconds % spawnInterval == 0 &&
+                _orders.tryAddOrder(maxActiveOrders, 60, rotation[nextDish])) {
+                nextDish = (nextDish + 1) % 3;
+            }
+
+            refreshOrderLabel();
         }, 1.0f, "order-countdown");
 }
+bool GameScene::servePlate(kitchen::Plate& plate) {
+    if (_roundFinished) {
+        return false;
+    }
 
+    const auto result = restaurant::submitKitchenPlate(_orders, plate);
+    switch (result.status) {
+        case restaurant::DeliveryStatus::Served:
+            _score += result.points;
+            _deliveryFeedback = "Served: +" + std::to_string(result.points);
+            break;
+        case restaurant::DeliveryStatus::BurntFood:
+            _deliveryFeedback = "Cannot serve burnt food";
+            break;
+        case restaurant::DeliveryStatus::InvalidRecipe:
+            _deliveryFeedback = "Plate does not match a recipe";
+            break;
+        case restaurant::DeliveryStatus::NoActiveOrder:
+            _deliveryFeedback = "No matching active order";
+            break;
+    }
+
+    refreshOrderLabel();
+    return result.status == restaurant::DeliveryStatus::Served;
+}
 void GameScene::refreshOrderLabel() {
-    std::string orderText = "Orders";
+    std::string orderText = "Score: " + std::to_string(_score) +
+        " / " + std::to_string(_targetScore) + " | Orders";
     for (const auto& order : _orders.orders()) {
         if (!order.isActive()) {
             continue;
@@ -146,6 +205,9 @@ void GameScene::refreshOrderLabel() {
     }
 
     if (_orderLabel) {
+        if (!_deliveryFeedback.empty()) {
+            orderText += "\n" + _deliveryFeedback;
+        }
         _orderLabel->setString(orderText);
     }
 }

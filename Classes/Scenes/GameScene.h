@@ -3,7 +3,8 @@
 #include "Map/KitchenMap.h"
 #include "Player/Player.h"
 #include "cocos2d.h"
-#include "Order.h"
+#include "PlateDelivery.h"
+#include <string>
 
 class GameScene : public cocos2d::Scene {
 public:
@@ -12,6 +13,7 @@ public:
   bool init() override;
 
   void switchLevel(int level);
+  bool servePlate(kitchen::Plate& plate);
 
 private:
   cocos2d::Node *_world = nullptr;
@@ -22,6 +24,10 @@ private:
 
   cocos2d::Label *_levelLabel = nullptr;
   restaurant::OrderQueue _orders;
+  int _score = 0;
+  int _targetScore = 300;
+  bool _roundFinished = false;
+  std::string _deliveryFeedback;
   cocos2d::Label* _orderLabel = nullptr;
 
   void resetOrders(int level);
