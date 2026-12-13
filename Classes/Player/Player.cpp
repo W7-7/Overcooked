@@ -218,6 +218,9 @@ void Player::playIdleAnimation() {
 // Íæ¼ÒÒÆ¶¯ÓëÅö×²
 // ================================
 void Player::update(float dt) {
+  if (_gameScene != nullptr && _gameScene->isRoundFinished()) {
+        return;
+  }
   Vec2 direction = Vec2::ZERO;
 
   if (_moveUp)

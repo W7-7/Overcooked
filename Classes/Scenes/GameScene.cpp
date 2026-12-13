@@ -88,14 +88,20 @@ bool GameScene::init() {
 
   if (_orderLabel) {
     _orderLabel->setPosition(origin.x + visibleSize.width / 2,
-                             origin.y + visibleSize.height - 78);
+                             origin.y + visibleSize.height - 93);
 
     addChild(_orderLabel, 20);
   }
 
   // 初始化厨房设施
   rebuildStations();
-
+  _roundTimeBar = DrawNode::create();
+  if (_roundTimeBar) {
+      _roundTimeBar->setPosition(origin.x + visibleSize.width / 2.0f,
+          origin.y + visibleSize.height - 72.0f);
+      
+      addChild(_roundTimeBar, 20);
+  }
   // 初始化订单
   resetOrders(_map->getCurrentLevel());
 
@@ -191,6 +197,9 @@ GameScene::StationSlot *GameScene::findStation(int row, int col) {
 // 玩家 E 键交互
 // ================================
 void GameScene::interactPlayer(Player &player) {
+  if (_roundFinished) {
+        return;
+  }
 
   if (_map == nullptr) {
     return;
@@ -386,7 +395,19 @@ void GameScene::interactPlayer(Player &player) {
         player.refreshHeldItemView();
         player.showInteractionMessage("Food Plated!");
       } else {
-        player.showInteractionMessage("Food Not Ready!");
+          const auto* food = station->stove->food();
+          if (food == nullptr) {
+              player.showInteractionMessage("Pot is empty!");
+          }
+          else if (food->heatState() == kitchen::HeatState::Burnt) {
+              player.showInteractionMessage("Food is burnt!");
+          }
+          else if (food->heatState() != kitchen::HeatState::Cooked) {
+              player.showInteractionMessage("Still cooking!");
+          }
+          else {
+              player.showInteractionMessage("Plate cannot take more food!");
+          }
       }
 
       return;
@@ -425,6 +446,9 @@ void GameScene::interactPlayer(Player &player) {
 // 每帧更新厨房加工
 // ================================
 void GameScene::update(float dt) {
+  if (_roundFinished) {
+        return;
+  }
 
   for (auto &station : _stations) {
 
@@ -498,6 +522,7 @@ void GameScene::resetOrders(int level) {
 
   _roundFinished = false;
   _roundSecondsLeft = 180;
+  
 
   _deliveryFeedback.clear();
 
@@ -539,10 +564,12 @@ void GameScene::resetOrders(int level) {
         ++elapsedSeconds;
 
         _roundSecondsLeft = 180 - elapsedSeconds;
+        
 
         if (elapsedSeconds >= 180) {
 
           _roundFinished = true;
+          refreshRoundTimeBar();
 
           int unfinishedCount = 0;
 
@@ -618,46 +645,88 @@ bool GameScene::servePlate(kitchen::Plate &plate) {
 // ================================
 // 刷新订单文字
 // ================================
+void GameScene::refreshRoundTimeBar() {
+    if (!_roundTimeBar) {
+        return;
+    }
+
+    _roundTimeBar->clear();
+    _roundTimeBar->removeAllChildren();
+
+    if (_roundFinished) {
+        return;
+    }
+
+    struct TimerItem {
+        std::string text;
+        float fraction;
+        float barWidth;
+    };
+
+    std::vector<TimerItem> items;
+    items.push_back({ "Time: " + std::to_string(_roundSecondsLeft) + "s",
+                     _roundSecondsLeft / 180.0f, 100.0f });
+
+    for (const auto& order : _orders.orders()) {
+        if (!order.isActive()) {
+            continue;
+        }
+
+        const char* name = "";
+        switch (order.dish()) {
+            case restaurant::Dish::Salad:
+                name = "Salad";
+                break;
+            case restaurant::Dish::PanFriedMeat:
+                name = "Pan-fried meat";
+                break;
+            case restaurant::Dish::TomatoMeatPlatter:
+                name = "Tomato-meat platter";
+                break;
+        }
+
+        const int seconds = order.remainingSeconds();
+        items.push_back({ std::string(name) + " (" + std::to_string(seconds) + "s)",
+                         seconds / 60.0f, 64.0f });
+    }
+
+    float x = 0.0f;
+    for (const auto& item : items) {
+        auto* label = Label::createWithSystemFont(item.text, "Arial", 16);
+        label->setAnchorPoint(Vec2(0.0f, 0.5f));
+        label->setPosition(x, 0.0f);
+        _roundTimeBar->addChild(label);
+
+        x += label->getContentSize().width + 6.0f;
+        _roundTimeBar->drawSolidRect(
+            Vec2(x, -4.0f), Vec2(x + item.barWidth, 4.0f),
+            Color4F(0.25f, 0.29f, 0.34f, 1.0f));
+        _roundTimeBar->drawSolidRect(
+            Vec2(x, -4.0f), Vec2(x + item.barWidth * item.fraction, 4.0f),
+            Color4F(0.30f, 0.82f, 0.55f, 1.0f));
+        x += item.barWidth + 20.0f;
+    }
+
+    const float leftOffset = (x - 20.0f) / 2.0f;
+    
+    _roundTimeBar->setAnchorPoint(Vec2::ZERO);
+    _roundTimeBar->setPositionX(
+        Director::getInstance()->getVisibleOrigin().x +
+        Director::getInstance()->getVisibleSize().width / 2.0f - leftOffset);
+}
 void GameScene::refreshOrderLabel() {
+    refreshRoundTimeBar();
 
-  std::string orderText = "Time: " + std::to_string(_roundSecondsLeft) +
-                          "s | Score: " + std::to_string(_score) + " / " +
-                          std::to_string(_targetScore) + " | Orders";
+    if (_orderLabel) {
+        std::string text = "Score: " + std::to_string(_score) +
+            " / " + std::to_string(_targetScore);
 
-  for (const auto &order : _orders.orders()) {
+        if (!_deliveryFeedback.empty()) {
+            text += " | " + _deliveryFeedback;
+        }
 
-    if (!order.isActive()) {
-      continue;
+        _orderLabel->setString(text);
     }
-
-    orderText += " | ";
-
-    switch (order.dish()) {
-
-    case restaurant::Dish::Salad:
-      orderText += "Salad";
-      break;
-
-    case restaurant::Dish::PanFriedMeat:
-      orderText += "Pan-fried meat";
-      break;
-
-    case restaurant::Dish::TomatoMeatPlatter:
-      orderText += "Tomato-meat platter";
-      break;
-    }
-
-    orderText += " (" + std::to_string(order.remainingSeconds()) + "s)";
-  }
-
-  if (_orderLabel) {
-
-    if (!_deliveryFeedback.empty()) {
-      orderText += "\n" + _deliveryFeedback;
-    }
-
-    _orderLabel->setString(orderText);
-  }
 }
 
 // ================================

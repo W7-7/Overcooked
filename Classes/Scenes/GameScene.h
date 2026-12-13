@@ -33,7 +33,7 @@ public:
 
   // 出餐
   bool servePlate(kitchen::Plate &plate);
-
+  bool isRoundFinished() const { return _roundFinished; }
   // 玩家交互：由 Player 按 E 时调用
   void interactPlayer(Player &player);
 
@@ -92,7 +92,8 @@ private:
   int _targetScore = 300;
 
   int _roundSecondsLeft = 180;
-
+  cocos2d::DrawNode* _roundTimeBar = nullptr;
+  void refreshRoundTimeBar();
   bool _roundFinished = false;
 
   std::string _deliveryFeedback;
