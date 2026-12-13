@@ -2,8 +2,8 @@
 #ifndef __PLAYER_H__
 #define __PLAYER_H__
 
-#include "Ingredient/Food.h"
-#include "Ingredient/Plate.h"
+#include "Kitchen/Food.h"
+#include "Kitchen/Plate.h"
 #include "cocos2d.h"
 #include <memory>
 
