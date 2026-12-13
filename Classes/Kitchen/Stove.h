@@ -33,6 +33,10 @@ namespace kitchen {
 			return food_.get();
 		}
 
+		//当前阶段的进度，范围是0到1。变熟时重新从0开始，显示烧焦前的进度。
+		//空锅为0，烧焦为1。界面可用 food() 和食材的 heatState() 决定是否显示进度条。
+		double progress() const;
+
 		double elapsedSeconds() const {
 			return elapsedSeconds_;
 		}

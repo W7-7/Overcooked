@@ -12,8 +12,9 @@ namespace kitchen {
 	//盘架
 	class PlateRack {
 	public:
-		//只有空手才能拿盘，每次成功都拿到一只新的空盘
-		bool tryTake(const unique_ptr<Food>& heldFood, unique_ptr<Plate>& heldPlate) const;
+		//空手取一只新空盘，手持可装盘的食材时直接把它装进新盘。
+		//手里已有餐盘或食材不能装盘时，手持物保持原状。
+		bool tryTake(unique_ptr<Food>& heldFood, unique_ptr<Plate>& heldPlate) const;
 	};
 }
 
