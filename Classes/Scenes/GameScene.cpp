@@ -1,11 +1,78 @@
 
 #include "GameScene.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <utility>
-
 USING_NS_CC;
+
+namespace {
+
+// 获取食材对应的图片路径
+std::string getFoodImagePath(const kitchen::Food &food) {
+
+  using kitchen::FoodType;
+  using kitchen::HeatState;
+
+  switch (food.type()) {
+
+  case FoodType::Lettuce:
+    return food.isCut() ? "KitchenArt/Food/lettuce_chopped.png"
+                        : "KitchenArt/Food/lettuce_raw.png";
+
+  case FoodType::Tomato:
+
+    if (food.heatState() == HeatState::Burnt)
+      return "KitchenArt/Food/tomato_burnt.png";
+
+    if (food.heatState() == HeatState::Cooked)
+      return "KitchenArt/Food/tomato_cooked.png";
+
+    return food.isCut() ? "KitchenArt/Food/tomato_chopped.png"
+                        : "KitchenArt/Food/tomato_raw.png";
+
+  case FoodType::Meat:
+
+    if (food.heatState() == HeatState::Burnt)
+      return "KitchenArt/Food/beef_burnt.png";
+
+    if (food.heatState() == HeatState::Cooked)
+      return "KitchenArt/Food/beef_cooked.png";
+
+    return food.isCut() ? "KitchenArt/Food/beef_chopped.png"
+                        : "KitchenArt/Food/beef_raw.png";
+  }
+
+  return "";
+}
+
+// 修改已有 Sprite 的图片，不重复创建节点
+bool setSpriteImage(cocos2d::Sprite *sprite, const std::string &path) {
+
+  if (sprite == nullptr || path.empty()) {
+    return false;
+  }
+
+  auto texture =
+      cocos2d::Director::getInstance()->getTextureCache()->addImage(path);
+
+  if (texture == nullptr) {
+    CCLOG("Cannot load image: %s", path.c_str());
+    return false;
+  }
+
+  sprite->setTexture(texture);
+
+  sprite->setTextureRect(cocos2d::Rect(0, 0, texture->getContentSize().width,
+                                       texture->getContentSize().height));
+
+  sprite->setVisible(true);
+
+  return true;
+}
+
+} // namespace
 
 // ================================
 // 初始化场景
@@ -110,67 +177,394 @@ bool GameScene::init() {
 // ================================
 // 初始化当前关卡的所有厨房设施
 // ================================
+
 void GameScene::rebuildStations() {
-  // 清除上一关设施
+
+  // 清理旧图片
+  for (auto &station : _stations) {
+
+    if (station.baseSprite)
+      station.baseSprite->removeFromParent();
+
+    if (station.itemSprite)
+      station.itemSprite->removeFromParent();
+
+    if (station.itemOverlaySprite)
+      station.itemOverlaySprite->removeFromParent();
+  }
+
   _stations.clear();
 
   for (int row = 0; row < KitchenMap::ROWS; ++row) {
+
     for (int col = 0; col < KitchenMap::COLS; ++col) {
 
       const char tile = _map->getTile(row, col);
 
       StationSlot slot;
+
       slot.row = row;
       slot.col = col;
       slot.type = tile;
 
+      std::string basePath;
+      std::string initialItemPath;
+
+      // 创建原有逻辑对象
       switch (tile) {
 
       case 'L':
         slot.source = std::make_unique<kitchen::IngredientSource>(
             kitchen::FoodType::Lettuce);
+
+        basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
+        initialItemPath = "KitchenArt/Food/lettuce_raw.png";
         break;
 
       case 'T':
         slot.source = std::make_unique<kitchen::IngredientSource>(
             kitchen::FoodType::Tomato);
+
+        basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
+        initialItemPath = "KitchenArt/Food/tomato_raw.png";
         break;
 
       case 'M':
         slot.source = std::make_unique<kitchen::IngredientSource>(
             kitchen::FoodType::Meat);
+
+        basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
+        initialItemPath = "KitchenArt/Food/beef_raw.png";
         break;
 
       case 'P':
         slot.plateRack = std::make_unique<kitchen::PlateRack>();
+
+        basePath = "KitchenArt/Stations/plate_rack.png";
         break;
 
       case 'C':
         slot.cutting = std::make_unique<kitchen::CuttingStation>();
+
+        basePath = "KitchenArt/Stations/cutting_board.png";
         break;
 
       case 'H':
         slot.stove = std::make_unique<kitchen::Stove>();
+
+        basePath = "KitchenArt/Stations/stove_off.png";
         break;
 
       case 'B':
       case 'A':
         slot.worktop = std::make_unique<kitchen::Worktop>();
+
+        basePath = "KitchenArt/Stations/counter_single.png";
         break;
 
       case 'G':
         slot.trash = std::make_unique<kitchen::TrashBin>();
+
+        basePath = "KitchenArt/Stations/trash_bin.png";
+        break;
+
+      case 'O':
+        basePath = "KitchenArt/Stations/serving_pass.png";
         break;
 
       default:
         continue;
       }
 
+      const Vec2 center = _map->tileToPosition(row, col);
+
+      // ================================
+      // 1. 设施底图
+      // ================================
+
+      slot.baseSprite = Sprite::create(basePath);
+
+      if (slot.baseSprite) {
+
+        const Size size = slot.baseSprite->getContentSize();
+
+        float scale;
+
+        if (tile == 'B' || tile == 'A' || tile == 'C' || tile == 'H') {
+
+          // 16×32 素材：高度严格为 64
+          scale = KitchenMap::TILE_SIZE / size.height;
+
+        } else if (tile == 'L' || tile == 'T' || tile == 'M') {
+
+          // 食材箱缩小一些，留出食材图标空间
+          scale = 2.8f;
+
+        } else {
+
+          // 其他 16×16 设施
+          scale = 3.0f;
+        }
+
+        slot.baseSprite->setScale(scale);
+
+        slot.baseSprite->setAnchorPoint(Vec2(0.5f, 0.5f));
+
+        slot.baseSprite->setPosition(center);
+
+        _world->addChild(slot.baseSprite, 5);
+
+      } else {
+
+        CCLOG("Cannot create station: %s", basePath.c_str());
+      }
+
+      // ================================
+      // 2. 创建台面物品图片
+      // ================================
+
+      slot.itemSprite = Sprite::create("KitchenArt/Items/plate.png");
+
+      if (slot.itemSprite) {
+
+        slot.itemSprite->setScale(1.5f);
+
+        slot.itemSprite->setPosition(center + Vec2(0, 9));
+
+        slot.itemSprite->setVisible(false);
+
+        _world->addChild(slot.itemSprite, 6);
+      }
+
+      // ================================
+      // 3. 创建餐盘内食材叠加图片
+      // ================================
+
+      slot.itemOverlaySprite =
+          Sprite::create("KitchenArt/Food/lettuce_raw.png");
+
+      if (slot.itemOverlaySprite) {
+
+        slot.itemOverlaySprite->setScale(1.3f);
+
+        slot.itemOverlaySprite->setPosition(center + Vec2(0, 13));
+
+        slot.itemOverlaySprite->setVisible(false);
+
+        _world->addChild(slot.itemOverlaySprite, 7);
+      }
+
+      // 保存设施
       _stations.push_back(std::move(slot));
     }
   }
 
+  // 初始化图片状态
+  updateStationVisuals();
+
   CCLOG("Kitchen stations initialized: %d", static_cast<int>(_stations.size()));
+}
+
+void GameScene::updateStationVisuals() {
+
+  using kitchen::HeatState;
+
+  for (auto &station : _stations) {
+
+    std::string basePath;
+    std::string itemPath;
+    std::string overlayPath;
+
+    // ================================
+    // 1. 三种食材箱
+    // ================================
+
+    if (station.type == 'L') {
+      itemPath = "KitchenArt/Food/lettuce_raw.png";
+    } else if (station.type == 'T') {
+      itemPath = "KitchenArt/Food/tomato_raw.png";
+    } else if (station.type == 'M') {
+      itemPath = "KitchenArt/Food/beef_raw.png";
+    }
+
+    // ================================
+    // 2. 切菜板
+    // ================================
+
+    if (station.cutting) {
+
+      const kitchen::Food *food = station.cutting->food();
+
+      if (food != nullptr) {
+
+        basePath = (food->isCut() || station.cutting->isCutting())
+                       ? "KitchenArt/Stations/cutting_board_chop.png"
+                       : "KitchenArt/Stations/cutting_board.png";
+
+        itemPath = getFoodImagePath(*food);
+
+      } else {
+
+        basePath = "KitchenArt/Stations/cutting_board.png";
+      }
+    }
+
+    // ================================
+    // 3. 灶台
+    // ================================
+
+    if (station.stove) {
+
+      const kitchen::Food *food = station.stove->food();
+
+      if (food == nullptr) {
+
+        basePath = "KitchenArt/Stations/stove_off.png";
+
+      } else {
+
+        const double elapsed = station.stove->elapsedSeconds();
+
+        if (food->heatState() == HeatState::Burnt) {
+
+          // 目前素材没有单独的烧焦灶台
+          basePath = "KitchenArt/Stations/stove_on_3.png";
+
+        } else if (food->heatState() == HeatState::Cooked) {
+
+          basePath = "KitchenArt/Stations/stove_on_3.png";
+
+        } else if (elapsed < 2.0) {
+
+          basePath = "KitchenArt/Stations/stove_on_1.png";
+
+        } else if (elapsed < 4.0) {
+
+          basePath = "KitchenArt/Stations/stove_on_2.png";
+
+        } else {
+
+          basePath = "KitchenArt/Stations/stove_on_3.png";
+        }
+
+        itemPath = getFoodImagePath(*food);
+      }
+    }
+
+    // ================================
+    // 4. 操作台和装配台
+    // ================================
+
+    if (station.worktop) {
+
+      const kitchen::Food *food = station.worktop->food();
+
+      const kitchen::Plate *plate = station.worktop->plate();
+
+      if (food != nullptr) {
+
+        // 台面上是散装食材
+        itemPath = getFoodImagePath(*food);
+      } else if (plate != nullptr) {
+
+        // 优先识别完整菜品，避免装配台只显示盘内第一份食材。
+        // 与 Player 手持餐盘的显示逻辑保持一致。
+        restaurant::Dish dish{};
+        const bool identified =
+            restaurant::tryIdentifyKitchenDish(*plate, dish);
+
+        if (identified) {
+          switch (dish) {
+          case restaurant::Dish::Salad:
+            itemPath = "KitchenArt/Dishes/dish_vegetable_salad.png";
+            break;
+
+          case restaurant::Dish::TomatoMeatPlatter:
+            itemPath = "KitchenArt/Dishes/dish_tomato_meat.png";
+            break;
+
+          case restaurant::Dish::PanFriedMeat:
+            // 煎肉使用餐盘底图，并叠加熟肉图片。
+            itemPath = "KitchenArt/Items/plate.png";
+            overlayPath = "KitchenArt/Food/beef_cooked.png";
+            break;
+          }
+        } else {
+          // 尚未组成完整菜品时，保留原有的半成品显示方式。
+          itemPath = "KitchenArt/Items/plate.png";
+
+          if (plate->size() > 0) {
+            overlayPath = getFoodImagePath(plate->foodAt(0));
+          }
+        }
+      }
+    }
+
+    // ================================
+    // 5. 更新设施底图
+    // ================================
+
+    if (!basePath.empty() && station.baseSprite != nullptr &&
+        station.currentBasePath != basePath) {
+
+      if (setSpriteImage(station.baseSprite, basePath)) {
+
+        station.currentBasePath = basePath;
+      }
+    }
+
+    // ================================
+    // 6. 更新台面物品
+    // ================================
+
+    if (station.itemSprite != nullptr) {
+
+      if (!itemPath.empty()) {
+
+        if (station.currentItemPath != itemPath) {
+
+          if (setSpriteImage(station.itemSprite, itemPath)) {
+
+            station.currentItemPath = itemPath;
+          }
+        }
+
+        station.itemSprite->setVisible(true);
+
+      } else {
+
+        station.itemSprite->setVisible(false);
+
+        station.currentItemPath.clear();
+      }
+    }
+
+    // ================================
+    // 7. 更新餐盘里的食材
+    // ================================
+
+    if (station.itemOverlaySprite != nullptr) {
+
+      if (!overlayPath.empty()) {
+
+        if (station.currentOverlayPath != overlayPath) {
+
+          if (setSpriteImage(station.itemOverlaySprite, overlayPath)) {
+
+            station.currentOverlayPath = overlayPath;
+          }
+        }
+
+        station.itemOverlaySprite->setVisible(true);
+
+      } else {
+
+        station.itemOverlaySprite->setVisible(false);
+
+        station.currentOverlayPath.clear();
+      }
+    }
+  }
 }
 
 // ================================
@@ -191,6 +585,12 @@ GameScene::StationSlot *GameScene::findStation(int row, int col) {
 // 玩家 E 键交互
 // ================================
 void GameScene::interactPlayer(Player &player) {
+
+  // 回合结束后禁止继续使用厨房设施或出餐。
+  if (_roundFinished) {
+    player.showInteractionMessage("Round Finished!");
+    return;
+  }
 
   if (_map == nullptr) {
     return;
@@ -424,7 +824,18 @@ void GameScene::interactPlayer(Player &player) {
 // ================================
 // 每帧更新厨房加工
 // ================================
+
 void GameScene::update(float dt) {
+
+  // 回合结束后冻结切菜、烹饪和设施状态。
+  // 关卡切换由独立键盘监听处理，不受此限制。
+  if (_roundFinished) {
+    return;
+  }
+
+  // ================================
+  // 1. 更新切菜和烹饪逻辑
+  // ================================
 
   for (auto &station : _stations) {
 
@@ -436,6 +847,12 @@ void GameScene::update(float dt) {
       station.stove->update(dt);
     }
   }
+
+  // ================================
+  // 2. 根据最新状态刷新设施贴图
+  // ================================
+
+  updateStationVisuals();
 }
 
 // ================================
@@ -443,34 +860,33 @@ void GameScene::update(float dt) {
 // ================================
 
 void GameScene::switchLevel(int level) {
-  // 防止空指针
+
   if (_map == nullptr || _player == nullptr) {
-    CCLOG("Cannot switch level: map or player is null!");
     return;
   }
 
-  // 已经是当前关卡，不重复切换
   if (level == _map->getCurrentLevel()) {
     return;
   }
 
-  // 加载新关卡，失败则不改变玩家状态
   if (!_map->loadLevel(level)) {
     CCLOG("Failed to load level %d", level);
     return;
   }
+
+  // 新关卡只重建设施一次
   rebuildStations();
 
-  // 1. 清空玩家手持食材和餐盘
+  // 清空玩家手持物
   _player->clearHeldItem();
 
-  // 2. 重置玩家位置
+  // 重置出生位置
   _player->setPosition(_map->getSpawnPosition());
 
-  // 3. 重置订单
+  // 重置订单
   resetOrders(level);
 
-  // 4. 更新关卡标题
+  // 更新关卡标题
   if (_levelLabel) {
     if (level == 1) {
       _levelLabel->setString("Level 1 - Beginner Kitchen");
@@ -479,9 +895,8 @@ void GameScene::switchLevel(int level) {
     }
   }
 
-  CCLOG("Successfully switched to level %d. Player items cleared.", level);
+  CCLOG("Successfully switched to level %d", level);
 }
-
 
 // ================================
 // 订单初始化
