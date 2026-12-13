@@ -25,7 +25,10 @@ private:
   cocos2d::Label *_levelLabel = nullptr;
   restaurant::OrderQueue _orders;
   int _score = 0;
+  int _deliveredCount = 0;
+  int _expiredCount = 0;
   int _targetScore = 300;
+  int _roundSecondsLeft = 180;
   bool _roundFinished = false;
   std::string _deliveryFeedback;
   cocos2d::Label* _orderLabel = nullptr;

@@ -109,8 +109,11 @@ void GameScene::switchLevel(int level) {
 void GameScene::resetOrders(int level) {
     _orders = restaurant::OrderQueue{};
     _score = 0;
+    _deliveredCount = 0;
+    _expiredCount = 0;
     _targetScore = level == 2 ? 450 : 300;
     _roundFinished = false;
+    _roundSecondsLeft = 180;
     _deliveryFeedback.clear();
     _orders.addOrder(60, restaurant::Dish::Salad);
     _orders.addOrder(60, restaurant::Dish::PanFriedMeat);
@@ -135,15 +138,29 @@ void GameScene::resetOrders(int level) {
                 restaurant::Dish::TomatoMeatPlatter
             };
 
-            _orders.tickOneSecond();
+            const int newlyExpired = _orders.tickOneSecond();
+            _expiredCount += newlyExpired;
+            if (newlyExpired > 0) {
+                _deliveryFeedback = "Orders timed out: " + std::to_string(newlyExpired);
+            }
             ++elapsedSeconds;
+            _roundSecondsLeft = 180 - elapsedSeconds;
 
             if (elapsedSeconds >= 180) {
                 _roundFinished = true;
+                int unfinishedCount = 0;
+                for (const auto& order : _orders.orders()) {
+                    if (order.isActive()) {
+                        ++unfinishedCount;
+                    }
+                }
                 if (_orderLabel) {
                     _orderLabel->setString("Time's up | Score: " + std::to_string(_score) +
                         " / " + std::to_string(_targetScore) +
-                        (_score >= _targetScore ? " | Passed" : " | Not passed"));
+                        (_score >= _targetScore ? " | Passed" : " | Not passed") +
+                        "\nDelivered: " + std::to_string(_deliveredCount) +
+                        " | Timed out: " + std::to_string(_expiredCount) +
+                        " | Unfinished: " + std::to_string(unfinishedCount));
                 }
                 unschedule("order-countdown");
                 return;
@@ -166,6 +183,7 @@ bool GameScene::servePlate(kitchen::Plate& plate) {
     switch (result.status) {
         case restaurant::DeliveryStatus::Served:
             _score += result.points;
+            ++_deliveredCount;
             _deliveryFeedback = "Served: +" + std::to_string(result.points);
             break;
         case restaurant::DeliveryStatus::BurntFood:
@@ -183,7 +201,8 @@ bool GameScene::servePlate(kitchen::Plate& plate) {
     return result.status == restaurant::DeliveryStatus::Served;
 }
 void GameScene::refreshOrderLabel() {
-    std::string orderText = "Score: " + std::to_string(_score) +
+    std::string orderText = "Time: " + std::to_string(_roundSecondsLeft) +
+        "s | Score: " + std::to_string(_score) +
         " / " + std::to_string(_targetScore) + " | Orders";
     for (const auto& order : _orders.orders()) {
         if (!order.isActive()) {
