@@ -5,9 +5,12 @@
 #include "Kitchen/Food.h"
 #include "Kitchen/Plate.h"
 #include "cocos2d.h"
+
 #include <memory>
+#include <string>
 
 class KitchenMap;
+class GameScene;
 
 class Player : public cocos2d::Sprite {
 public:
@@ -15,10 +18,12 @@ public:
 
   CREATE_FUNC(Player);
 
-  virtual bool init() override;
-  virtual void update(float dt) override;
+  bool init() override;
+  void update(float dt) override;
 
+  // 地图和场景关联
   void setKitchenMap(KitchenMap *map);
+  void setGameScene(GameScene *scene);
 
   // 手持物状态
   bool isHandsEmpty() const;
@@ -37,11 +42,18 @@ public:
   kitchen::Food *getHeldFood() const;
   kitchen::Plate *getHeldPlate() const;
 
+  // 供 GameScene 和厨房设施直接操作
+  std::unique_ptr<kitchen::Food> &heldFoodRef();
+  std::unique_ptr<kitchen::Plate> &heldPlateRef();
+
   // 清空手持物
   void clearHeldItem();
 
-  // 供切配台、灶台等外部模块调用
+  // 刷新手持物显示
   void refreshHeldItemView();
+
+  // 显示交互提示
+  void showInteractionMessage(const std::string &message);
 
   Facing getFacing() const;
 
@@ -62,26 +74,30 @@ private:
   void playWalkAnimation(Facing facing);
   void playIdleAnimation();
 
-  // 地图与碰撞
+  // 地图和场景
   KitchenMap *_kitchenMap = nullptr;
+  GameScene *_gameScene = nullptr;
 
   float _collisionHalfWidth = 14.0f;
   float _collisionHalfHeight = 14.0f;
 
-  // 手持物数据
+  // 手持物
   std::unique_ptr<kitchen::Food> _heldFood;
   std::unique_ptr<kitchen::Plate> _heldPlate;
 
-  // 交互
+  // E 键交互
   void handleInteraction();
 
-  // 手持物图片
+  // 手持物底图
   cocos2d::Sprite *_heldItemSprite = nullptr;
+
+  // 餐盘上的食材叠加图
+  cocos2d::Sprite *_heldOverlaySprite = nullptr;
 
   // 根据手持物状态刷新图片
   void refreshHeldItemDisplay();
 
-  // 状态文字
+  // 状态提示
   cocos2d::Label *_interactionLabel = nullptr;
 };
 
