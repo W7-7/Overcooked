@@ -65,6 +65,8 @@ list(APPEND GAME_SOURCE
      Classes/Player/Player.cpp
      Classes/Map/KitchenMap.cpp
      Classes/Scenes/GameScene.cpp
+     Classes/Ingredient/Food.cpp
+     Classes/Ingredient/Plate.cpp
 )
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
@@ -72,6 +74,8 @@ list(APPEND GAME_HEADER
      Classes/Player/Player.h
      Classes/Map/KitchenMap.h
      Classes/Scenes/GameScene.h
+     Classes/Ingredient/Food.h
+     Classes/Ingredient/Plate.h
 )
 
 if(ANDROID)

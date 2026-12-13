@@ -1,6 +1,9 @@
-#include "Map/KitchenMap.h"
 #include "Player.h"
+#include "Map/KitchenMap.h"
+
 #include <cmath>
+#include <string>
+#include <utility>
 
 USING_NS_CC;
 
@@ -13,14 +16,31 @@ bool Player::init() {
   }
 
   setScale(1.5f);
-
-  // 设置锚点
   setAnchorPoint(Vec2(0.5f, 0.5f));
 
-  // 创建键盘监听器
+  // 交互状态文字
+  _interactionLabel = Label::createWithSystemFont("Empty Hands", "Arial", 14);
+
+  if (_interactionLabel != nullptr) {
+    _interactionLabel->setTextColor(Color4B::WHITE);
+    _interactionLabel->enableOutline(Color4B::BLACK, 2);
+    _interactionLabel->setPosition(Vec2(0, 38));
+    addChild(_interactionLabel, 10);
+  }
+
+  // 手持物图片：作为 Player 的子节点，自动跟随玩家移动
+  _heldItemSprite = Sprite::create();
+  if (_heldItemSprite != nullptr) {
+    _heldItemSprite->setPosition(Vec2(0, 25));
+    _heldItemSprite->setScale(1.5f);
+    _heldItemSprite->setVisible(false);
+    addChild(_heldItemSprite, 20);
+  }
+
+  // 键盘监听
   auto listener = EventListenerKeyboard::create();
 
-  // 按下键盘
+  // 按下按键
   listener->onKeyPressed = [this](EventKeyboard::KeyCode keyCode,
                                   Event *event) {
     switch (keyCode) {
@@ -44,12 +64,17 @@ bool Player::init() {
       _moveRight = true;
       break;
 
+    case EventKeyboard::KeyCode::KEY_E:
+      // E 键按下时立即交互
+      handleInteraction();
+      break;
+
     default:
       break;
     }
   };
 
-  // 松开键盘
+  // 松开按键
   listener->onKeyReleased = [this](EventKeyboard::KeyCode keyCode,
                                    Event *event) {
     switch (keyCode) {
@@ -78,10 +103,8 @@ bool Player::init() {
     }
   };
 
-  // 注册监听器
   _eventDispatcher->addEventListenerWithSceneGraphPriority(listener, this);
 
-  // 开启每帧更新
   scheduleUpdate();
 
   return true;
@@ -91,7 +114,6 @@ bool Player::init() {
 // 播放行走动画
 // ================================
 void Player::playWalkAnimation(Facing facing) {
-  // 如果方向没变且正在移动，不重新创建动画
   if (_isMoving && _facing == facing) {
     return;
   }
@@ -99,13 +121,11 @@ void Player::playWalkAnimation(Facing facing) {
   _facing = facing;
   _isMoving = true;
 
-  // 停止旧动画
   if (_currentAction != nullptr) {
     stopAction(_currentAction);
     _currentAction = nullptr;
   }
 
-  // 根据朝向选择图片所在行
   int rowY = 0;
 
   switch (facing) {
@@ -126,10 +146,9 @@ void Player::playWalkAnimation(Facing facing) {
     break;
   }
 
-  // 创建动画帧
   Vector<SpriteFrame *> frames;
 
-  for (int i = 0; i < 6; i++) {
+  for (int i = 0; i < 6; ++i) {
     auto frame = SpriteFrame::createWithTexture(
         getTexture(), Rect(static_cast<float>(i * 32), static_cast<float>(rowY),
                            32.0f, 32.0f));
@@ -139,12 +158,13 @@ void Player::playWalkAnimation(Facing facing) {
     }
   }
 
-  // 创建动画
+  if (frames.empty()) {
+    CCLOG("Player animation has no valid frames.");
+    return;
+  }
+
   auto animation = Animation::createWithSpriteFrames(frames, 0.12f);
-
   auto animate = Animate::create(animation);
-
-  // 循环播放
   auto repeat = RepeatForever::create(animate);
 
   _currentAction = runAction(repeat);
@@ -160,13 +180,11 @@ void Player::playIdleAnimation() {
 
   _isMoving = false;
 
-  // 停止行走动画
   if (_currentAction != nullptr) {
     stopAction(_currentAction);
     _currentAction = nullptr;
   }
 
-  // 根据最后朝向确定站立帧
   int rowY = 0;
 
   switch (_facing) {
@@ -187,7 +205,6 @@ void Player::playIdleAnimation() {
     break;
   }
 
-  // 显示对应方向的第一帧
   setTextureRect(Rect(0.0f, static_cast<float>(rowY), 32.0f, 32.0f));
 }
 
@@ -197,7 +214,6 @@ void Player::playIdleAnimation() {
 void Player::update(float dt) {
   Vec2 direction = Vec2::ZERO;
 
-  // 获取移动方向
   if (_moveUp)
     direction.y += 1.0f;
 
@@ -210,7 +226,6 @@ void Player::update(float dt) {
   if (_moveRight)
     direction.x += 1.0f;
 
-  // 没有移动输入
   if (direction.isZero()) {
     playIdleAnimation();
     return;
@@ -228,12 +243,10 @@ void Player::update(float dt) {
     newFacing = direction.y > 0 ? Facing::Up : Facing::Down;
   }
 
-  // 播放对应方向动画
   playWalkAnimation(newFacing);
 
- // Limit unusually large frame intervals
+  // 限制异常大的帧间隔
   float safeDt = dt > 0.05f ? 0.05f : dt;
-
   Vec2 movement = direction * _moveSpeed * safeDt;
 
   if (_kitchenMap == nullptr) {
@@ -243,7 +256,7 @@ void Player::update(float dt) {
 
   Vec2 position = getPosition();
 
-  // Horizontal collision
+  // 水平方向碰撞检测
   Vec2 nextX(position.x + movement.x, position.y);
 
   if (_kitchenMap->canOccupy(nextX, _collisionHalfWidth,
@@ -251,7 +264,7 @@ void Player::update(float dt) {
     position.x = nextX.x;
   }
 
-  // Vertical collision
+  // 垂直方向碰撞检测
   Vec2 nextY(position.x, position.y + movement.y);
 
   if (_kitchenMap->canOccupy(nextY, _collisionHalfWidth,
@@ -261,4 +274,235 @@ void Player::update(float dt) {
 
   setPosition(position);
 }
+
 void Player::setKitchenMap(KitchenMap *map) { _kitchenMap = map; }
+
+// ================================
+// 手持物状态管理
+// ================================
+bool Player::isHandsEmpty() const { return !_heldFood && !_heldPlate; }
+
+bool Player::hasFood() const { return _heldFood != nullptr; }
+
+bool Player::hasPlate() const { return _heldPlate != nullptr; }
+
+bool Player::tryTakeFood(std::unique_ptr<kitchen::Food> &food) {
+  if (!isHandsEmpty() || !food) {
+    return false;
+  }
+
+  _heldFood = std::move(food);
+  refreshHeldItemDisplay();
+
+  if (_interactionLabel != nullptr) {
+    _interactionLabel->setString("Picked up Food!");
+  }
+
+  return true;
+}
+
+bool Player::tryTakePlate(std::unique_ptr<kitchen::Plate> &plate) {
+  if (!isHandsEmpty() || !plate) {
+    return false;
+  }
+
+  _heldPlate = std::move(plate);
+  refreshHeldItemDisplay();
+
+  if (_interactionLabel != nullptr) {
+    _interactionLabel->setString("Picked up Plate!");
+  }
+
+  return true;
+}
+
+std::unique_ptr<kitchen::Food> Player::takeHeldFood() {
+  auto food = std::move(_heldFood);
+  refreshHeldItemDisplay();
+  return food;
+}
+
+std::unique_ptr<kitchen::Plate> Player::takeHeldPlate() {
+  auto plate = std::move(_heldPlate);
+  refreshHeldItemDisplay();
+  return plate;
+}
+
+kitchen::Food *Player::getHeldFood() const { return _heldFood.get(); }
+
+kitchen::Plate *Player::getHeldPlate() const { return _heldPlate.get(); }
+
+void Player::clearHeldItem() {
+  _heldFood.reset();
+  _heldPlate.reset();
+
+  refreshHeldItemDisplay();
+
+  if (_interactionLabel != nullptr) {
+    _interactionLabel->setString("Empty Hands");
+  }
+}
+
+Player::Facing Player::getFacing() const { return _facing; }
+
+// ================================
+// 刷新手持物图片
+// ================================
+void Player::refreshHeldItemDisplay() {
+  if (_heldItemSprite == nullptr) {
+    return;
+  }
+
+  std::string imagePath;
+
+  // 手持餐盘
+  if (_heldPlate != nullptr) {
+    imagePath = "KitchenArt/Items/plate.png";
+  }
+  // 手持食材
+  else if (_heldFood != nullptr) {
+    using kitchen::FoodType;
+    using kitchen::HeatState;
+
+    const FoodType type = _heldFood->type();
+    const HeatState heat = _heldFood->heatState();
+    const bool isCut = _heldFood->isCut();
+
+    switch (type) {
+    case FoodType::Lettuce:
+      // 生菜素材来自之前的自制素材包
+      imagePath = isCut ? "KitchenArt/Food/lettuce_chopped.png"
+                        : "KitchenArt/Food/lettuce_raw.png";
+      break;
+
+    case FoodType::Tomato:
+      if (heat == HeatState::Burnt)
+        imagePath = "KitchenArt/Food/tomato_burnt.png";
+      else if (heat == HeatState::Cooked)
+        imagePath = "KitchenArt/Food/tomato_cooked.png";
+      else if (isCut)
+        imagePath = "KitchenArt/Food/tomato_chopped.png";
+      else
+        imagePath = "KitchenArt/Food/tomato_raw.png";
+      break;
+
+    case FoodType::Meat:
+      if (heat == HeatState::Burnt)
+        imagePath = "KitchenArt/Food/beef_burnt.png";
+      else if (heat == HeatState::Cooked)
+        imagePath = "KitchenArt/Food/beef_cooked.png";
+      else if (isCut)
+        imagePath = "KitchenArt/Food/beef_chopped.png";
+      else
+        imagePath = "KitchenArt/Food/beef_raw.png";
+      break;
+    }
+  }
+
+  // 空手时隐藏手持物图片
+  if (imagePath.empty()) {
+    _heldItemSprite->setVisible(false);
+    return;
+  }
+
+  auto texture =
+      Director::getInstance()->getTextureCache()->addImage(imagePath);
+
+  if (texture == nullptr) {
+    CCLOG("Cannot load held item image: %s", imagePath.c_str());
+    _heldItemSprite->setVisible(false);
+    return;
+  }
+
+  _heldItemSprite->setTexture(texture);
+  _heldItemSprite->setTextureRect(Rect(0.0f, 0.0f,
+                                       texture->getContentSize().width,
+                                       texture->getContentSize().height));
+
+  _heldItemSprite->setVisible(true);
+}
+
+// 提供给其他模块调用的公开刷新接口
+void Player::refreshHeldItemView() { refreshHeldItemDisplay(); }
+// ================================
+// 玩家与面前工位交互
+// ================================
+void Player::handleInteraction() {
+  if (_kitchenMap == nullptr) {
+    if (_interactionLabel != nullptr)
+      _interactionLabel->setString("Map Not Ready!");
+    return;
+  }
+
+  // 玩家所在格子
+  const Vec2 pos = getPosition();
+
+  const int playerCol =
+      static_cast<int>(std::floor(pos.x / KitchenMap::TILE_SIZE));
+
+  const int playerRow =
+      KitchenMap::ROWS - 1 -
+      static_cast<int>(std::floor(pos.y / KitchenMap::TILE_SIZE));
+
+  // 玩家正前方格子
+  int targetRow = playerRow;
+  int targetCol = playerCol;
+
+  switch (_facing) {
+  case Facing::Up:
+    targetRow--;
+    break;
+
+  case Facing::Down:
+    targetRow++;
+    break;
+
+  case Facing::Left:
+    targetCol--;
+    break;
+
+  case Facing::Right:
+    targetCol++;
+    break;
+  }
+
+  const char tile = _kitchenMap->getTile(targetRow, targetCol);
+
+  if (!isHandsEmpty()) {
+    if (_interactionLabel != nullptr)
+      _interactionLabel->setString("Hands Full!");
+    return;
+  }
+
+  // 根据地图字符拿取对应食材或餐盘
+  switch (tile) {
+  case 'L': {
+    auto food = std::make_unique<kitchen::Food>(kitchen::FoodType::Lettuce);
+    tryTakeFood(food);
+    break;
+  }
+
+  case 'T': {
+    auto food = std::make_unique<kitchen::Food>(kitchen::FoodType::Tomato);
+    tryTakeFood(food);
+    break;
+  }
+
+  case 'M': {
+    auto food = std::make_unique<kitchen::Food>(kitchen::FoodType::Meat);
+    tryTakeFood(food);
+    break;
+  }
+
+  case 'P': {
+    auto plate = std::make_unique<kitchen::Plate>();
+    tryTakePlate(plate);
+    break;
+  }
+
+  default:
+    if (_interactionLabel != nullptr)
+      _interactionLabel->setString("Nothing to pick up!");
+    break;
+  }
+}
