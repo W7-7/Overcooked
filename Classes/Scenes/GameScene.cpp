@@ -72,9 +72,10 @@ bool GameScene::init() {
   }
 
   // 操作说明
-  auto tips = Label::createWithTTF(
-      "WASD / Arrow Keys: Move    F1 / F2: Switch Level    E: Interact",
-      "fonts/arial.ttf", 18);
+  // 操作说明
+  auto tips = Label::createWithTTF("WASD / Arrows: Move    F1 / 7: Level 1    "
+                                   "F2 / 8: Level 2    E: Interact",
+                                   "fonts/arial.ttf", 16);
 
   if (tips) {
     tips->setPosition(origin.x + visibleSize.width / 2, origin.y + 35);
@@ -662,6 +663,7 @@ void GameScene::refreshOrderLabel() {
 // ================================
 // 关卡切换键盘
 // ================================
+
 void GameScene::setupKeyboard() {
 
   auto listener = EventListenerKeyboard::create();
@@ -670,11 +672,15 @@ void GameScene::setupKeyboard() {
                                   Event *event) {
     switch (keyCode) {
 
+    // F1 或数字键 7：切换第一关
     case EventKeyboard::KeyCode::KEY_F1:
+    case EventKeyboard::KeyCode::KEY_7:
       switchLevel(1);
       break;
 
+    // F2 或数字键 8：切换第二关
     case EventKeyboard::KeyCode::KEY_F2:
+    case EventKeyboard::KeyCode::KEY_8:
       switchLevel(2);
       break;
 
