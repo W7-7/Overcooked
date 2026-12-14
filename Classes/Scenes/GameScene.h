@@ -4,9 +4,8 @@
 #include "cocos2d.h"
 
 #include "Map/KitchenMap.h"
-#include "Player/Player.h"
-
 #include "PlateDelivery.h"
+#include "Player/Player.h"
 
 // 厨房设施
 #include "Kitchen/CuttingStation.h"
@@ -14,6 +13,7 @@
 #include "Kitchen/IngredientSource.h"
 #include "Kitchen/Plate.h"
 #include "Kitchen/PlateRack.h"
+#include "Kitchen/StationProgressBar.h"
 #include "Kitchen/Stove.h"
 #include "Kitchen/TrashBin.h"
 #include "Kitchen/Worktop.h"
@@ -28,21 +28,22 @@ public:
 
   bool init() override;
 
-  // 关卡切换
   void switchLevel(int level);
 
-  // 出餐
   bool servePlate(kitchen::Plate &plate);
-  bool isRoundFinished() const { return _roundFinished; }
-  // 玩家交互：由 Player 按 E 时调用
+
   void interactPlayer(Player &player);
 
+  // 当前回合是否已经结束；供 Player 禁止移动和交互
+  bool isRoundFinished() const { return _roundFinished; }
+
 private:
-  // =========================
-  // 厨房设施槽位
-  // =========================
+  // ================================
+  // 厨房设施
+  // ================================
 
   struct StationSlot {
+    kitchen::StationProgressBar *progressBar = nullptr;
 
     int row = 0;
     int col = 0;
@@ -50,21 +51,27 @@ private:
     char type = '\0';
 
     std::unique_ptr<kitchen::IngredientSource> source;
-
     std::unique_ptr<kitchen::PlateRack> plateRack;
-
     std::unique_ptr<kitchen::CuttingStation> cutting;
-
     std::unique_ptr<kitchen::Stove> stove;
-
     std::unique_ptr<kitchen::Worktop> worktop;
-
     std::unique_ptr<kitchen::TrashBin> trash;
+    std::string currentBasePath;
+    std::string currentItemPath;
+    std::string currentOverlayPath;
+    // 设施底图
+    cocos2d::Sprite *baseSprite = nullptr;
+
+    // 台面物品或食材图
+    cocos2d::Sprite *itemSprite = nullptr;
+
+    // 餐盘内的食材叠加图
+    cocos2d::Sprite *itemOverlaySprite = nullptr;
   };
 
-  // =========================
+  // ================================
   // 场景与地图
-  // =========================
+  // ================================
 
   cocos2d::Node *_world = nullptr;
 
@@ -74,25 +81,21 @@ private:
 
   cocos2d::Label *_levelLabel = nullptr;
 
-  // 所有关卡设施
   std::vector<StationSlot> _stations;
 
-  // =========================
-  // 订单与结算系统
-  // =========================
+  // ================================
+  // 订单和结算
+  // ================================
 
   restaurant::OrderQueue _orders;
 
   int _score = 0;
-
   int _deliveredCount = 0;
-
   int _expiredCount = 0;
-
   int _targetScore = 300;
-
   int _roundSecondsLeft = 180;
   cocos2d::DrawNode* _roundTimeBar = nullptr;
+ 
   void refreshRoundTimeBar();
   bool _roundFinished = false;
 
@@ -100,30 +103,30 @@ private:
 
   cocos2d::Label *_orderLabel = nullptr;
 
-  // =========================
-  // 厨房设施管理
-  // =========================
+  // ================================
+  // 设施管理
+  // ================================
 
-  // 根据当前地图重新创建厨房设施
   void rebuildStations();
 
-  // 根据地图坐标寻找设施
   StationSlot *findStation(int row, int col);
 
-  // =========================
+  // 刷新所有设施上的动态图片
+  void updateStationVisuals();
+
+  // ================================
   // 订单管理
-  // =========================
+  // ================================
 
   void resetOrders(int level);
 
   void refreshOrderLabel();
 
-  // =========================
+  // ================================
   // 输入与更新
-  // =========================
+  // ================================
 
   void setupKeyboard();
 
-  // 每帧更新切菜和烹饪进度
   void update(float dt) override;
 };

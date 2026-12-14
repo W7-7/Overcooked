@@ -99,6 +99,8 @@ private:
 
   // 状态提示
   cocos2d::Label *_interactionLabel = nullptr;
+  // 状态提示的半透明深色背景
+  cocos2d::DrawNode *_interactionBackground = nullptr;
 };
 
 #endif
