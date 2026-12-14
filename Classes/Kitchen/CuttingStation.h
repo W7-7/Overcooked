@@ -2,6 +2,7 @@
 #define OVERCOOKED_KITCHEN_CUTTING_STATION_H
 
 #include "Food.h"
+#include "Plate.h"
 
 #include <memory>
 
@@ -18,6 +19,9 @@ namespace kitchen {
 		//放入或取出成功时，同一份食材会转移到新位置
 		bool tryPlace(unique_ptr<Food>& food);
 		bool tryTake(unique_ptr<Food>& hand);
+
+		//直接把切好的食材装入手持餐盘，失败时食材留在台上。
+		bool tryPlate(const unique_ptr<Plate>& heldPlate);
 
 		//是否空手由调用方提供，台面再检查食材能否开始切配
 		bool tryStartCutting(bool handsEmpty);

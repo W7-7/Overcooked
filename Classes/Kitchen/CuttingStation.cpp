@@ -8,16 +8,17 @@ namespace kitchen {
 
 	//把人物手里的一份食材放到切配台上
 	bool CuttingStation::tryPlace(unique_ptr<Food>& food) {
-		//台上已占用、手里没有食材，或者手里的食材不能切
-		if (food_ != nullptr || food == nullptr || !food->canCut()) {
+		//切好的蔬菜也能放回空台，是否可以切由 tryStartCutting 判断。
+		if (food_ != nullptr || food == nullptr || food->heatState() != HeatState::Unheated) {
+			return false;
+		}
+		if (food->type() != FoodType::Tomato && food->type() != FoodType::Lettuce) {
 			return false;
 		}
 
-		//food 是手里的食材，food_ 是台上的食材。转移后手里的位置变空
 		food_ = move(food);
 
-		//刚放上台时进度为零，等人物空手再按一次 E 才开始切配
-		elapsedSeconds_ = 0.0;
+		elapsedSeconds_ = food_->isCut() ? CuttingSeconds : 0.0;
 		cutting_ = false;
 		return true;
 	}
@@ -32,6 +33,15 @@ namespace kitchen {
 		//手里接到食材后，台上的 food_ 就变空了
 		hand = move(food_);
 		return true;
+	}
+
+	bool CuttingStation::tryPlate(const unique_ptr<Plate>& heldPlate) {
+		if (heldPlate == nullptr || food_ == nullptr || !food_->isCut()) {
+			return false;
+		}
+
+		//由餐盘检查容量和焦食限制，成功时接走台上的食材。
+		return heldPlate->tryAdd(food_);
 	}
 
 	bool CuttingStation::tryStartCutting(bool handsEmpty) {
