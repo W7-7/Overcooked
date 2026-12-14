@@ -47,7 +47,7 @@ void main() {
 
 	void StationProgressBar::refresh(const CuttingStation& station) {
 		//切配还没开始或已经完成时，让台面贴图显示物品状态。
-		if (!station.isCutting()) {
+		if (!station.isCutting() && !station.isPaused()) {
 			setVisible(false);
 			return;
 		}

@@ -26,6 +26,14 @@ namespace kitchen {
 		//是否空手由调用方提供，台面再检查食材能否开始切配
 		bool tryStartCutting(bool handsEmpty);
 
+		void pauseCutting() {
+			cutting_ = false;
+		}
+
+		bool isPaused() const {
+			return food_ && !cutting_ && !food_->isCut() && elapsedSeconds_ > 0.0;
+		}
+
 		//游戏场景每帧传入经过的秒数，暂停时停止调用
 		void update(double deltaSeconds);
 
