@@ -657,62 +657,76 @@ void GameScene::refreshRoundTimeBar() {
         return;
     }
 
-    struct TimerItem {
-        std::string text;
-        float fraction;
-        float barWidth;
-    };
+    auto* director = Director::getInstance();
+    const auto size = director->getVisibleSize();
+    _roundTimeBar->setPosition(director->getVisibleOrigin());
 
-    std::vector<TimerItem> items;
-    items.push_back({ "Time: " + std::to_string(_roundSecondsLeft) + "s",
-                     _roundSecondsLeft / 180.0f, 100.0f });
+    const cocos2d::Color4F green(0.30f, 0.82f, 0.55f, 1.0f);
 
+    // 顶部显示整局剩余时间和进度条。
+    auto* timeLabel = Label::createWithSystemFont(
+        "Time: " + std::to_string(_roundSecondsLeft) + "s", "Arial", 16);
+    const float timeY = size.height - 72.0f;
+    const float barWidth = 100.0f;
+    const float textWidth = timeLabel->getContentSize().width;
+    const float timeX = (size.width - textWidth - 8.0f - barWidth) / 2.0f;
+    const float barX = timeX + textWidth + 8.0f;
+
+    timeLabel->setAnchorPoint(Vec2(0.0f, 0.5f));
+    timeLabel->setPosition(timeX, timeY);
+    _roundTimeBar->addChild(timeLabel);
+
+    _roundTimeBar->drawSolidRect(
+        Vec2(barX, timeY - 4.0f), Vec2(barX + barWidth, timeY + 4.0f),
+        cocos2d::Color4F(0.25f, 0.29f, 0.34f, 1.0f));
+    _roundTimeBar->drawSolidRect(
+        Vec2(barX, timeY - 4.0f),
+        Vec2(barX + barWidth * (_roundSecondsLeft / 180.0f), timeY + 4.0f),
+        green);
+
+    // 左侧显示仍有效的订单，每张卡使用自己的剩余时间。
+    float cardTop = size.height - 112.0f;
     for (const auto& order : _orders.orders()) {
         if (!order.isActive()) {
             continue;
         }
 
-        const char* name = "";
+        const char* path = nullptr;
         switch (order.dish()) {
             case restaurant::Dish::Salad:
-                name = "Salad";
+                path = "KitchenArt/UI/order_vegetable_salad.png";
                 break;
             case restaurant::Dish::PanFriedMeat:
-                name = "Pan-fried meat";
+                path = "KitchenArt/UI/order_pan_fried_meat.png";
                 break;
             case restaurant::Dish::TomatoMeatPlatter:
-                name = "Tomato-meat platter";
+                path = "KitchenArt/UI/order_tomato_meat.png";
                 break;
         }
 
-        const int seconds = order.remainingSeconds();
-        items.push_back({ std::string(name) + " (" + std::to_string(seconds) + "s)",
-                         seconds / 60.0f, 64.0f });
+        if (!path) {
+            continue;
+        }
+        auto* card = Sprite::create(path);
+        if (!card) {
+            CCLOG("Cannot load order card: %s", path);
+            continue;
+        }
+
+        card->setAnchorPoint(Vec2(0.0f, 1.0f));
+        card->setPosition(12.0f, cardTop);
+        card->setScale(0.5f);
+        card->getTexture()->setAliasTexParameters();
+        _roundTimeBar->addChild(card);
+
+        auto* fill = DrawNode::create();
+        const float remaining = order.remainingSeconds() / 60.0f;
+        fill->drawSolidRect(
+            Vec2(26.0f, 35.0f), Vec2(26.0f + 348.0f * remaining, 54.0f), green);
+        card->addChild(fill, 1);
+
+        cardTop -= 166.0f;
     }
-
-    float x = 0.0f;
-    for (const auto& item : items) {
-        auto* label = Label::createWithSystemFont(item.text, "Arial", 16);
-        label->setAnchorPoint(Vec2(0.0f, 0.5f));
-        label->setPosition(x, 0.0f);
-        _roundTimeBar->addChild(label);
-
-        x += label->getContentSize().width + 6.0f;
-        _roundTimeBar->drawSolidRect(
-            Vec2(x, -4.0f), Vec2(x + item.barWidth, 4.0f),
-            Color4F(0.25f, 0.29f, 0.34f, 1.0f));
-        _roundTimeBar->drawSolidRect(
-            Vec2(x, -4.0f), Vec2(x + item.barWidth * item.fraction, 4.0f),
-            Color4F(0.30f, 0.82f, 0.55f, 1.0f));
-        x += item.barWidth + 20.0f;
-    }
-
-    const float leftOffset = (x - 20.0f) / 2.0f;
-    
-    _roundTimeBar->setAnchorPoint(Vec2::ZERO);
-    _roundTimeBar->setPositionX(
-        Director::getInstance()->getVisibleOrigin().x +
-        Director::getInstance()->getVisibleSize().width / 2.0f - leftOffset);
 }
 void GameScene::refreshOrderLabel() {
     refreshRoundTimeBar();
