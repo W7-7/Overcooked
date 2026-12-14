@@ -2,6 +2,7 @@
 #define OVERCOOKED_KITCHEN_CUTTING_STATION_H
 
 #include "Food.h"
+#include "Plate.h"
 
 #include <memory>
 
@@ -19,8 +20,19 @@ namespace kitchen {
 		bool tryPlace(unique_ptr<Food>& food);
 		bool tryTake(unique_ptr<Food>& hand);
 
+		//直接把切好的食材装入手持餐盘，失败时食材留在台上。
+		bool tryPlate(const unique_ptr<Plate>& heldPlate);
+
 		//是否空手由调用方提供，台面再检查食材能否开始切配
 		bool tryStartCutting(bool handsEmpty);
+
+		void pauseCutting() {
+			cutting_ = false;
+		}
+
+		bool isPaused() const {
+			return food_ && !cutting_ && !food_->isCut() && elapsedSeconds_ > 0.0;
+		}
 
 		//游戏场景每帧传入经过的秒数，暂停时停止调用
 		void update(double deltaSeconds);

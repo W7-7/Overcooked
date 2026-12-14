@@ -11,22 +11,54 @@ namespace kitchen {
 			return false;
 		}
 
-		const HeatState heat = food->heatState();
-
-		if (heat == HeatState::Unheated) {
-			//未加热的食材必须切过才能装盘
-			if (!food->isCut()) {
-				return false;
-			}
+		//焦食只能单独放在空盘里，不能与正常食材混装。
+		if (!foods_.empty() && (foods_.front()->heatState() == HeatState::Burnt
+			|| food->heatState() == HeatState::Burnt)) {
+			return false;
 		}
-		else if (heat != HeatState::Cooked) {
-			//烧焦的食材不能装盘
+		if (food->heatState() == HeatState::Unheated && !food->isCut()) {
 			return false;
 		}
 
-		//把原处的食材移进餐盘
 		foods_.push_back(move(food));
 		return true;
+	}
+
+	bool Plate::tryMergeFrom(Plate& other) {
+		if (this == &other || other.size() == 0 || size() + other.size() > MaxFoodCount) {
+			return false;
+		}
+
+		//焦食只能单独盛放，有焦食的盘子不参与合盘。
+		if (other.foodAt(0).heatState() == HeatState::Burnt) {
+			return false;
+		}
+		if (size() > 0 && foodAt(0).heatState() == HeatState::Burnt) {
+			return false;
+		}
+
+		//先留好全部空间，再按原顺序转移食材，两只盘子都保留。
+		foods_.reserve(size() + other.size());
+		for (auto& food : other.foods_) {
+			foods_.push_back(move(food));
+		}
+		other.clear();
+		return true;
+	}
+
+	bool Plate::tryTakeForHeating(unique_ptr<Food>& pot) {
+		if (pot != nullptr) {
+			return false;
+		}
+
+		for (auto it = foods_.begin(); it != foods_.end(); ++it) {
+			if ((*it)->canStartHeating()) {
+				pot = move(*it);
+				foods_.erase(it);
+				return true;
+			}
+		}
+		return false;
 	}
 
 	void Plate::clear() {

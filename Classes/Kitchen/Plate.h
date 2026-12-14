@@ -42,6 +42,12 @@ namespace kitchen {
 		//装盘成功后原位置变空，失败时食材留在原处
 		bool tryAdd(unique_ptr<Food>& food);
 
+		//把另一只盘里的食材全部移到本盘，失败时两盘保持原样。
+		bool tryMergeFrom(Plate& other);
+
+		//向空锅转移第一份可加热食材，盘中其他食材顺序不变。
+		bool tryTakeForHeating(unique_ptr<Food>& pot);
+
 		void clear();//清空盘里的食材
 	};
 }

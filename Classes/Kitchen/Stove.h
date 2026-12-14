@@ -19,11 +19,14 @@ namespace kitchen {
 		//空锅只接收生肉和已切的未加热番茄，放入后自动开始加热
 		bool tryPlace(unique_ptr<Food>& heldFood);
 
-		//用手里的盘子盛走熟食，装盘失败时食材留在锅里
+		//空锅接收盘中第一份可加热食材，玩家仍拿着原盘。
+		bool tryPlaceFromPlate(const unique_ptr<Plate>& heldPlate);
+
+		//熟食可装盘，焦食只能盛入空盘。
 		bool tryPlate(const unique_ptr<Plate>& heldPlate);
 
-		//只清理烧焦物，清理成功后锅恢复为空
-		bool tryClearBurnt();
+		//空手取走焦食，之后交给垃圾桶处理。
+		bool tryTakeBurnt(unique_ptr<Food>& heldFood);
 
 		//场景传入经过的秒数，暂停时停止调用
 		void update(double deltaSeconds);
@@ -32,6 +35,10 @@ namespace kitchen {
 		const Food* food() const {
 			return food_.get();
 		}
+
+		//当前阶段的进度，范围是0到1。变熟时重新从0开始，显示烧焦前的进度。
+		//空锅为0，烧焦为1。界面可用 food() 和食材的 heatState() 决定是否显示进度条。
+		double progress() const;
 
 		double elapsedSeconds() const {
 			return elapsedSeconds_;
