@@ -106,7 +106,9 @@ private:
   std::string _deliveryFeedback;
 
   cocos2d::Label *_orderLabel = nullptr;
-
+  cocos2d::Label* _currentScoreLabel = nullptr;
+  cocos2d::Label* _targetScoreLabel = nullptr;
+  cocos2d::Label* _orderStatsLabel = nullptr;
   // ================================
   // 设施管理
   // ================================

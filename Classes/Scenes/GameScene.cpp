@@ -141,7 +141,27 @@ bool GameScene::init() {
 
     addChild(_orderLabel, 20);
   }
+  auto* scoreCard = Sprite::create("KitchenArt/UI/score_panel_flat.png");
+  if (scoreCard) {
+      scoreCard->setAnchorPoint(Vec2(0.0f, 1.0f));
+      scoreCard->setPosition(_world->getPositionX() + mapWidth + 12.0f,
+          _world->getPositionY() + mapHeight);
+      scoreCard->getTexture()->setAliasTexParameters();
+      addChild(scoreCard, 20);
 
+      auto createStatLabel = [scoreCard](float y) {
+          auto* label = Label::createWithSystemFont("", "Arial", 18);
+          label->setTextColor(Color4B(72, 36, 23, 255));
+          label->setHorizontalAlignment(TextHAlignment::CENTER);
+          label->setPosition(100.0f, y);
+          scoreCard->addChild(label);
+          return label;
+          };
+
+      _currentScoreLabel = createStatLabel(170.0f);
+      _targetScoreLabel = createStatLabel(108.0f);
+      _orderStatsLabel = createStatLabel(42.0f);
+  }
   // 初始化厨房设施
   rebuildStations();
   _roundTimeBar = DrawNode::create();
@@ -932,7 +952,7 @@ void GameScene::resetOrders(int level) {
         if (elapsedSeconds >= 180) {
 
           _roundFinished = true;
-          refreshRoundTimeBar();
+          refreshOrderLabel();
 
           int unfinishedCount = 0;
 
@@ -1095,15 +1115,22 @@ void GameScene::refreshRoundTimeBar() {
 void GameScene::refreshOrderLabel() {
     refreshRoundTimeBar();
 
+    if (_currentScoreLabel) {
+        _currentScoreLabel->setString("Current score\n" + std::to_string(_score));
+    }
+
+    if (_targetScoreLabel) {
+        _targetScoreLabel->setString("Target score\n" + std::to_string(_targetScore));
+    }
+
+    if (_orderStatsLabel) {
+        _orderStatsLabel->setString(
+            "Delivered: " + std::to_string(_deliveredCount) +
+            "\nTimed out: " + std::to_string(_expiredCount));
+    }
+
     if (_orderLabel) {
-        std::string text = "Score: " + std::to_string(_score) +
-            " / " + std::to_string(_targetScore);
-
-        if (!_deliveryFeedback.empty()) {
-            text += " | " + _deliveryFeedback;
-        }
-
-        _orderLabel->setString(text);
+        _orderLabel->setString(_deliveryFeedback);
     }
 }
 
