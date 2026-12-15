@@ -52,6 +52,9 @@ public:
   // 刷新手持物显示
   void refreshHeldItemView();
 
+  // Clear movement flags for pause/restart.
+  void resetMovementState();
+
   // 显示交互提示
   void showInteractionMessage(const std::string &message);
 
@@ -98,9 +101,10 @@ private:
   void refreshHeldItemDisplay();
 
   // 状态提示
+  // Interaction status text (no background).
   cocos2d::Label *_interactionLabel = nullptr;
+  void setInteractionLabelText(const std::string &message);
   // 状态提示的半透明深色背景
-  cocos2d::DrawNode *_interactionBackground = nullptr;
 };
 
 #endif

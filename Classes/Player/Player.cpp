@@ -35,44 +35,16 @@ bool Player::init() {
   // ================================
   // 玩家头顶提示：只创建一套背景和文字
   // ================================
-  _interactionBackground = DrawNode::create();
-  if (_interactionBackground != nullptr) {
-    _interactionBackground->setPosition(Vec2(0, 40));
-    addChild(_interactionBackground, 9);
-  }
-
-  _interactionLabel = Label::createWithSystemFont("Empty Hands", "Arial", 10);
+  // Head status: larger black text with no background.
+  _interactionLabel = Label::createWithSystemFont("Empty Hands", "Arial", 14);
   if (_interactionLabel != nullptr) {
     _interactionLabel->setAnchorPoint(Vec2(0.5f, 0.5f));
     _interactionLabel->setPosition(Vec2(0, 40));
-    _interactionLabel->setTextColor(Color4B::WHITE);
-    _interactionLabel->enableOutline(Color4B::BLACK, 1);
-    _interactionLabel->setScale(0.65f);
+    _interactionLabel->setTextColor(Color4B::BLACK);
+    _interactionLabel->setScale(1.0f);
     addChild(_interactionLabel, 10);
   }
 
-  // 初始提示背景按文字实际宽度绘制，最大不超过一格地板。
-  if (_interactionLabel != nullptr && _interactionBackground != nullptr) {
-    const Size textSize = _interactionLabel->getContentSize();
-    const float maxWidth = 42.0f; // 玩家 scale=1.5，显示宽度最多 63
-    const float paddingX = 4.0f;
-    const float paddingY = 3.0f;
-    float labelScale = _interactionLabel->getScale();
-    const float availableTextWidth = maxWidth - paddingX * 2.0f;
-    if (textSize.width * labelScale > availableTextWidth &&
-        textSize.width > 0.0f) {
-      labelScale = availableTextWidth / textSize.width;
-      _interactionLabel->setScale(labelScale);
-    }
-    const float width =
-        std::min(maxWidth, textSize.width * labelScale + paddingX * 2.0f);
-    const float height = textSize.height * labelScale + paddingY * 2.0f;
-    _interactionBackground->drawSolidRect(Vec2(-width / 2.0f, -height / 2.0f),
-                                          Vec2(width / 2.0f, height / 2.0f),
-                                          Color4F(0.08f, 0.10f, 0.13f, 0.82f));
-  }
-
-  // 手持物底图
   _heldItemSprite = Sprite::create();
 
   if (_heldItemSprite != nullptr) {
@@ -99,7 +71,8 @@ bool Player::init() {
                                   Event *event) {
     // 回合结束后不再接收玩家移动和 E 键交互输入。
     // F1/F2/7/8 由 GameScene 的独立监听器处理，仍可切换关卡。
-    if (_gameScene != nullptr && _gameScene->isRoundFinished()) {
+    if (_gameScene != nullptr &&
+        (_gameScene->isRoundFinished() || _gameScene->isGamePaused())) {
       return;
     }
 
@@ -264,6 +237,10 @@ void Player::playIdleAnimation() {
 // 玩家移动与碰撞
 // ================================
 void Player::update(float dt) {
+  if (_gameScene != nullptr && _gameScene->isGamePaused()) {
+    resetMovementState();
+    return;
+  }
   // 回合结束后清除移动状态并停止玩家移动。
   if (_gameScene != nullptr && _gameScene->isRoundFinished()) {
     _moveUp = false;
@@ -337,6 +314,11 @@ void Player::update(float dt) {
 void Player::setKitchenMap(KitchenMap *map) { _kitchenMap = map; }
 
 void Player::setGameScene(GameScene *scene) { _gameScene = scene; }
+
+void Player::resetMovementState() {
+  _moveUp = _moveDown = _moveLeft = _moveRight = false;
+  playIdleAnimation();
+}
 
 // ================================
 // 手持物状态
@@ -584,41 +566,51 @@ void Player::refreshHeldItemView() { refreshHeldItemDisplay(); }
 // 状态提示
 // ================================
 
-void Player::showInteractionMessage(const std::string &message) {
+void Player::setInteractionLabelText(const std::string &message) {
   if (_interactionLabel == nullptr) {
     return;
   }
 
   _interactionLabel->setString(message);
+  _interactionLabel->setTextColor(Color4B::BLACK);
+  _interactionLabel->setPosition(Vec2(0, 40));
 
-  if (_interactionBackground == nullptr) {
+  // Keep the text large, but shrink long messages to a reasonable width.
+  const Size textSize = _interactionLabel->getContentSize();
+  const float maxWidth = 100.0f;
+  float labelScale = 1.0f;
+  if (textSize.width > maxWidth && textSize.width > 0.0f) {
+    labelScale = maxWidth / textSize.width;
+  }
+  _interactionLabel->setScale(labelScale);
+}
+
+void Player::showInteractionMessage(const std::string &message) {
+  if (_interactionLabel == nullptr) {
     return;
   }
 
-  // 背景和文字共用玩家中心点，宽度随文字变化但不超过一格地板。
-  const Size textSize = _interactionLabel->getContentSize();
-  const float maxWidth = 42.0f; // 玩家 scale=1.5 后最多 63 像素
-  const float paddingX = 4.0f;
-  const float paddingY = 3.0f;
-  const float availableTextWidth = maxWidth - paddingX * 2.0f;
+  setInteractionLabelText(message);
 
-  float labelScale = 0.65f;
-  if (textSize.width > 0.0f &&
-      textSize.width * labelScale > availableTextWidth) {
-    labelScale = availableTextWidth / textSize.width;
+  // Keep the round-finished message; reset other interaction messages after 1.8s.
+  unschedule("interaction-message-reset");
+  if (message == "Round Finished!") {
+    return;
   }
-  _interactionLabel->setScale(labelScale);
-  _interactionLabel->setPosition(Vec2(0, 40));
 
-  const float width =
-      std::min(maxWidth, textSize.width * labelScale + paddingX * 2.0f);
-  const float height = textSize.height * labelScale + paddingY * 2.0f;
+  scheduleOnce([this](float) {
+    if (_interactionLabel == nullptr) {
+      return;
+    }
 
-  _interactionBackground->clear();
-  _interactionBackground->setPosition(Vec2(0, 40));
-  _interactionBackground->drawSolidRect(Vec2(-width / 2.0f, -height / 2.0f),
-                                        Vec2(width / 2.0f, height / 2.0f),
-                                        Color4F(0.08f, 0.10f, 0.13f, 0.82f));
+    std::string normalStatus = "Empty Hands";
+    if (_heldFood != nullptr) {
+      normalStatus = "Holding Food";
+    } else if (_heldPlate != nullptr) {
+      normalStatus = "Holding Plate";
+    }
+    setInteractionLabelText(normalStatus);
+  }, 1.8f, "interaction-message-reset");
 }
 
 // ================================

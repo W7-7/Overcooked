@@ -140,14 +140,35 @@ bool GameScene::init() {
 
   // 操作说明
   // 操作说明
-  auto tips = Label::createWithTTF("WASD / Arrows: Move    F1 / 7: Level 1    "
-                                   "F2 / 8: Level 2    E: Interact",
-                                   "fonts/arial.ttf", 16);
-
+  auto tips = Label::createWithTTF(
+      "WASD / Arrows: Move    E: Interact    Space: Pause / Resume    R: Restart Level\n"
+      "F1 / 7: Level 1    F2 / 8: Level 2",
+      "fonts/arial.ttf", 14);
   if (tips) {
+    tips->setAlignment(TextHAlignment::CENTER);
     tips->setPosition(origin.x + visibleSize.width / 2, origin.y + 35);
-
     addChild(tips, 20);
+  }
+
+  // Semi-transparent black panel behind the pause message.
+  const Vec2 pauseCenter(origin.x + visibleSize.width / 2,
+                         origin.y + visibleSize.height / 2);
+  _pauseBackground = LayerColor::create(Color4B(0, 0, 0, 175), 380.0f, 132.0f);
+  if (_pauseBackground) {
+    _pauseBackground->setIgnoreAnchorPointForPosition(false);
+    _pauseBackground->setAnchorPoint(Vec2(0.5f, 0.5f));
+    _pauseBackground->setPosition(pauseCenter);
+    _pauseBackground->setVisible(false);
+    addChild(_pauseBackground, 999);
+  }
+
+  _pauseLabel = Label::createWithSystemFont("\xE5\xB7\xB2\xE6\x9A\x82\xE5\x81\x9C", "Microsoft YaHei", 64);
+  if (_pauseLabel) {
+    _pauseLabel->setPosition(pauseCenter);
+    _pauseLabel->setTextColor(Color4B::WHITE);
+    _pauseLabel->enableOutline(Color4B::BLACK, 3);
+    _pauseLabel->setVisible(false);
+    addChild(_pauseLabel, 1000);
   }
 
   // 订单信息
@@ -873,6 +894,9 @@ void GameScene::interactPlayer(Player &player) {
 // ================================
 
 void GameScene::update(float dt) {
+  if (_gamePaused) {
+    return;
+  }
   // 回合结束后冻结切菜、烹饪和设施状态。
   // 关卡切换由独立键盘监听处理，不受此限制。
   if (_roundFinished) {
@@ -930,6 +954,11 @@ void GameScene::switchLevel(int level) {
   }
 
   // 新关卡只重建设施一次
+  _gamePaused = false;
+  if (_pauseBackground) _pauseBackground->setVisible(false);
+  if (_pauseLabel) _pauseLabel->setVisible(false);
+  _player->resetMovementState();
+
   rebuildStations();
 
   // 清空玩家手持物
@@ -967,6 +996,9 @@ void GameScene::resetOrders(int level) {
   _targetScore = level == 2 ? 450 : 300;
 
   _roundFinished = false;
+  _gamePaused = false;
+  if (_pauseBackground) _pauseBackground->setVisible(false);
+  if (_pauseLabel) _pauseLabel->setVisible(false);
   _roundSecondsLeft = 180;
   
 
@@ -994,6 +1026,9 @@ void GameScene::resetOrders(int level) {
   schedule(
       [this, spawnInterval, maxActiveOrders, elapsedSeconds,
        nextDish](float) mutable {
+        if (_gamePaused || _roundFinished) {
+          return;
+        }
         const restaurant::Dish rotation[] = {
             restaurant::Dish::Salad, restaurant::Dish::PanFriedMeat,
             restaurant::Dish::TomatoMeatPlatter};
@@ -1194,6 +1229,28 @@ void GameScene::refreshOrderLabel() {
 // 关卡切换键盘
 // ================================
 
+void GameScene::togglePause() {
+  if (_roundFinished) return;
+  _gamePaused = !_gamePaused;
+  if (_pauseBackground) _pauseBackground->setVisible(_gamePaused);
+  if (_pauseLabel) _pauseLabel->setVisible(_gamePaused);
+  if (_gamePaused && _player) _player->resetMovementState();
+}
+
+void GameScene::restartCurrentLevel() {
+  if (!_map || !_player) return;
+  const int level = _map->getCurrentLevel();
+  _gamePaused = false;
+  if (_pauseBackground) _pauseBackground->setVisible(false);
+  if (_pauseLabel) _pauseLabel->setVisible(false);
+  _player->resetMovementState();
+  _player->clearHeldItem();
+  _player->setPosition(_map->getSpawnPosition());
+  rebuildStations();
+  resetOrders(level);
+  CCLOG("Restarted level %d", level);
+}
+
 void GameScene::setupKeyboard() {
 
   auto listener = EventListenerKeyboard::create();
@@ -1201,6 +1258,13 @@ void GameScene::setupKeyboard() {
   listener->onKeyPressed = [this](EventKeyboard::KeyCode keyCode,
                                   Event *event) {
     switch (keyCode) {
+    case EventKeyboard::KeyCode::KEY_SPACE:
+      togglePause();
+      break;
+
+    case EventKeyboard::KeyCode::KEY_R:
+      restartCurrentLevel();
+      break;
 
     // F1 或数字键 7：切换第一关
     case EventKeyboard::KeyCode::KEY_F1:

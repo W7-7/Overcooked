@@ -36,6 +36,7 @@ public:
 
   // 当前回合是否已经结束；供 Player 禁止移动和交互
   bool isRoundFinished() const { return _roundFinished; }
+  bool isGamePaused() const { return _gamePaused; }
 
 private:
   // ================================
@@ -80,6 +81,9 @@ private:
   Player *_player = nullptr;
 
   cocos2d::Label *_levelLabel = nullptr;
+  cocos2d::LayerColor *_pauseBackground = nullptr;
+  cocos2d::Label *_pauseLabel = nullptr;
+  bool _gamePaused = false;
 
   std::vector<StationSlot> _stations;
 
@@ -127,6 +131,8 @@ private:
   // ================================
 
   void setupKeyboard();
+  void togglePause();
+  void restartCurrentLevel();
 
   void update(float dt) override;
 };
