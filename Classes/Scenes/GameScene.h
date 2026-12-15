@@ -32,6 +32,8 @@ public:
   void switchLevel(int level);
 
   bool servePlate(kitchen::Plate &plate);
+  void startRound();
+  bool hasRoundStarted() const { return _roundStarted; }
 
   void interactPlayer(Player &player);
 
@@ -102,6 +104,7 @@ private:
  
   void refreshRoundTimeBar();
   bool _roundFinished = false;
+  bool _roundStarted = false;
 
   std::string _deliveryFeedback;
 

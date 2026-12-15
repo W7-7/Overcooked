@@ -888,6 +888,8 @@ void GameScene::switchLevel(int level) {
 // ¶©µ¥³õÊ¼»¯
 // ================================
 void GameScene::resetOrders(int level) {
+  unschedule("order-countdown");
+  _roundStarted = false;
 
   _orders = restaurant::OrderQueue{};
 
@@ -914,6 +916,16 @@ void GameScene::resetOrders(int level) {
   }
 
   refreshOrderLabel();
+
+}
+
+void GameScene::startRound() {
+  if (!_map || _roundStarted || _roundFinished) {
+      return;
+  }
+
+  _roundStarted = true;
+  const int level = _map->getCurrentLevel();
 
   const int spawnInterval = level == 2 ? 15 : 20;
 
@@ -992,7 +1004,7 @@ void GameScene::resetOrders(int level) {
 // ================================
 bool GameScene::servePlate(kitchen::Plate &plate) {
 
-  if (_roundFinished) {
+  if (!_roundStarted || _gamePaused || _roundFinished) {
     return false;
   }
 
@@ -1139,7 +1151,7 @@ void GameScene::refreshOrderLabel() {
 // ================================
 
 void GameScene::togglePause() {
-  if (_roundFinished) return;
+  if (!_roundStarted || _roundFinished) return;
   _gamePaused = !_gamePaused;
   if (_pauseBackground) _pauseBackground->setVisible(_gamePaused);
   if (_pauseLabel) _pauseLabel->setVisible(_gamePaused);
@@ -1167,6 +1179,10 @@ void GameScene::setupKeyboard() {
   listener->onKeyPressed = [this](EventKeyboard::KeyCode keyCode,
                                   Event *event) {
     switch (keyCode) {
+    case EventKeyboard::KeyCode::KEY_ENTER:
+    case EventKeyboard::KeyCode::KEY_KP_ENTER:
+      startRound();
+      break;
     case EventKeyboard::KeyCode::KEY_SPACE:
       togglePause();
       break;
