@@ -3,7 +3,7 @@
 #define __PLAYER_H__
 
 #include "Kitchen/Food.h"
-#include "Kitchen/Plate.h"
+#include "Kitchen/PlateView.h"
 #include "cocos2d.h"
 
 #include <memory>
@@ -95,7 +95,7 @@ private:
   cocos2d::Sprite *_heldItemSprite = nullptr;
 
   // 餐盘上的食材叠加图
-  cocos2d::Sprite *_heldOverlaySprite = nullptr;
+  kitchen::PlateView *_heldPlateView = nullptr;
 
   // 根据手持物状态刷新图片
   void refreshHeldItemDisplay();

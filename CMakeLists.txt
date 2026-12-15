@@ -66,6 +66,7 @@ list(APPEND GAME_SOURCE
      Classes/Kitchen/Food.cpp
      Classes/Kitchen/IngredientSource.cpp
      Classes/Kitchen/Plate.cpp
+     Classes/Kitchen/PlateView.cpp
      Classes/Kitchen/PlateRack.cpp
      Classes/Kitchen/StationProgressBar.cpp
      Classes/Kitchen/Stove.cpp
@@ -82,6 +83,7 @@ list(APPEND GAME_HEADER
      Classes/Kitchen/Food.h
      Classes/Kitchen/IngredientSource.h
      Classes/Kitchen/Plate.h
+     Classes/Kitchen/PlateView.h
      Classes/Kitchen/PlateRack.h
      Classes/Kitchen/StationProgressBar.h
      Classes/Kitchen/Stove.h

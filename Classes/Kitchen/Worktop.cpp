@@ -25,8 +25,11 @@ namespace kitchen {
 		}
 
 		if (heldPlate != nullptr) {
-			//把台上盘里的食材合入手持盘，空盘留在台上。
 			if (plate_ != nullptr) {
+				//台上是空盘时放入手持盘里的食材，否则合入手持盘。
+				if (plate_->size() == 0) {
+					return plate_->tryMergeFrom(*heldPlate);
+				}
 				return heldPlate->tryMergeFrom(*plate_);
 			}
 			//用手里的盘子收取台上散装食材，装盘失败时食材留在台上。

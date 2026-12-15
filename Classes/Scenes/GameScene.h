@@ -14,6 +14,7 @@
 #include "Kitchen/Plate.h"
 #include "Kitchen/PlateRack.h"
 #include "Kitchen/StationProgressBar.h"
+#include "Kitchen/PlateView.h"
 #include "Kitchen/Stove.h"
 #include "Kitchen/TrashBin.h"
 #include "Kitchen/Worktop.h"
@@ -59,7 +60,6 @@ private:
     std::unique_ptr<kitchen::TrashBin> trash;
     std::string currentBasePath;
     std::string currentItemPath;
-    std::string currentOverlayPath;
     // 设施底图
     cocos2d::Sprite *baseSprite = nullptr;
 
@@ -67,7 +67,7 @@ private:
     cocos2d::Sprite *itemSprite = nullptr;
 
     // 餐盘内的食材叠加图
-    cocos2d::Sprite *itemOverlaySprite = nullptr;
+    kitchen::PlateView *plateView = nullptr;
   };
 
   // ================================

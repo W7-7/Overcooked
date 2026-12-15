@@ -1,0 +1,22 @@
+﻿#pragma once
+
+#include "Plate.h"
+#include "cocos2d.h"
+#include <array>
+
+namespace kitchen {
+	const char* foodImagePath(const Food& food);
+
+	// 以盘心为原点。手持与台面只需设置整体缩放和位置。
+	class PlateView : public cocos2d::Node {
+	public:
+		CREATE_FUNC(PlateView);
+		bool init() override;
+		void refresh(const Plate* plate);
+
+	private:
+		cocos2d::Sprite* base_ = nullptr;
+		std::array<cocos2d::Sprite*, Plate::MaxFoodCount> layers_{};
+		std::array<const char*, Plate::MaxFoodCount> previous_{};
+	};
+}

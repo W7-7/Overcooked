@@ -2,7 +2,6 @@
 #include "Player.h"
 
 #include "Map/KitchenMap.h"
-#include "PlateDelivery.h"
 #include "Scenes/GameScene.h"
 
 #include <algorithm>
@@ -54,15 +53,11 @@ bool Player::init() {
     addChild(_heldItemSprite, 20);
   }
 
-  // 餐盘食材叠加图
-  _heldOverlaySprite = Sprite::create();
-
-  if (_heldOverlaySprite != nullptr) {
-    _heldOverlaySprite->setPosition(Vec2(0, 25));
-    _heldOverlaySprite->setScale(1.5f);
-    _heldOverlaySprite->setVisible(false);
-    addChild(_heldOverlaySprite, 21);
-  }
+  _heldPlateView = kitchen::PlateView::create();
+  if (!_heldPlateView) return false;
+  _heldPlateView->setPosition(Vec2(-5, 25));
+  _heldPlateView->setScale(1.2f / getScale());
+  addChild(_heldPlateView, 20);
 
   // 键盘监听
   auto listener = EventListenerKeyboard::create();
@@ -388,178 +383,15 @@ Player::Facing Player::getFacing() const { return _facing; }
 // 手持物图片刷新
 // ================================
 void Player::refreshHeldItemDisplay() {
-  if (_heldItemSprite == nullptr) {
-    return;
-  }
-
-  // 统一设置图片的辅助逻辑
-  auto setSpriteImage = [](Sprite *sprite, const std::string &path) -> bool {
-    if (sprite == nullptr || path.empty()) {
-      return false;
-    }
-
-    auto texture = Director::getInstance()->getTextureCache()->addImage(path);
-
-    if (texture == nullptr) {
-      CCLOG("Cannot load image: %s", path.c_str());
-      sprite->setVisible(false);
-      return false;
-    }
-
-    sprite->setTexture(texture);
-    sprite->setTextureRect(Rect(0.0f, 0.0f, texture->getContentSize().width,
-                                texture->getContentSize().height));
-
-    sprite->setVisible(true);
-    return true;
-  };
-
-  // 每次刷新，先隐藏叠加图片
-  if (_heldOverlaySprite != nullptr) {
-    _heldOverlaySprite->setVisible(false);
-  }
-
-  // ================================
-  // 1. 手持餐盘
-  // ================================
-  if (_heldPlate != nullptr) {
-    std::string baseImagePath = "KitchenArt/Items/plate.png";
-    std::string overlayImagePath;
-
-    // 使用队长提供的菜品识别接口
-    restaurant::Dish dish{};
-
-    const bool identified =
-        restaurant::tryIdentifyKitchenDish(*_heldPlate, dish);
-
-    if (identified) {
-      switch (dish) {
-      case restaurant::Dish::Salad:
-        // 完整蔬菜沙拉
-        baseImagePath = "KitchenArt/Dishes/dish_vegetable_salad.png";
-        break;
-
-      case restaurant::Dish::TomatoMeatPlatter:
-        // 完整番茄肉拼盘
-        baseImagePath = "KitchenArt/Dishes/dish_tomato_meat.png";
-        break;
-
-      case restaurant::Dish::PanFriedMeat:
-        // 煎肉：空盘叠加熟肉
-        baseImagePath = "KitchenArt/Items/plate.png";
-        overlayImagePath = "KitchenArt/Food/beef_cooked.png";
-        break;
-      }
-    } else if (_heldPlate->size() > 0) {
-      // 半成品：空盘叠加第一份食材
-      const kitchen::Food &food = _heldPlate->foodAt(0);
-
-      using kitchen::FoodType;
-      using kitchen::HeatState;
-
-      switch (food.type()) {
-      case FoodType::Lettuce:
-        overlayImagePath = food.isCut() ? "KitchenArt/Food/lettuce_chopped.png"
-                                        : "KitchenArt/Food/lettuce_raw.png";
-        break;
-
-      case FoodType::Tomato:
-        if (food.heatState() == HeatState::Burnt)
-          overlayImagePath = "KitchenArt/Food/tomato_burnt.png";
-        else if (food.heatState() == HeatState::Cooked)
-          overlayImagePath = "KitchenArt/Food/tomato_cooked.png";
-        else if (food.isCut())
-          overlayImagePath = "KitchenArt/Food/tomato_chopped.png";
-        else
-          overlayImagePath = "KitchenArt/Food/tomato_raw.png";
-        break;
-
-      case FoodType::Meat:
-        if (food.heatState() == HeatState::Burnt)
-          overlayImagePath = "KitchenArt/Food/beef_burnt.png";
-        else if (food.heatState() == HeatState::Cooked)
-          overlayImagePath = "KitchenArt/Food/beef_cooked.png";
-        else if (food.isCut())
-          overlayImagePath = "KitchenArt/Food/beef_chopped.png";
-        else
-          overlayImagePath = "KitchenArt/Food/beef_raw.png";
-        break;
-      }
-    }
-
-    // 显示盘子底图或完整成品图
-    if (!setSpriteImage(_heldItemSprite, baseImagePath)) {
-      if (_heldOverlaySprite != nullptr) {
-        _heldOverlaySprite->setVisible(false);
-      }
-      return;
-    }
-
-    // 显示盘内食材叠加图
-    if (!overlayImagePath.empty() && _heldOverlaySprite != nullptr) {
-      setSpriteImage(_heldOverlaySprite, overlayImagePath);
-    }
-
-    return;
-  }
-
-  // ================================
-  // 2. 手持散装食材
-  // ================================
-  if (_heldFood != nullptr) {
-    using kitchen::FoodType;
-    using kitchen::HeatState;
-
-    const FoodType type = _heldFood->type();
-    const HeatState heat = _heldFood->heatState();
-    const bool isCut = _heldFood->isCut();
-
-    std::string imagePath;
-
-    switch (type) {
-    case FoodType::Lettuce:
-      imagePath = isCut ? "KitchenArt/Food/lettuce_chopped.png"
-                        : "KitchenArt/Food/lettuce_raw.png";
-      break;
-
-    case FoodType::Tomato:
-      if (heat == HeatState::Burnt)
-        imagePath = "KitchenArt/Food/tomato_burnt.png";
-      else if (heat == HeatState::Cooked)
-        imagePath = "KitchenArt/Food/tomato_cooked.png";
-      else if (isCut)
-        imagePath = "KitchenArt/Food/tomato_chopped.png";
-      else
-        imagePath = "KitchenArt/Food/tomato_raw.png";
-      break;
-
-    case FoodType::Meat:
-      if (heat == HeatState::Burnt)
-        imagePath = "KitchenArt/Food/beef_burnt.png";
-      else if (heat == HeatState::Cooked)
-        imagePath = "KitchenArt/Food/beef_cooked.png";
-      else if (isCut)
-        imagePath = "KitchenArt/Food/beef_chopped.png";
-      else
-        imagePath = "KitchenArt/Food/beef_raw.png";
-      break;
-    }
-
-    setSpriteImage(_heldItemSprite, imagePath);
-    return;
-  }
-
-  // ================================
-  // 3. 空手
-  // ================================
-  _heldItemSprite->setVisible(false);
-
-  if (_heldOverlaySprite != nullptr) {
-    _heldOverlaySprite->setVisible(false);
+  _heldPlateView->refresh(_heldPlate.get());
+  if (_interactionLabel) _interactionLabel->setPositionY(_heldPlate ? 50.0f : 40.0f);
+  if (!_heldItemSprite) return;
+  _heldItemSprite->setVisible(_heldFood && !_heldPlate);
+  if (_heldFood && !_heldPlate) {
+    _heldItemSprite->setTexture(kitchen::foodImagePath(*_heldFood));
   }
 }
 
-// 供外部模块调用
 void Player::refreshHeldItemView() { refreshHeldItemDisplay(); }
 
 // ================================
@@ -573,7 +405,7 @@ void Player::setInteractionLabelText(const std::string &message) {
 
   _interactionLabel->setString(message);
   _interactionLabel->setTextColor(Color4B::BLACK);
-  _interactionLabel->setPosition(Vec2(0, 40));
+  _interactionLabel->setPositionY(_heldPlate ? 50.0f : 40.0f);
 
   // Keep the text large, but shrink long messages to a reasonable width.
   const Size textSize = _interactionLabel->getContentSize();

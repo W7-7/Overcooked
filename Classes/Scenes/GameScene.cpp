@@ -9,45 +9,6 @@ USING_NS_CC;
 
 namespace {
 
-// 获取食材对应的图片路径
-std::string getFoodImagePath(const kitchen::Food &food) {
-
-  using kitchen::FoodType;
-  using kitchen::HeatState;
-
-  switch (food.type()) {
-
-  case FoodType::Lettuce:
-    return food.isCut() ? "KitchenArt/Food/lettuce_chopped.png"
-                        : "KitchenArt/Food/lettuce_raw.png";
-
-  case FoodType::Tomato:
-
-    if (food.heatState() == HeatState::Burnt)
-      return "KitchenArt/Food/tomato_burnt.png";
-
-    if (food.heatState() == HeatState::Cooked)
-      return "KitchenArt/Food/tomato_cooked.png";
-
-    return food.isCut() ? "KitchenArt/Food/tomato_chopped.png"
-                        : "KitchenArt/Food/tomato_raw.png";
-
-  case FoodType::Meat:
-
-    if (food.heatState() == HeatState::Burnt)
-      return "KitchenArt/Food/beef_burnt.png";
-
-    if (food.heatState() == HeatState::Cooked)
-      return "KitchenArt/Food/beef_cooked.png";
-
-    return food.isCut() ? "KitchenArt/Food/beef_chopped.png"
-                        : "KitchenArt/Food/beef_raw.png";
-  }
-
-  return "";
-}
-
-// 修改已有 Sprite 的图片，不重复创建节点
 bool setSpriteImage(cocos2d::Sprite *sprite, const std::string &path) {
 
   if (sprite == nullptr || path.empty()) {
@@ -218,8 +179,8 @@ void GameScene::rebuildStations() {
     if (station.itemSprite)
       station.itemSprite->removeFromParent();
 
-    if (station.itemOverlaySprite)
-      station.itemOverlaySprite->removeFromParent();
+    if (station.plateView)
+      station.plateView->removeFromParent();
   }
 
   _stations.clear();
@@ -349,22 +310,12 @@ void GameScene::rebuildStations() {
         _world->addChild(slot.itemSprite, 6);
       }
 
-      // ================================
-      // 3. 创建餐盘内食材叠加图片
-      // ================================
-
-      slot.itemOverlaySprite =
-          Sprite::create("KitchenArt/Food/lettuce_raw.png");
-
-      if (slot.itemOverlaySprite) {
-
-        slot.itemOverlaySprite->setScale(slot.worktop ? 2.1f : 1.75f);
-
-        slot.itemOverlaySprite->setPosition(center + Vec2(0, slot.worktop ? 20.0f : 13.0f));
-
-        slot.itemOverlaySprite->setVisible(false);
-
-        _world->addChild(slot.itemOverlaySprite, 7);
+      if (slot.worktop) {
+        slot.plateView = kitchen::PlateView::create();
+        if (slot.plateView) {
+          slot.plateView->setPosition(center + Vec2(0, 16));
+          _world->addChild(slot.plateView, 7);
+        }
       }
 
       // 保存设施
@@ -394,7 +345,6 @@ void GameScene::updateStationVisuals() {
 
     std::string basePath;
     std::string itemPath;
-    std::string overlayPath;
 
     // ================================
     // 1. 三种食材箱
@@ -422,7 +372,7 @@ void GameScene::updateStationVisuals() {
                        ? "KitchenArt/Stations/cutting_board_chop.png"
                        : "KitchenArt/Stations/cutting_board.png";
 
-        itemPath = getFoodImagePath(*food);
+        itemPath = kitchen::foodImagePath(*food);
 
       } else {
 
@@ -468,7 +418,7 @@ void GameScene::updateStationVisuals() {
           basePath = "KitchenArt/Stations/stove_on_3.png";
         }
 
-        itemPath = getFoodImagePath(*food);
+        itemPath = kitchen::foodImagePath(*food);
       }
     }
 
@@ -477,47 +427,9 @@ void GameScene::updateStationVisuals() {
     // ================================
 
     if (station.worktop) {
-
-      const kitchen::Food *food = station.worktop->food();
-
-      const kitchen::Plate *plate = station.worktop->plate();
-
-      if (food != nullptr) {
-
-        // 台面上是散装食材
-        itemPath = getFoodImagePath(*food);
-      } else if (plate != nullptr) {
-
-        // 优先识别完整菜品，避免装配台只显示盘内第一份食材。
-        // 与 Player 手持餐盘的显示逻辑保持一致。
-        restaurant::Dish dish{};
-        const bool identified =
-            restaurant::tryIdentifyKitchenDish(*plate, dish);
-
-        if (identified) {
-          switch (dish) {
-          case restaurant::Dish::Salad:
-            itemPath = "KitchenArt/Dishes/dish_vegetable_salad.png";
-            break;
-
-          case restaurant::Dish::TomatoMeatPlatter:
-            itemPath = "KitchenArt/Dishes/dish_tomato_meat.png";
-            break;
-
-          case restaurant::Dish::PanFriedMeat:
-            // 煎肉使用餐盘底图，并叠加熟肉图片。
-            itemPath = "KitchenArt/Items/plate.png";
-            overlayPath = "KitchenArt/Food/beef_cooked.png";
-            break;
-          }
-        } else {
-          // 尚未组成完整菜品时，保留原有的半成品显示方式。
-          itemPath = "KitchenArt/Items/plate.png";
-
-          if (plate->size() > 0) {
-            overlayPath = getFoodImagePath(plate->foodAt(0));
-          }
-        }
+      if (station.plateView) station.plateView->refresh(station.worktop->plate());
+      if (const auto* food = station.worktop->food()) {
+        itemPath = kitchen::foodImagePath(*food);
       }
     }
 
@@ -547,12 +459,6 @@ void GameScene::updateStationVisuals() {
           if (setSpriteImage(station.itemSprite, itemPath)) {
 
             station.currentItemPath = itemPath;
-            if (station.worktop) {
-              const bool plated = station.worktop->plate() != nullptr;
-              const Vec2 center = _map->tileToPosition(station.row, station.col);
-              station.itemSprite->setScale(plated ? 2.5f : 2.0f);
-              station.itemSprite->setPosition(center + Vec2(0, plated ? 16.0f : 9.0f));
-            }
           }
         }
 
@@ -566,31 +472,7 @@ void GameScene::updateStationVisuals() {
       }
     }
 
-    // ================================
-    // 7. 更新餐盘里的食材
-    // ================================
 
-    if (station.itemOverlaySprite != nullptr) {
-
-      if (!overlayPath.empty()) {
-
-        if (station.currentOverlayPath != overlayPath) {
-
-          if (setSpriteImage(station.itemOverlaySprite, overlayPath)) {
-
-            station.currentOverlayPath = overlayPath;
-          }
-        }
-
-        station.itemOverlaySprite->setVisible(true);
-
-      } else {
-
-        station.itemOverlaySprite->setVisible(false);
-
-        station.currentOverlayPath.clear();
-      }
-    }
   }
 }
 
