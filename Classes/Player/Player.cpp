@@ -67,7 +67,8 @@ bool Player::init() {
     // 回合结束后不再接收玩家移动和 E 键交互输入。
     // F1/F2/7/8 由 GameScene 的独立监听器处理，仍可切换关卡。
     if (_gameScene != nullptr &&
-        (_gameScene->isRoundFinished() || _gameScene->isGamePaused())) {
+        (!_gameScene->hasRoundStarted() ||
+         _gameScene->isRoundFinished() || _gameScene->isGamePaused())) {
       return;
     }
 
@@ -232,7 +233,8 @@ void Player::playIdleAnimation() {
 // 玩家移动与碰撞
 // ================================
 void Player::update(float dt) {
-  if (_gameScene != nullptr && _gameScene->isGamePaused()) {
+  if (_gameScene != nullptr &&
+      (!_gameScene->hasRoundStarted() || _gameScene->isGamePaused())) {
     resetMovementState();
     return;
   }
@@ -456,6 +458,10 @@ void Player::handleInteraction() {
 
   if (_gameScene == nullptr) {
     showInteractionMessage("GameScene Not Ready!");
+    return;
+  }
+
+  if (!_gameScene->hasRoundStarted() || _gameScene->isGamePaused()) {
     return;
   }
 
