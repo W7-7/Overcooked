@@ -83,6 +83,8 @@ private:
   Player *_player = nullptr;
 
   cocos2d::Label *_levelLabel = nullptr;
+  // Result image overlay, covering only the kitchen map.
+  cocos2d::Sprite *_resultOverlay = nullptr;
   cocos2d::LayerColor *_pauseBackground = nullptr;
   cocos2d::Label *_pauseLabel = nullptr;
   bool _gamePaused = false;
@@ -138,6 +140,7 @@ private:
   void setupKeyboard();
   void togglePause();
   void restartCurrentLevel();
+  void showRoundResult(bool success);
 
   void update(float dt) override;
 };

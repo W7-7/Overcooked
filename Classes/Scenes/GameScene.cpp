@@ -525,6 +525,9 @@ static void playerCell(const Player& player, int& playerRow, int& playerCol) {
 }
 
 void GameScene::interactPlayer(Player &player) {
+  if (!hasRoundStarted() || _gamePaused) {
+    return;
+  }
   // 回合结束后禁止继续使用厨房设施或出餐。
   if (_roundFinished) {
     player.showInteractionMessage("Round Finished!");
@@ -796,7 +799,7 @@ void GameScene::interactPlayer(Player &player) {
 // ================================
 
 void GameScene::update(float dt) {
-  if (_gamePaused) {
+  if (!hasRoundStarted() || _gamePaused) {
     return;
   }
   // 回合结束后冻结切菜、烹饪和设施状态。
@@ -901,6 +904,7 @@ void GameScene::resetOrders(int level) {
 
   _roundFinished = false;
   _gamePaused = false;
+  if (_resultOverlay) _resultOverlay->setVisible(false);
   if (_pauseBackground) _pauseBackground->setVisible(false);
   if (_pauseLabel) _pauseLabel->setVisible(false);
   _roundSecondsLeft = 180;
@@ -984,6 +988,7 @@ void GameScene::startRound() {
                 " | Unfinished: " + std::to_string(unfinishedCount));
           }
 
+          showRoundResult(_score >= _targetScore);
           unschedule("order-countdown");
           return;
         }
@@ -1034,12 +1039,70 @@ bool GameScene::servePlate(kitchen::Plate &plate) {
 
   refreshOrderLabel();
 
+  // Reaching the target score ends the round immediately with the success screen.
+  if (_score >= _targetScore && !_roundFinished) {
+    showRoundResult(true);
+  }
+
   return result.status == restaurant::DeliveryStatus::Served;
 }
 
 // ================================
 // 刷新订单文字
 // ================================
+// Result overlay: cover only the kitchen map, leaving all side UI visible.
+void GameScene::showRoundResult(bool success) {
+  _roundFinished = true;
+  _gamePaused = false;
+  unschedule("order-countdown");
+
+  if (_pauseBackground) _pauseBackground->setVisible(false);
+  if (_pauseLabel) _pauseLabel->setVisible(false);
+  if (_player) _player->resetMovementState();
+
+  const char *imagePath = success
+      ? "KitchenArt/UI/result_success.png"
+      : "KitchenArt/UI/result_failure.png";
+
+  if (_world == nullptr || _map == nullptr) {
+    CCLOG("Cannot show result screen: world or map is null.");
+    return;
+  }
+
+  if (_resultOverlay == nullptr) {
+    _resultOverlay = Sprite::create(imagePath);
+    if (_resultOverlay == nullptr) {
+      CCLOG("Cannot load result image: %s", imagePath);
+      return;
+    }
+    _resultOverlay->setAnchorPoint(Vec2::ZERO);
+    _resultOverlay->getTexture()->setAliasTexParameters();
+    addChild(_resultOverlay, 2000);
+  } else {
+    // Reuse the same sprite after a restart or level switch.
+    if (!setSpriteImage(_resultOverlay, imagePath)) {
+      CCLOG("Cannot switch result image: %s", imagePath);
+      return;
+    }
+  }
+
+  // KitchenMap is 13 x 9 tiles: 832 x 576 pixels.
+  const float mapWidth = KitchenMap::COLS * KitchenMap::TILE_SIZE;
+  const float mapHeight = KitchenMap::ROWS * KitchenMap::TILE_SIZE;
+  const Size imageSize = _resultOverlay->getContentSize();
+  if (imageSize.width <= 0.0f || imageSize.height <= 0.0f) {
+    CCLOG("Invalid result image size: %s", imagePath);
+    return;
+  }
+
+  _resultOverlay->setAnchorPoint(Vec2::ZERO);
+  _resultOverlay->setPosition(_world->getPosition());
+  _resultOverlay->setScaleX(mapWidth / imageSize.width);
+  _resultOverlay->setScaleY(mapHeight / imageSize.height);
+  _resultOverlay->setLocalZOrder(2000);
+  _resultOverlay->setVisible(true);
+}
+
 void GameScene::refreshRoundTimeBar() {
     if (!_roundTimeBar) {
         return;
