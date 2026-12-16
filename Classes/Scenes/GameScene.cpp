@@ -102,7 +102,7 @@ bool GameScene::init() {
   // 操作说明
   // 操作说明
   auto tips = Label::createWithTTF(
-      "WASD / Arrows: Move    E: Interact    Space: Pause / Resume    R: Restart Level\n"
+      "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
       "F1 / 7: Level 1    F2 / 8: Level 2",
       "fonts/arial.ttf", 14);
   if (tips) {
@@ -131,7 +131,22 @@ bool GameScene::init() {
     _pauseLabel->setVisible(false);
     addChild(_pauseLabel, 1000);
   }
+  _startBackground = LayerColor::create(
+      Color4B(0, 0, 0, 175), 440.0f, 132.0f);
+  if (_startBackground) {
+      _startBackground->setIgnoreAnchorPointForPosition(false);
+      _startBackground->setAnchorPoint(Vec2(0.5f, 0.5f));
+      _startBackground->setPosition(pauseCenter);
+      addChild(_startBackground, 999);
+  }
 
+  _startLabel = Label::createWithSystemFont(
+      u8"\u6309 Enter \u5F00\u59CB\u6E38\u620F", "Microsoft YaHei", 36);
+  if (_startLabel) {
+      _startLabel->setPosition(pauseCenter);
+      _startLabel->setTextColor(Color4B::WHITE);
+      addChild(_startLabel, 1000);
+  }
   // 订单信息
   _orderLabel = Label::createWithTTF("", "fonts/arial.ttf", 18);
 
@@ -827,7 +842,21 @@ void GameScene::update(float dt) {
     }
 
     if (station.stove) {
-      station.stove->update(dt);
+        const auto* foodBeforeUpdate = station.stove->food();
+        const bool wasBurnt = foodBeforeUpdate &&
+            foodBeforeUpdate->heatState() == kitchen::HeatState::Burnt;
+
+        station.stove->update(dt);
+
+        const auto* foodAfterUpdate = station.stove->food();
+        if (!wasBurnt && foodAfterUpdate &&
+            foodAfterUpdate->heatState() == kitchen::HeatState::Burnt) {
+            const int deduction = _score < 10 ? _score : 10;
+            _score -= deduction;
+            _deliveryFeedback =
+                "Food burnt | Score -" + std::to_string(deduction);
+            refreshOrderLabel();
+        }
       if (station.progressBar) station.progressBar->refresh(*station.stove);
     }
   }
@@ -893,7 +922,12 @@ void GameScene::switchLevel(int level) {
 void GameScene::resetOrders(int level) {
   unschedule("order-countdown");
   _roundStarted = false;
-
+  if (_startBackground) {
+      _startBackground->setVisible(true);
+  }
+  if (_startLabel) {
+      _startLabel->setVisible(true);
+  }
   _orders = restaurant::OrderQueue{};
 
   _score = 0;
@@ -929,6 +963,12 @@ void GameScene::startRound() {
   }
 
   _roundStarted = true;
+  if (_startBackground) {
+      _startBackground->setVisible(false);
+  }
+  if (_startLabel) {
+      _startLabel->setVisible(false);
+  }
   const int level = _map->getCurrentLevel();
 
   const int spawnInterval = level == 2 ? 15 : 20;
@@ -956,8 +996,13 @@ void GameScene::startRound() {
         _expiredCount += newlyExpired;
 
         if (newlyExpired > 0) {
-          _deliveryFeedback =
-              "Orders timed out: " + std::to_string(newlyExpired);
+            const int penalty = 20 * newlyExpired;
+            const int deduction = penalty < _score ? penalty : _score;
+            _score -= deduction;
+
+            _deliveryFeedback =
+                "Orders timed out: " + std::to_string(newlyExpired) +
+                " | Score -" + std::to_string(deduction);
         }
 
         ++elapsedSeconds;

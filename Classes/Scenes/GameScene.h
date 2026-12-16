@@ -87,6 +87,8 @@ private:
   cocos2d::Sprite *_resultOverlay = nullptr;
   cocos2d::LayerColor *_pauseBackground = nullptr;
   cocos2d::Label *_pauseLabel = nullptr;
+  cocos2d::LayerColor* _startBackground = nullptr;
+  cocos2d::Label* _startLabel = nullptr;
   bool _gamePaused = false;
 
   std::vector<StationSlot> _stations;
