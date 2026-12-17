@@ -20,7 +20,7 @@
 
 $engine = 'D:\\你的路径\\cocos2d-x-4.0'
 
-cmake -S . -B build-game-win32 -G "Visual Studio 18 2026" -A Win32 -T v145 "-DCOCOS2DX\_ROOT\_PATH=$engine"
+cmake -S . -B build-game-win32 -G "Visual Studio 18 2026" -A Win32 -T v145 "-DCOCOS2DX_ROOT_PATH=$engine"
 
 cmake --build build-game-win32 --config Debug --target Overcooked
 
