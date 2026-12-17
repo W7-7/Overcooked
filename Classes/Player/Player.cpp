@@ -320,7 +320,7 @@ void Player::resetMovementState() {
 // ================================
 // 手持物状态
 // ================================
-bool Player::isHandsEmpty() const { return !_heldFood && !_heldPlate; }
+bool Player::isHandsEmpty() const { return !_heldFood && !_heldPlate && _dirty.empty(); }
 
 bool Player::hasFood() const { return _heldFood != nullptr; }
 
@@ -373,6 +373,7 @@ std::unique_ptr<kitchen::Plate> &Player::heldPlateRef() { return _heldPlate; }
 
 void Player::clearHeldItem() {
   _heldFood.reset();
+  _dirty.clear();
   _heldPlate.reset();
 
   refreshHeldItemDisplay();
@@ -385,8 +386,9 @@ Player::Facing Player::getFacing() const { return _facing; }
 // 手持物图片刷新
 // ================================
 void Player::refreshHeldItemDisplay() {
-  _heldPlateView->refresh(_heldPlate.get());
-  if (_interactionLabel) _interactionLabel->setPositionY(_heldPlate ? 50.0f : 40.0f);
+  if (_dirty.empty()) _heldPlateView->refresh(_heldPlate.get());
+  else _heldPlateView->stack(int(_dirty.size()), true);
+  if (_interactionLabel) _interactionLabel->setPositionY(!_dirty.empty() ? 50.0f + 5.0f*_dirty.size() : _heldPlate ? 50.0f : 40.0f);
   if (!_heldItemSprite) return;
   _heldItemSprite->setVisible(_heldFood && !_heldPlate);
   if (_heldFood && !_heldPlate) {
@@ -407,7 +409,7 @@ void Player::setInteractionLabelText(const std::string &message) {
 
   _interactionLabel->setString(message);
   _interactionLabel->setTextColor(Color4B::BLACK);
-  _interactionLabel->setPositionY(_heldPlate ? 50.0f : 40.0f);
+  _interactionLabel->setPositionY(!_dirty.empty() ? 50.0f + 5.0f*_dirty.size() : _heldPlate ? 50.0f : 40.0f);
 
   // Keep the text large, but shrink long messages to a reasonable width.
   const Size textSize = _interactionLabel->getContentSize();
@@ -437,11 +439,11 @@ void Player::showInteractionMessage(const std::string &message) {
       return;
     }
 
-    std::string normalStatus = "Empty Hands";
+    std::string normalStatus = _dirty.empty() ? "Empty Hands" : "Dirty plates";
     if (_heldFood != nullptr) {
       normalStatus = "Holding Food";
     } else if (_heldPlate != nullptr) {
-      normalStatus = "Holding Plate";
+      normalStatus = _heldPlate->dirty() ? "Dirty plate" : "Holding Plate";
     }
     setInteractionLabelText(normalStatus);
   }, 1.8f, "interaction-message-reset");

@@ -5,7 +5,7 @@
 namespace kitchen {
 	bool Worktop::tryInteract(unique_ptr<Food>& heldFood, unique_ptr<Plate>& heldPlate) {
 		//人物同一时间只能拿一件物品
-		if (heldFood != nullptr && heldPlate != nullptr) {
+		if (!stack_.empty() || (heldFood != nullptr && heldPlate != nullptr)) {
 			return false;
 		}
 

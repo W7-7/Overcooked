@@ -12,7 +12,7 @@
 #include "Kitchen/Food.h"
 #include "Kitchen/IngredientSource.h"
 #include "Kitchen/Plate.h"
-#include "Kitchen/PlateRack.h"
+#include "Kitchen/PlateCycle.h"
 #include "Kitchen/StationProgressBar.h"
 #include "Kitchen/PlateView.h"
 #include "Kitchen/Stove.h"
@@ -55,7 +55,7 @@ private:
     char type = '\0';
 
     std::unique_ptr<kitchen::IngredientSource> source;
-    std::unique_ptr<kitchen::PlateRack> plateRack;
+    cocos2d::Label *caption = nullptr;
     std::unique_ptr<kitchen::CuttingStation> cutting;
     std::unique_ptr<kitchen::Stove> stove;
     std::unique_ptr<kitchen::Worktop> worktop;
@@ -81,6 +81,7 @@ private:
   KitchenMap *_map = nullptr;
 
   Player *_player = nullptr;
+  std::unique_ptr<kitchen::PlateCycle> _plates;
 
   cocos2d::Label *_levelLabel = nullptr;
   // Result image overlay, covering only the kitchen map.

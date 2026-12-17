@@ -36,7 +36,49 @@ namespace kitchen {
 		return true;
 	}
 
-	void PlateView::refresh(const Plate* plate) {
+	void PlateView::stack(int count, bool dirty) {
+        using namespace cocos2d;
+        stacked_ = true;
+        setVisible(count > 0);
+        base_->setVisible(false);
+        for (auto layer : layers_) layer->setVisible(false);
+        while (int(pile_.size()) < count) {
+            auto plate = Sprite::create("KitchenArt/Items/plate.png");
+            plate->setScale(2.5f);
+            plate->setPositionY(5.f * pile_.size());
+            addChild(plate, int(pile_.size()) + 1);
+            pile_.push_back(plate);
+        }
+        for (int i = 0; i < int(pile_.size()); ++i) {
+            pile_[i]->setVisible(i < count);
+            pile_[i]->setColor(!dirty ? Color3B::WHITE :
+                i == count-1 ? Color3B(252,213,162) : Color3B(199,157,121));
+        }
+        if (!stains_) {
+            stains_ = DrawNode::create();
+            addChild(stains_, 20);
+            auto patch = [this](int x,int y,int w,int h,Color4B c) {
+                stains_->drawSolidRect(Vec2(x,y), Vec2(x+w,y+h), Color4F(c));
+            };
+            patch(-9,-2,10,5,{136,59,29,255});
+            patch(-6,2,5,2,{183,76,32,255});
+            patch(-4,-4,8,3,{183,76,32,255});
+            patch(4,1,5,3,{74,111,40,255});
+            patch(6,3,3,2,{114,155,55,255});
+            patch(7,-4,3,2,{137,64,32,255});
+        }
+        stains_->setVisible(dirty && count > 0);
+        stains_->setPositionY(5.f*(count-1));
+    }
+
+    void PlateView::refresh(const Plate* plate) {
+        if (stacked_) {
+            stacked_ = false;
+            for (auto sprite : pile_) sprite->setVisible(false);
+            stains_->setVisible(false);
+            base_->setVisible(true);
+            setVisible(false);
+        }
 		if (!plate) {
 			setVisible(false);
 			return;
@@ -47,7 +89,8 @@ namespace kitchen {
 		for (int i = 0; i < plate->size(); ++i) {
 			paths[i] = foodImagePath(plate->foodAt(i));
 		}
-		if (isVisible() && paths == previous_) return;
+		base_->setColor(plate->dirty() ? cocos2d::Color3B(180,118,66) : cocos2d::Color3B::WHITE);
+        if (isVisible() && paths == previous_) return;
 		previous_ = paths;
 		setVisible(true);
 

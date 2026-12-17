@@ -26,6 +26,7 @@ public:
   void setGameScene(GameScene *scene);
 
   // 手持物状态
+  kitchen::DirtyStack& dirtyStack() { return _dirty; }
   bool isHandsEmpty() const;
   bool hasFood() const;
   bool hasPlate() const;
@@ -86,6 +87,7 @@ private:
 
   // 手持物
   std::unique_ptr<kitchen::Food> _heldFood;
+  kitchen::DirtyStack _dirty;
   std::unique_ptr<kitchen::Plate> _heldPlate;
 
   // E 键交互

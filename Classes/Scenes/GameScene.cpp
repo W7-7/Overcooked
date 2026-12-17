@@ -207,6 +207,7 @@ void GameScene::rebuildStations() {
   // 清理旧图片
   for (auto &station : _stations) {
 
+    if (station.caption) station.caption->removeFromParent();
     if (station.progressBar) station.progressBar->removeFromParent();
     if (station.baseSprite)
       station.baseSprite->removeFromParent();
@@ -219,6 +220,7 @@ void GameScene::rebuildStations() {
   }
 
   _stations.clear();
+  _plates = std::make_unique<kitchen::PlateCycle>(_map->getCurrentLevel() == 1 ? 4 : 3);
 
   for (int row = 0; row < KitchenMap::ROWS; ++row) {
 
@@ -263,9 +265,7 @@ void GameScene::rebuildStations() {
         break;
 
       case 'P':
-        slot.plateRack = std::make_unique<kitchen::PlateRack>();
-
-        basePath = "KitchenArt/Stations/plate_rack.png";
+        basePath = "KitchenArt/Stations/rack_new.png";
         break;
 
       case 'C':
@@ -293,6 +293,12 @@ void GameScene::rebuildStations() {
         basePath = "KitchenArt/Stations/trash_bin.png";
         break;
 
+      case 'W':
+        basePath = "KitchenArt/Stations/sink_new.png";
+        break;
+      case 'D':
+        basePath = "KitchenArt/Stations/return_new.png";
+        break;
       case 'O':
         basePath = "KitchenArt/Stations/serving_pass.png";
         break;
@@ -307,10 +313,12 @@ void GameScene::rebuildStations() {
       // 1. 设施底图
       // ================================
 
+      // Use the visible bounds of each transparent sprite as the tile.
       slot.baseSprite = Sprite::create(basePath);
-
       if (slot.baseSprite) {
-
+        if (tile == 'P') slot.baseSprite->setTextureRect(Rect(89,94,1077,1093));
+        if (tile == 'W') slot.baseSprite->setTextureRect(Rect(166,108,922,1078));
+        if (tile == 'D') slot.baseSprite->setTextureRect(Rect(110,82,1034,1102));
         const Size size = slot.baseSprite->getContentSize();
 
         // Fit the sprite canvas to one tile without changing collision or player scale.
@@ -345,7 +353,14 @@ void GameScene::rebuildStations() {
         _world->addChild(slot.itemSprite, 6);
       }
 
-      if (slot.worktop) {
+      if (tile == 'W') {
+        auto badge = Label::createWithTTF("", "fonts/arial.ttf", 13);
+        badge->enableOutline(Color4B(25,33,48,255), 2);
+        badge->setPosition(center + Vec2(0,-17));
+        _world->addChild(badge,8);
+        slot.caption = badge;
+      }
+      if (slot.worktop || tile == 'P' || tile == 'D') {
         slot.plateView = kitchen::PlateView::create();
         if (slot.plateView) {
           slot.plateView->setPosition(center + Vec2(0, 16));
@@ -354,7 +369,7 @@ void GameScene::rebuildStations() {
       }
 
       // 保存设施
-      if (slot.cutting || slot.stove) {
+      if (slot.cutting || slot.stove || tile == 'W') {
         slot.progressBar = kitchen::StationProgressBar::create();
         if (slot.progressBar) {
           slot.progressBar->setScale(3.0f);
@@ -380,6 +395,15 @@ void GameScene::updateStationVisuals() {
 
     std::string basePath;
     std::string itemPath;
+    if (station.type == 'P' && station.plateView)
+      station.plateView->stack(_plates->clean.available(), false);
+    if (station.type == 'D' && station.plateView)
+      station.plateView->stack(_plates->returns.returned(), true);
+    if (station.caption) {
+      const std::string label = _plates->sink.waiting() ? std::to_string(_plates->sink.waiting()) : "";
+      if (station.progressBar) station.progressBar->wash(_plates->sink.progress());
+      if (station.caption->getString() != label) station.caption->setString(label);
+    }
 
     // ================================
     // 1. 三种食材箱
@@ -462,7 +486,10 @@ void GameScene::updateStationVisuals() {
     // ================================
 
     if (station.worktop) {
-      if (station.plateView) station.plateView->refresh(station.worktop->plate());
+      if (station.plateView) {
+        if (station.worktop->stacked()) station.plateView->stack(station.worktop->stacked(),true);
+        else station.plateView->refresh(station.worktop->plate());
+      }
       if (const auto* food = station.worktop->food()) {
         itemPath = kitchen::foodImagePath(*food);
       }
@@ -590,6 +617,42 @@ void GameScene::interactPlayer(Player &player) {
 
   auto &heldFood = player.heldFoodRef();
   auto &heldPlate = player.heldPlateRef();
+  if (station && tile != 'W') _plates->sink.pause();
+  auto& stack = player.dirtyStack();
+  if (!stack.empty() && tile != 'D' && tile != 'W' && !(station && station->worktop)) {
+    player.showInteractionMessage("Take to sink");
+    return;
+  }
+  if (tile == 'W' || tile == 'D' || tile == 'P') {
+    const char* feedback;
+    if (tile == 'W') {
+      if (heldFood || heldPlate) {
+        feedback = "Hands full";
+      } else if (!stack.empty()) {
+        _plates->sink.load(stack);
+        feedback = "E: Wash plates";
+      } else {
+        feedback = _plates->sink.start() ? "Washing..." : "Bring dirty plates";
+      }
+    } else if (tile == 'D') {
+      feedback = (heldFood || heldPlate) ? "Hands full" : _plates->returns.collect(stack)
+          ? "Take to sink" : _plates->dining.pending() ? "Still dining" : "No dirty plates";
+    } else if (heldPlate) {
+      feedback = heldPlate->dirty() ? "Wash plate first" : _plates->clean.putBack(heldPlate)
+          ? "Plate returned" : "Empty plates only";
+    } else {
+      feedback = !_plates->clean.available() ? "No clean plates" : _plates->clean.tryTake(heldFood,heldPlate)
+          ? "Picked up plate" : "Cannot plate";
+    }
+    player.refreshHeldItemView();
+    player.showInteractionMessage(feedback);
+    updateStationVisuals();
+    return;
+  }
+  if (heldPlate && heldPlate->dirty() && station && !station->worktop) {
+    player.showInteractionMessage("Wash plate first");
+    return;
+  }
 
   // ================================
   // 1. 出餐口
@@ -602,6 +665,7 @@ void GameScene::interactPlayer(Player &player) {
     }
 
     if (servePlate(*heldPlate)) {
+      _plates->dining.served(heldPlate);
       player.refreshHeldItemView();
       player.showInteractionMessage("Order Served!");
     } else {
@@ -640,25 +704,11 @@ void GameScene::interactPlayer(Player &player) {
   // ================================
   // 4. 餐盘架
   // ================================
-  if (station->plateRack) {
-
-    if (station->plateRack->tryTake(heldFood, heldPlate)) {
-
-      player.refreshHeldItemView();
-      player.showInteractionMessage("Picked up Plate!");
-    } else {
-      player.showInteractionMessage("Hands Full!");
-    }
-
-    return;
-  }
-
-  // ================================
-  // 5. 普通操作台 / 装配台
-  // ================================
   if (station->worktop) {
 
-    if (station->worktop->tryInteract(heldFood, heldPlate)) {
+    bool movingStack = !stack.empty() || station->worktop->stacked();
+    if (movingStack ? (!heldFood && !heldPlate && station->worktop->transferStack(stack))
+                    : station->worktop->tryInteract(heldFood, heldPlate)) {
 
       player.refreshHeldItemView();
       player.showInteractionMessage("Worktop Updated!");
@@ -830,6 +880,17 @@ void GameScene::update(float dt) {
   if (!_player) return;
   int playerRow, playerCol;
   playerCell(*_player, playerRow, playerCol);
+  if (_plates->sink.washing()) {
+    for (auto& slot : _stations) {
+      if (slot.type == 'W' && (std::abs(slot.row-playerRow)+std::abs(slot.col-playerCol)!=1 || !_player->isHandsEmpty())) {
+        _plates->sink.pause();
+        _player->showInteractionMessage("Wash paused");
+      }
+    }
+  }
+  const bool washing = _plates->sink.washing();
+  _plates->update(dt);
+  if (washing && !_plates->sink.washing()) _player->showInteractionMessage("Clean plates back on rack");
   for (auto &station : _stations) {
     if (station.cutting) {
       const int distance = std::abs(station.row - playerRow) + std::abs(station.col - playerCol);

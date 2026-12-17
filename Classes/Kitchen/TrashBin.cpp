@@ -14,7 +14,7 @@ namespace kitchen {
 		}
 
 		//拿着餐盘时，只清空里面的食材，手里还是原来那只盘
-		if (heldPlate != nullptr) {
+		if (heldPlate && !heldPlate->dirty() && heldPlate->size()) {
 			heldPlate->clear();
 			return true;
 		}

@@ -16,6 +16,7 @@ namespace kitchen {
 		bool init() override;
 		void refresh(const CuttingStation& station);
 		void refresh(const Stove& stove);
+        void wash(double fraction) { if (fraction < 0) setVisible(false); else showProgress(fraction, false); }
 
 	private:
 		int shownFrame_ = 0;

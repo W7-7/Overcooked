@@ -84,6 +84,10 @@ list(APPEND GAME_HEADER
      Classes/Kitchen/IngredientSource.h
      Classes/Kitchen/Plate.h
      Classes/Kitchen/PlateView.h
+     Classes/Kitchen/DirtyPlateRack.h
+     Classes/Kitchen/PlateReturnManager.h
+     Classes/Kitchen/WashingStation.h
+     Classes/Kitchen/PlateCycle.h
      Classes/Kitchen/PlateRack.h
      Classes/Kitchen/StationProgressBar.h
      Classes/Kitchen/Stove.h

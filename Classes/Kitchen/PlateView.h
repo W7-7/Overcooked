@@ -13,9 +13,13 @@ namespace kitchen {
 		CREATE_FUNC(PlateView);
 		bool init() override;
 		void refresh(const Plate* plate);
+        void stack(int count, bool dirty);
 
 	private:
-		cocos2d::Sprite* base_ = nullptr;
+		std::vector<cocos2d::Sprite*> pile_;
+        cocos2d::DrawNode* stains_ = nullptr;
+        bool stacked_ = false;
+        cocos2d::Sprite* base_ = nullptr;
 		std::array<cocos2d::Sprite*, Plate::MaxFoodCount> layers_{};
 		std::array<const char*, Plate::MaxFoodCount> previous_{};
 	};

@@ -12,7 +12,10 @@ namespace kitchen {
 
 	class Plate {
 	private:
-		vector<unique_ptr<Food>> foods_;//盘里的食材
+		friend class WashingStation;
+        friend class PlateReturnManager;
+        bool dirty_ = false;
+        vector<unique_ptr<Food>> foods_;//盘里的食材
 
 	public:
 		static constexpr int MaxFoodCount = 4;//每盘最多四份食材
@@ -28,7 +31,8 @@ namespace kitchen {
 
 		Plate& operator=(Plate&& other) = default;//把内容转移到一个已有的盘
 
-		int size() const {
+		bool dirty() const { return dirty_; }
+        int size() const {
 			return foods_.size();
 		}
 
@@ -52,4 +56,12 @@ namespace kitchen {
 	};
 }
 
+namespace kitchen {
+    using DirtyStack = std::vector<std::unique_ptr<Plate>>;
+    inline void stackAll(DirtyStack& dest, DirtyStack& src) {
+        if (&dest == &src) return;
+        for (auto& dish : src) dest.push_back(std::move(dish));
+        src.clear();
+    }
+}
 #endif

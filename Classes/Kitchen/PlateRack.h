@@ -1,21 +1,16 @@
-#ifndef OVERCOOKED_KITCHEN_PLATE_RACK_H
-#define OVERCOOKED_KITCHEN_PLATE_RACK_H
-
-#include "Food.h"
+#pragma once
 #include "Plate.h"
 
-#include <memory>
-
 namespace kitchen {
-	using namespace std;
-
-	//盘架
-	class PlateRack {
-	public:
-		//空手取一只新空盘，手持可装盘的食材时直接把它装进新盘。
-		//手里已有餐盘或食材不能装盘时，手持物保持原状。
-		bool tryTake(unique_ptr<Food>& heldFood, unique_ptr<Plate>& heldPlate) const;
-	};
+class PlateRack {
+    using DishPtr = std::unique_ptr<Plate>;
+    std::vector<DishPtr> clean;
+public:
+    explicit PlateRack(int count) {
+        for (int i = 0; i < count; ++i) clean.emplace_back(new Plate());
+    }
+    int available() const { return int(clean.size()); }
+    bool tryTake(std::unique_ptr<Food>& food, DishPtr& hand);
+    bool putBack(DishPtr& hand);
+};
 }
-
-#endif
