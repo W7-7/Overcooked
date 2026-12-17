@@ -220,7 +220,7 @@ void GameScene::rebuildStations() {
   }
 
   _stations.clear();
-  _plates = std::make_unique<kitchen::PlateCycle>(_map->getCurrentLevel() == 1 ? 4 : 3);
+  _plates = std::make_unique<kitchen::PlateCycle>(_map->getCurrentLevel() == 1 ? 4 : 5);
 
   for (int row = 0; row < KitchenMap::ROWS; ++row) {
 
