@@ -1146,9 +1146,7 @@ bool GameScene::servePlate(kitchen::Plate &plate) {
   refreshOrderLabel();
 
   // Reaching the target score ends the round immediately with the success screen.
-  if (_score >= _targetScore && !_roundFinished) {
-    showRoundResult(true);
-  }
+
 
   return result.status == restaurant::DeliveryStatus::Served;
 }
