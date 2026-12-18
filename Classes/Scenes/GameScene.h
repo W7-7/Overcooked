@@ -103,6 +103,9 @@ private:
   int _score = 0;
   int _deliveredCount = 0;
   int _expiredCount = 0;
+  int _totalTips = 0;
+  int _timeoutPointsLost = 0;
+  int _burntPointsLost = 0;
   int _targetScore = 300;
   int _roundSecondsLeft = 180;
   cocos2d::DrawNode* _roundTimeBar = nullptr;

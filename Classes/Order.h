@@ -91,6 +91,7 @@ namespace restaurant {
     struct DeliveryResult {
         DeliveryStatus status;
         int points;
+        int tip = 0;
     };
     class OrderQueue {
     public:
@@ -128,7 +129,9 @@ namespace restaurant {
                     ++expiredCount;
                 }
             }
-
+            if (expiredCount > 0) {
+                orderedDeliveryStreak_ = 0;
+            }
             return expiredCount;
         }
         int deliver(const std::vector<Ingredient>& plate)
@@ -154,11 +157,38 @@ namespace restaurant {
                 return { DeliveryStatus::InvalidRecipe, 0 };
             }
 
-            const int points = deliver(plate);
-            if (points == 0) {
-                return { DeliveryStatus::NoActiveOrder, 0 };
+            bool isFirstActiveOrder = true;
+
+            for (auto& order : orders_) {
+                if (!order.isActive()) {
+                    continue;
+                }
+
+                if (order.dish() != dish) {
+                    isFirstActiveOrder = false;
+                    continue;
+                }
+
+                const int secondsLeft = order.remainingSeconds();
+                const int points = order.deliver(plate);
+                if (points == 0) {
+                    return { DeliveryStatus::NoActiveOrder, 0 };
+                }
+
+                if (isFirstActiveOrder) {
+                    ++orderedDeliveryStreak_;
+                }
+                else {
+                    orderedDeliveryStreak_ = 0;
+                }
+
+                const int baseTip = secondsLeft >= 40 ? 15 :
+                    secondsLeft >= 20 ? 10 : 5;
+                const int multiplier = orderedDeliveryStreak_ >= 3 ? 2 : 1;
+                return { DeliveryStatus::Served, points, baseTip * multiplier };
             }
-            return { DeliveryStatus::Served, points };
+
+            return { DeliveryStatus::NoActiveOrder, 0 };
         }
         int remainingSeconds(std::size_t index) const
         {
@@ -170,6 +200,7 @@ namespace restaurant {
         }
     private:
         std::vector<Order> orders_;
+        int orderedDeliveryStreak_ = 0;
     };
 
 }

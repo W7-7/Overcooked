@@ -156,26 +156,31 @@ bool GameScene::init() {
 
     addChild(_orderLabel, 20);
   }
-  auto* scoreCard = Sprite::create("KitchenArt/UI/score_panel_flat.png");
+  auto* scoreCard = Sprite::create("KitchenArt/UI/score_panel_tall.png");
   if (scoreCard) {
-      scoreCard->setAnchorPoint(Vec2(0.0f, 1.0f));
-      scoreCard->setPosition(_world->getPositionX() + mapWidth + 12.0f,
+      auto* panel = Node::create();
+      panel->setPosition(_world->getPositionX() + mapWidth + 12.0f,
           _world->getPositionY() + mapHeight);
-      scoreCard->getTexture()->setAliasTexParameters();
-      addChild(scoreCard, 20);
+      addChild(panel, 20);
 
-      auto createStatLabel = [scoreCard](float y) {
+      const auto artSize = scoreCard->getContentSize();
+      scoreCard->setAnchorPoint(Vec2(0.0f, 1.0f));
+      scoreCard->setScaleX(200.0f / artSize.width);
+      scoreCard->setScaleY(320.0f / artSize.height);
+      panel->addChild(scoreCard);
+
+      auto createStatLabel = [panel](float y) {
           auto* label = Label::createWithSystemFont("", "Arial", 18);
           label->setTextColor(Color4B(72, 36, 23, 255));
           label->setHorizontalAlignment(TextHAlignment::CENTER);
           label->setPosition(100.0f, y);
-          scoreCard->addChild(label);
+          panel->addChild(label, 1);
           return label;
           };
 
-      _currentScoreLabel = createStatLabel(170.0f);
-      _targetScoreLabel = createStatLabel(108.0f);
-      _orderStatsLabel = createStatLabel(42.0f);
+      _currentScoreLabel = createStatLabel(-67.0f);
+      _targetScoreLabel = createStatLabel(-136.0f);
+      _orderStatsLabel = createStatLabel(-240.0f);
   }
   // 初始化厨房设施
   rebuildStations();
@@ -914,6 +919,7 @@ void GameScene::update(float dt) {
             foodAfterUpdate->heatState() == kitchen::HeatState::Burnt) {
             const int deduction = _score < 10 ? _score : 10;
             _score -= deduction;
+            _burntPointsLost += deduction;
             _deliveryFeedback =
                 "Food burnt | Score -" + std::to_string(deduction);
             refreshOrderLabel();
@@ -994,6 +1000,9 @@ void GameScene::resetOrders(int level) {
   _score = 0;
   _deliveredCount = 0;
   _expiredCount = 0;
+  _totalTips = 0;
+  _timeoutPointsLost = 0;
+  _burntPointsLost = 0;
 
   _targetScore = level == 2 ? 450 : 300;
 
@@ -1060,6 +1069,7 @@ void GameScene::startRound() {
             const int penalty = 20 * newlyExpired;
             const int deduction = penalty < _score ? penalty : _score;
             _score -= deduction;
+            _timeoutPointsLost += deduction;
 
             _deliveryFeedback =
                 "Orders timed out: " + std::to_string(newlyExpired) +
@@ -1124,10 +1134,13 @@ bool GameScene::servePlate(kitchen::Plate &plate) {
   switch (result.status) {
 
   case restaurant::DeliveryStatus::Served:
-    _score += result.points;
+      _score += result.points + result.tip;
+      _totalTips += result.tip;
+
     ++_deliveredCount;
 
-    _deliveryFeedback = "Served: +" + std::to_string(result.points);
+    _deliveryFeedback = "Served: +" + std::to_string(result.points) +
+        " | Tip: +" + std::to_string(result.tip);
     break;
 
   case restaurant::DeliveryStatus::BurntFood:
@@ -1305,7 +1318,10 @@ void GameScene::refreshOrderLabel() {
     if (_orderStatsLabel) {
         _orderStatsLabel->setString(
             "Delivered: " + std::to_string(_deliveredCount) +
-            "\nTimed out: " + std::to_string(_expiredCount));
+            "\nTips: +" + std::to_string(_totalTips) +
+            "\nTimed out: " + std::to_string(_expiredCount) +
+            " (-" + std::to_string(_timeoutPointsLost) + ")" +
+            "\nBurnt penalty: -" + std::to_string(_burntPointsLost));
     }
 
     if (_orderLabel) {
