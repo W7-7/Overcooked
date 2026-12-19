@@ -34,6 +34,7 @@ public:
   bool servePlate(kitchen::Plate &plate);
   void startRound();
   bool hasRoundStarted() const { return _roundStarted; }
+  int playerCount() const { return _playerCount; }
 
   void interactPlayer(Player &player);
 
@@ -113,6 +114,8 @@ private:
   void refreshRoundTimeBar();
   bool _roundFinished = false;
   bool _roundStarted = false;
+  int _playerCount = 1;
+  void refreshStartPrompt();
 
   std::string _deliveryFeedback;
 

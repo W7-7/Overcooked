@@ -141,7 +141,7 @@ bool GameScene::init() {
   }
 
   _startLabel = Label::createWithSystemFont(
-      u8"\u6309 Enter \u5F00\u59CB\u6E38\u620F", "Microsoft YaHei", 36);
+      u8"\u6309 Enter \u5F00\u59CB\u6E38\u620F", "Microsoft YaHei", 26);
   if (_startLabel) {
       _startLabel->setPosition(pauseCenter);
       _startLabel->setTextColor(Color4B::WHITE);
@@ -989,6 +989,7 @@ void GameScene::switchLevel(int level) {
 void GameScene::resetOrders(int level) {
   unschedule("order-countdown");
   _roundStarted = false;
+  refreshStartPrompt();
   if (_startBackground) {
       _startBackground->setVisible(true);
   }
@@ -1025,6 +1026,23 @@ void GameScene::resetOrders(int level) {
 
   refreshOrderLabel();
 
+}
+
+void GameScene::refreshStartPrompt() {
+    if (!_startLabel) {
+        return;
+    }
+
+    const char* text = _playerCount == 2
+        ? "SELECT GAME MODE\n"
+        "1: Single Player   |   2: Two Players\n"
+        "Selected: Two Players\n"
+        "Press Enter to start"
+        : "SELECT GAME MODE\n"
+        "1: Single Player   |   2: Two Players\n"
+        "Selected: Single Player\n"
+        "Press Enter to start";
+    _startLabel->setString(text);
 }
 
 void GameScene::startRound() {
@@ -1362,32 +1380,41 @@ void GameScene::setupKeyboard() {
   listener->onKeyPressed = [this](EventKeyboard::KeyCode keyCode,
                                   Event *event) {
     switch (keyCode) {
-    case EventKeyboard::KeyCode::KEY_ENTER:
-    case EventKeyboard::KeyCode::KEY_KP_ENTER:
-      startRound();
-      break;
-    case EventKeyboard::KeyCode::KEY_SPACE:
-      togglePause();
-      break;
+        case EventKeyboard::KeyCode::KEY_1:
+        case EventKeyboard::KeyCode::KEY_2:
+            if (!_roundStarted && !_roundFinished) {
+                _playerCount = keyCode == EventKeyboard::KeyCode::KEY_2 ? 2 : 1;
+                refreshStartPrompt();
+            }
+            break;
+        case EventKeyboard::KeyCode::KEY_ENTER:
+        case EventKeyboard::KeyCode::KEY_KP_ENTER:
+            startRound();
+            break;
+        case EventKeyboard::KeyCode::KEY_SPACE:
+            togglePause();
+            break;
 
-    case EventKeyboard::KeyCode::KEY_R:
-      restartCurrentLevel();
-      break;
+        case EventKeyboard::KeyCode::KEY_R:
+            restartCurrentLevel();
+            break;
 
-    // F1 或数字键 7：切换第一关
-    case EventKeyboard::KeyCode::KEY_F1:
-    case EventKeyboard::KeyCode::KEY_7:
-      switchLevel(1);
-      break;
+            // F1 或数字键 7：切换第一关
+        case EventKeyboard::KeyCode::KEY_F1:
+        case EventKeyboard::KeyCode::KEY_7:
+            switchLevel(1);
+            break;
 
-    // F2 或数字键 8：切换第二关
-    case EventKeyboard::KeyCode::KEY_F2:
-    case EventKeyboard::KeyCode::KEY_8:
-      switchLevel(2);
-      break;
+            // F2 或数字键 8：切换第二关
+        case EventKeyboard::KeyCode::KEY_F2:
+        case EventKeyboard::KeyCode::KEY_8:
+            switchLevel(2);
+            break;
 
-    default:
-      break;
+        default:
+            break;
+       
+    
     }
   };
 
