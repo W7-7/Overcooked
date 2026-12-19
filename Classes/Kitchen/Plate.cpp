@@ -6,6 +6,7 @@ namespace kitchen {
 	constexpr int Plate::MaxFoodCount;
 
 	bool Plate::tryAdd(unique_ptr<Food>& food) {
+        //脏盘即使是空的也不能装菜
         if (dirty_) return false;
 		//没有食材或者盘里已满，就不能装盘
 		if (food==nullptr || size() >= MaxFoodCount) {
@@ -26,6 +27,7 @@ namespace kitchen {
 	}
 
 	bool Plate::tryMergeFrom(Plate& other) {
+        //合盘前先检查两只盘子，任何一只是脏盘就保留原样
         if (dirty_ || other.dirty_) return false;
 		if (this == &other || other.size() == 0 || size() + other.size() > MaxFoodCount) {
 			return false;

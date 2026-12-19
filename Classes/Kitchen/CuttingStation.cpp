@@ -19,7 +19,7 @@ namespace kitchen {
 		food_ = move(food);
 
 		elapsedSeconds_ = food_->isCut() ? CuttingSeconds : 0.0;
-		cutting_ = false;
+		operatorId_ = 0;
 		return true;
 	}
 
@@ -44,14 +44,14 @@ namespace kitchen {
 		return heldPlate->tryAdd(food_);
 	}
 
-	bool CuttingStation::tryStartCutting(bool handsEmpty) {
-		//要空手、台上有可切的食材，而且还没开始切配
-		if (!handsEmpty || food_ == nullptr || isCutting() || !food_->canCut()) {
+	bool CuttingStation::tryStartCutting(int playerId, bool handsEmpty) {
+		//人物要空手，台上要有能切的食材。已经有人在切时，另一个人不能接手
+		if (playerId <= 0 || !handsEmpty || food_ == nullptr || isCutting() || !food_->canCut()) {
 			return false;
 		}
 
-		//开启计时，等 update 累计到 2 秒再把食材标为已切
-		cutting_ = true;
+		//这里只记下谁在切菜，换人接着切时不用从头计时
+		operatorId_ = playerId;
 		return true;
 	}
 
@@ -65,10 +65,11 @@ namespace kitchen {
 		elapsedSeconds_ += deltaSeconds;
 		//一次更新可能越过 2 秒，所以到达或超过 2 秒都算完成
 		if (elapsedSeconds_ >= CuttingSeconds) {
+			//切好后清除人物编号，食材留在台上，两个人都可以取走
 			food_->tryCut();
 			//把记录的时间固定在 2 秒，让完成后的进度保持为 1
 			elapsedSeconds_ = CuttingSeconds;
-			cutting_ = false;
+			operatorId_ = 0;
 		}
 	}
 

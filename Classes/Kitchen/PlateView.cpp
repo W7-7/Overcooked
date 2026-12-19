@@ -42,6 +42,7 @@ namespace kitchen {
         setVisible(count > 0);
         base_->setVisible(false);
         for (auto layer : layers_) layer->setVisible(false);
+        //每多一只盘子就向上错开5个像素，盘子变少时隐藏多余的贴图，留着下次用
         while (int(pile_.size()) < count) {
             auto plate = Sprite::create("KitchenArt/Items/plate.png");
             plate->setScale(2.5f);
@@ -54,6 +55,7 @@ namespace kitchen {
             pile_[i]->setColor(!dirty ? Color3B::WHITE :
                 i == count-1 ? Color3B(252,213,162) : Color3B(199,157,121));
         }
+        //污渍只画一次，盘子数量变化时把它移到最上面那一只
         if (!stains_) {
             stains_ = DrawNode::create();
             addChild(stains_, 20);
@@ -72,6 +74,7 @@ namespace kitchen {
     }
 
     void PlateView::refresh(const Plate* plate) {
+        //从一叠脏盘换回单个餐盘时，先把叠放的盘子和污渍一起隐藏
         if (stacked_) {
             stacked_ = false;
             for (auto sprite : pile_) sprite->setVisible(false);

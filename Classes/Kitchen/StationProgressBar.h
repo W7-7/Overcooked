@@ -16,6 +16,7 @@ namespace kitchen {
 		bool init() override;
 		void refresh(const CuttingStation& station);
 		void refresh(const Stove& stove);
+        //洗碗时按当前这只盘子的进度显示，暂停时保留原来的进度
         void wash(double fraction) { if (fraction < 0) setVisible(false); else showProgress(fraction, false); }
 
 	private:

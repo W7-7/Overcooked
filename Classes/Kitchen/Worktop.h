@@ -11,7 +11,7 @@ namespace kitchen {
 
 	class Worktop {
 	private:
-		DirtyStack stack_;
+		DirtyStack stack_;//暂时放在操作台上的一叠脏盘
         unique_ptr<Food> food_;//台面上的散装食材
 		unique_ptr<Plate> plate_;//台面上的餐盘
 
@@ -20,6 +20,7 @@ namespace kitchen {
 		bool tryInteract(unique_ptr<Food>& heldFood, unique_ptr<Plate>& heldPlate);
 
 		int stacked() const { return int(stack_.size()); }
+        //空手就拿走整叠，手里已有脏盘就全部放到台上，和台上的脏盘叠在一起
         bool transferStack(DirtyStack& hand) {
             if (food_ || plate_ || (hand.empty() && stack_.empty())) return false;
             if (hand.empty()) stackAll(hand, stack_);

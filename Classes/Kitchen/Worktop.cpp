@@ -4,7 +4,7 @@
 
 namespace kitchen {
 	bool Worktop::tryInteract(unique_ptr<Food>& heldFood, unique_ptr<Plate>& heldPlate) {
-		//人物同一时间只能拿一件物品
+		//台上有脏盘时由 transferStack 处理，不能在脏盘上放食材或合盘
 		if (!stack_.empty() || (heldFood != nullptr && heldPlate != nullptr)) {
 			return false;
 		}

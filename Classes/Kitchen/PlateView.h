@@ -13,6 +13,7 @@ namespace kitchen {
 		CREATE_FUNC(PlateView);
 		bool init() override;
 		void refresh(const Plate* plate);
+        //干净盘和脏盘按实际数量叠放，手里或台上没有盘子时隐藏
         void stack(int count, bool dirty);
 
 	private:

@@ -14,7 +14,7 @@ namespace kitchen {
 	private:
 		friend class WashingStation;
         friend class PlateReturnManager;
-        bool dirty_ = false;
+        bool dirty_ = false;//这只盘子是否需要清洗
         vector<unique_ptr<Food>> foods_;//盘里的食材
 
 	public:
@@ -57,7 +57,9 @@ namespace kitchen {
 }
 
 namespace kitchen {
+    //一叠脏盘里保存每一只原盘，洗完后逐个放回盘架
     using DirtyStack = std::vector<std::unique_ptr<Plate>>;
+    //把原来的一整叠盘子移到另一叠上，移完后原位置清空
     inline void stackAll(DirtyStack& dest, DirtyStack& src) {
         if (&dest == &src) return;
         for (auto& dish : src) dest.push_back(std::move(dish));
