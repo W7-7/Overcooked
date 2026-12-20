@@ -75,18 +75,8 @@ bool GameScene::init() {
 
   _world->addChild(_map, 0);
 
-  // 玩家
-  _player = Player::create();
-
-  if (_player == nullptr) {
-    return false;
-  }
-
-  _player->setKitchenMap(_map);
-  _player->setGameScene(this);
-  _player->setPosition(_map->getSpawnPosition());
-
-  _world->addChild(_player, 10);
+  // Initially create P1; Enter confirms the selected number of players.
+  if (!rebuildPlayers()) return false;
 
   // 关卡标题
   _levelLabel =
@@ -101,14 +91,14 @@ bool GameScene::init() {
 
   // 操作说明
   // 操作说明
-  auto tips = Label::createWithTTF(
+  _controlsLabel = Label::createWithTTF(
       "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
       "F1 / 7: Level 1    F2 / 8: Level 2",
       "fonts/arial.ttf", 14);
-  if (tips) {
-    tips->setAlignment(TextHAlignment::CENTER);
-    tips->setPosition(origin.x + visibleSize.width / 2, origin.y + 35);
-    addChild(tips, 20);
+  if (_controlsLabel) {
+    _controlsLabel->setAlignment(TextHAlignment::CENTER);
+    _controlsLabel->setPosition(origin.x + visibleSize.width / 2, origin.y + 35);
+    addChild(_controlsLabel, 20);
   }
 
   // Semi-transparent black panel behind the pause message.
@@ -206,6 +196,58 @@ bool GameScene::init() {
 // ================================
 // 初始化当前关卡的所有厨房设施
 // ================================
+
+bool GameScene::rebuildPlayers() {
+  if (!_world || !_map) return false;
+
+  // Prepare all new players first. If a character fails to load, keep
+  // the current scene intact and do not start the countdown.
+  std::vector<Player *> nextPlayers;
+  for (int id = 1; id <= _playerCount; ++id) {
+    auto *player = Player::create();
+    if (!player) return false;
+    player->setKitchenMap(_map);
+    player->setGameScene(this);
+    player->configurePlayer(id, _playerCount == 2);
+    player->setPosition(_map->getSpawnPosition(id));
+    nextPlayers.push_back(player);
+  }
+  for (auto *player : _players) player->removeFromParent();
+  _players = std::move(nextPlayers);
+  for (auto *player : _players) _world->addChild(player, 10);
+  return true;
+}
+
+Player *GameScene::findPlayer(int playerId) const {
+  for (auto *player : _players) {
+    if (player->playerId() == playerId) return player;
+  }
+  return nullptr;
+}
+
+bool GameScene::canPlayerOccupy(const Player &player, const Vec2 &position) const {
+  for (auto *other : _players) {
+    if (other == &player) continue;
+    const Vec2 delta = position - other->getPosition();
+    if (std::abs(delta.x) < player.collisionHalfWidth() + other->collisionHalfWidth() &&
+        std::abs(delta.y) < player.collisionHalfHeight() + other->collisionHalfHeight()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+void GameScene::stopAllPlayers() {
+  for (auto *player : _players) player->resetMovementState();
+}
+
+void GameScene::resetPlayers() {
+  stopAllPlayers();
+  for (auto *player : _players) {
+    player->clearHeldItem();
+    player->setPosition(_map->getSpawnPosition(player->playerId()));
+  }
+}
 
 void GameScene::rebuildStations() {
 
@@ -581,9 +623,10 @@ void GameScene::interactPlayer(Player &player) {
     return;
   }
 
-  if (_map == nullptr) {
+  if (!_map || !_plates || findPlayer(player.playerId()) != &player) {
     return;
   }
+  const int playerId = player.playerId();
 
   // 玩家坐标
   int playerRow, playerCol;
@@ -615,14 +658,15 @@ void GameScene::interactPlayer(Player &player) {
   const char tile = _map->getTile(targetRow, targetCol);
   StationSlot *station = findStation(targetRow, targetCol);
   for (auto &slot : _stations) {
-    if (station && station != &slot && slot.cutting && slot.cutting->isCutting()) {
-      slot.cutting->pauseCutting();
+    if (station && station != &slot && slot.cutting &&
+        slot.cutting->operatorId() == playerId) {
+      slot.cutting->pauseCutting(playerId);
     }
   }
 
   auto &heldFood = player.heldFoodRef();
   auto &heldPlate = player.heldPlateRef();
-  if (station && tile != 'W') _plates->sink.pause();
+  if (station && tile != 'W') _plates->sink.pause(playerId);
   auto& stack = player.dirtyStack();
   if (!stack.empty() && tile != 'D' && tile != 'W' && !(station && station->worktop)) {
     player.showInteractionMessage("Take to sink");
@@ -635,9 +679,16 @@ void GameScene::interactPlayer(Player &player) {
         feedback = "Hands full";
       } else if (!stack.empty()) {
         _plates->sink.load(stack);
-        feedback = "E: Wash plates";
+        feedback = playerId == 2 ? "K: Wash plates" : "E: Wash plates";
       } else {
-        feedback = _plates->sink.start() ? "Washing..." : "Bring dirty plates";
+        if (_plates->sink.start(playerId, player.isHandsEmpty())) {
+          feedback = "Washing...";
+        } else if (_plates->sink.washing()) {
+          feedback = _plates->sink.operatorId() == playerId
+              ? "Washing..." : "Sink occupied!";
+        } else {
+          feedback = "Bring dirty plates";
+        }
       }
     } else if (tile == 'D') {
       feedback = (heldFood || heldPlate) ? "Hands full" : _plates->returns.collect(stack)
@@ -728,6 +779,11 @@ void GameScene::interactPlayer(Player &player) {
   // 6. 切配台
   // ================================
   if (station->cutting) {
+    const int operatorId = station->cutting->operatorId();
+    if (operatorId != 0 && operatorId != playerId) {
+      player.showInteractionMessage("Board occupied!");
+      return;
+    }
 
     // 手里拿着食材：放到切配台
     if (heldFood) {
@@ -776,7 +832,7 @@ void GameScene::interactPlayer(Player &player) {
 
     // 空手时开始切配
     const bool resuming = station->cutting->isPaused();
-    if (station->cutting->tryStartCutting(true)) {
+    if (station->cutting->tryStartCutting(playerId, player.isHandsEmpty())) {
       player.showInteractionMessage(resuming ? "Resuming..." : "Cutting...");
     } else if (station->cutting->isCutting()) {
       player.showInteractionMessage("Cutting...");
@@ -882,26 +938,46 @@ void GameScene::update(float dt) {
   // 1. 更新切菜和烹饪逻辑
   // ================================
 
-  if (!_player) return;
-  int playerRow, playerCol;
-  playerCell(*_player, playerRow, playerCol);
-  if (_plates->sink.washing()) {
-    for (auto& slot : _stations) {
-      if (slot.type == 'W' && (std::abs(slot.row-playerRow)+std::abs(slot.col-playerCol)!=1 || !_player->isHandsEmpty())) {
-        _plates->sink.pause();
-        _player->showInteractionMessage("Wash paused");
-      }
+  if (_players.empty() || !_plates) return;
+
+  // Each player moves once. Collision queries use the other player's
+  // current position, so sequential moves cannot overlap or swap boxes.
+  for (auto *player : _players) player->update(dt);
+
+  const auto canContinue = [](Player *player, const StationSlot &slot) {
+    if (!player || !player->isHandsEmpty()) return false;
+    int row, col;
+    playerCell(*player, row, col);
+    return std::abs(slot.row - row) + std::abs(slot.col - col) == 1;
+  };
+
+  const int sinkId = _plates->sink.operatorId();
+  Player *washer = findPlayer(sinkId);
+  if (sinkId != 0) {
+    bool nearSink = false;
+    for (const auto &slot : _stations) {
+      if (slot.type == 'W' && canContinue(washer, slot)) nearSink = true;
+    }
+    if (!nearSink && _plates->sink.pause(sinkId) && washer) {
+      washer->showInteractionMessage("Wash paused");
     }
   }
+
+  // Shared plate circulation and washing advance once per frame.
   const bool washing = _plates->sink.washing();
   _plates->update(dt);
-  if (washing && !_plates->sink.washing()) _player->showInteractionMessage("Clean plates back on rack");
+  if (washing && !_plates->sink.washing() && washer &&
+      _plates->sink.waiting() == 0) {
+    washer->showInteractionMessage("Clean plates back on rack");
+  }
+
   for (auto &station : _stations) {
     if (station.cutting) {
-      const int distance = std::abs(station.row - playerRow) + std::abs(station.col - playerCol);
-      if (station.cutting->isCutting() && (distance != 1 || !_player->isHandsEmpty())) {
-        station.cutting->pauseCutting();
-        _player->showInteractionMessage("Cutting paused");
+      const int cutterId = station.cutting->operatorId();
+      Player *cutter = findPlayer(cutterId);
+      if (cutterId != 0 && !canContinue(cutter, station) &&
+          station.cutting->pauseCutting(cutterId) && cutter) {
+        cutter->showInteractionMessage("Cutting paused");
       }
       station.cutting->update(dt);
       if (station.progressBar) station.progressBar->refresh(*station.cutting);
@@ -941,7 +1017,7 @@ void GameScene::update(float dt) {
 
 void GameScene::switchLevel(int level) {
 
-  if (_map == nullptr || _player == nullptr) {
+  if (_map == nullptr || _players.empty()) {
     return;
   }
 
@@ -958,15 +1034,8 @@ void GameScene::switchLevel(int level) {
   _gamePaused = false;
   if (_pauseBackground) _pauseBackground->setVisible(false);
   if (_pauseLabel) _pauseLabel->setVisible(false);
-  _player->resetMovementState();
-
+  resetPlayers();
   rebuildStations();
-
-  // 清空玩家手持物
-  _player->clearHeldItem();
-
-  // 重置出生位置
-  _player->setPosition(_map->getSpawnPosition());
 
   // 重置订单
   resetOrders(level);
@@ -1029,6 +1098,13 @@ void GameScene::resetOrders(int level) {
 }
 
 void GameScene::refreshStartPrompt() {
+    if (_controlsLabel) {
+      _controlsLabel->setString(_playerCount == 2
+          ? "P1: WASD + E    P2: Arrows + K    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
+            "F1 / 7: Level 1    F2 / 8: Level 2"
+          : "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
+            "F1 / 7: Level 1    F2 / 8: Level 2");
+    }
     if (!_startLabel) {
         return;
     }
@@ -1050,6 +1126,14 @@ void GameScene::startRound() {
       return;
   }
 
+  // Confirm mode before starting the one shared timer.
+  if (_players.size() != static_cast<std::size_t>(_playerCount)) {
+    if (!rebuildPlayers()) {
+      CCLOG("Failed to create selected players");
+      return;
+    }
+  }
+  stopAllPlayers();
   _roundStarted = true;
   if (_startBackground) {
       _startBackground->setVisible(false);
@@ -1176,7 +1260,7 @@ bool GameScene::servePlate(kitchen::Plate &plate) {
 
   refreshOrderLabel();
 
-  // Reaching the target score ends the round immediately with the success screen.
+  // Only the round countdown decides the final result.
 
 
   return result.status == restaurant::DeliveryStatus::Served;
@@ -1193,7 +1277,7 @@ void GameScene::showRoundResult(bool success) {
 
   if (_pauseBackground) _pauseBackground->setVisible(false);
   if (_pauseLabel) _pauseLabel->setVisible(false);
-  if (_player) _player->resetMovementState();
+  stopAllPlayers();
 
   const char *imagePath = success
       ? "KitchenArt/UI/result_success.png"
@@ -1356,18 +1440,16 @@ void GameScene::togglePause() {
   _gamePaused = !_gamePaused;
   if (_pauseBackground) _pauseBackground->setVisible(_gamePaused);
   if (_pauseLabel) _pauseLabel->setVisible(_gamePaused);
-  if (_gamePaused && _player) _player->resetMovementState();
+  if (_gamePaused) stopAllPlayers();
 }
 
 void GameScene::restartCurrentLevel() {
-  if (!_map || !_player) return;
+  if (!_map || _players.empty()) return;
   const int level = _map->getCurrentLevel();
   _gamePaused = false;
   if (_pauseBackground) _pauseBackground->setVisible(false);
   if (_pauseLabel) _pauseLabel->setVisible(false);
-  _player->resetMovementState();
-  _player->clearHeldItem();
-  _player->setPosition(_map->getSpawnPosition());
+  resetPlayers();
   rebuildStations();
   resetOrders(level);
   CCLOG("Restarted level %d", level);

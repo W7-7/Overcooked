@@ -37,6 +37,7 @@ public:
   int playerCount() const { return _playerCount; }
 
   void interactPlayer(Player &player);
+  bool canPlayerOccupy(const Player &player, const cocos2d::Vec2 &position) const;
 
   // 当前回合是否已经结束；供 Player 禁止移动和交互
   bool isRoundFinished() const { return _roundFinished; }
@@ -81,7 +82,12 @@ private:
 
   KitchenMap *_map = nullptr;
 
-  Player *_player = nullptr;
+  std::vector<Player *> _players;
+  bool rebuildPlayers();
+  Player *findPlayer(int playerId) const;
+  void stopAllPlayers();
+  void resetPlayers();
+  cocos2d::Label *_controlsLabel = nullptr;
   std::unique_ptr<kitchen::PlateCycle> _plates;
 
   cocos2d::Label *_levelLabel = nullptr;

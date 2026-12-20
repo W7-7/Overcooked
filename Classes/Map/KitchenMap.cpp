@@ -107,10 +107,14 @@ bool KitchenMap::loadLevel(int level) {
   for (int row = 0; row < ROWS; ++row) {
     for (int col = 0; col < COLS; ++col) {
       if (_mapData[row][col] == 'S') {
-        _spawnPosition = tileToPosition(row, col);
+        _spawnPositions[0] = tileToPosition(row, col);
       }
     }
   }
+
+  // P1 keeps the original S tile. P2 starts on a nearby free floor tile.
+  _spawnPositions[1] = level == 1 ? tileToPosition(6, 8)
+                                  : tileToPosition(7, 4);
 
   drawMap();
 
@@ -139,7 +143,9 @@ Vec2 KitchenMap::tileToPosition(int row, int col) const {
   return Vec2(x, y);
 }
 
-Vec2 KitchenMap::getSpawnPosition() const { return _spawnPosition; }
+Vec2 KitchenMap::getSpawnPosition(int playerId) const {
+  return _spawnPositions[playerId == 2 ? 1 : 0];
+}
 
 int KitchenMap::getCurrentLevel() const { return _currentLevel; }
 

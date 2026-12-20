@@ -7,6 +7,7 @@
 #include "cocos2d.h"
 
 #include <memory>
+#include <set>
 #include <string>
 
 class KitchenMap;
@@ -24,6 +25,10 @@ public:
   // 地图和场景关联
   void setKitchenMap(KitchenMap *map);
   void setGameScene(GameScene *scene);
+  void configurePlayer(int playerId, bool twoPlayers);
+  int playerId() const { return _playerId; }
+  float collisionHalfWidth() const { return _collisionHalfWidth; }
+  float collisionHalfHeight() const { return _collisionHalfHeight; }
 
   // 手持物状态
   kitchen::DirtyStack& dirtyStack() { return _dirty; }
@@ -63,10 +68,15 @@ public:
 
 private:
   // 移动状态
-  bool _moveUp = false;
-  bool _moveDown = false;
-  bool _moveLeft = false;
-  bool _moveRight = false;
+  using KeyCode = cocos2d::EventKeyboard::KeyCode;
+  std::set<KeyCode> _movementKeys;
+  int _playerId = 1;
+  bool _twoPlayers = false;
+  bool _interactionPressed = false;
+  bool acceptsMovementKey(KeyCode key) const;
+  bool isInteractionKey(KeyCode key) const;
+  cocos2d::Label *_playerIdLabel = nullptr;
+  void refreshPlayerIdPosition();
 
   float _moveSpeed = 180.0f;
 

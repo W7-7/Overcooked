@@ -59,82 +59,73 @@ bool Player::init() {
   _heldPlateView->setScale(1.2f / getScale());
   addChild(_heldPlateView, 20);
 
-  // 键盘监听
+  // Each listener accepts only this player's own keys.
   auto listener = EventListenerKeyboard::create();
-
-  listener->onKeyPressed = [this](EventKeyboard::KeyCode keyCode,
-                                  Event *event) {
-    // 回合结束后不再接收玩家移动和 E 键交互输入。
-    // F1/F2/7/8 由 GameScene 的独立监听器处理，仍可切换关卡。
-    if (_gameScene != nullptr &&
-        (!_gameScene->hasRoundStarted() ||
-         _gameScene->isRoundFinished() || _gameScene->isGamePaused())) {
+  listener->onKeyPressed = [this](EventKeyboard::KeyCode keyCode, Event *) {
+    if (_gameScene == nullptr || !_gameScene->hasRoundStarted() ||
+        _gameScene->isRoundFinished() || _gameScene->isGamePaused()) {
       return;
     }
-
-    switch (keyCode) {
-    case EventKeyboard::KeyCode::KEY_W:
-    case EventKeyboard::KeyCode::KEY_UP_ARROW:
-      _moveUp = true;
-      break;
-
-    case EventKeyboard::KeyCode::KEY_S:
-    case EventKeyboard::KeyCode::KEY_DOWN_ARROW:
-      _moveDown = true;
-      break;
-
-    case EventKeyboard::KeyCode::KEY_A:
-    case EventKeyboard::KeyCode::KEY_LEFT_ARROW:
-      _moveLeft = true;
-      break;
-
-    case EventKeyboard::KeyCode::KEY_D:
-    case EventKeyboard::KeyCode::KEY_RIGHT_ARROW:
-      _moveRight = true;
-      break;
-
-    case EventKeyboard::KeyCode::KEY_E:
+    if (acceptsMovementKey(keyCode)) {
+      _movementKeys.insert(keyCode);
+    } else if (isInteractionKey(keyCode) && !_interactionPressed) {
+      _interactionPressed = true;
       handleInteraction();
-      break;
-
-    default:
-      break;
     }
   };
 
-  listener->onKeyReleased = [this](EventKeyboard::KeyCode keyCode,
-                                   Event *event) {
-    switch (keyCode) {
-    case EventKeyboard::KeyCode::KEY_W:
-    case EventKeyboard::KeyCode::KEY_UP_ARROW:
-      _moveUp = false;
-      break;
-
-    case EventKeyboard::KeyCode::KEY_S:
-    case EventKeyboard::KeyCode::KEY_DOWN_ARROW:
-      _moveDown = false;
-      break;
-
-    case EventKeyboard::KeyCode::KEY_A:
-    case EventKeyboard::KeyCode::KEY_LEFT_ARROW:
-      _moveLeft = false;
-      break;
-
-    case EventKeyboard::KeyCode::KEY_D:
-    case EventKeyboard::KeyCode::KEY_RIGHT_ARROW:
-      _moveRight = false;
-      break;
-
-    default:
-      break;
-    }
+  listener->onKeyReleased = [this](EventKeyboard::KeyCode keyCode, Event *) {
+    // Release must also work while paused or waiting for Enter.
+    if (acceptsMovementKey(keyCode)) _movementKeys.erase(keyCode);
+    if (isInteractionKey(keyCode)) _interactionPressed = false;
   };
-
   _eventDispatcher->addEventListenerWithSceneGraphPriority(listener, this);
 
-  scheduleUpdate();
-
+  // GameScene drives each player exactly once before advancing the kitchen.
   return true;
+}
+
+void Player::configurePlayer(int playerId, bool twoPlayers) {
+  _playerId = playerId;
+  _twoPlayers = twoPlayers;
+  resetMovementState();
+  if (!_playerIdLabel) {
+    _playerIdLabel = Label::createWithSystemFont("", "Arial", 13);
+    if (_playerIdLabel) {
+      _playerIdLabel->enableOutline(Color4B::WHITE, 1);
+      addChild(_playerIdLabel, 11);
+    }
+  }
+  if (_playerIdLabel) {
+    _playerIdLabel->setString(_playerId == 1 ? "P1" : "P2");
+    _playerIdLabel->setTextColor(_playerId == 1
+        ? Color4B(30, 100, 220, 255) : Color4B(205, 45, 45, 255));
+    _playerIdLabel->setVisible(twoPlayers);
+    refreshPlayerIdPosition();
+  }
+}
+
+void Player::refreshPlayerIdPosition() {
+  if (_playerIdLabel && _interactionLabel) {
+    _playerIdLabel->setPosition(_interactionLabel->getPosition() +
+        Vec2(0, _interactionLabel->getContentSize().height *
+                    _interactionLabel->getScaleY() * 0.5f + 9.0f));
+  }
+}
+
+bool Player::acceptsMovementKey(KeyCode key) const {
+  const bool wasd = key == KeyCode::KEY_W || key == KeyCode::KEY_A ||
+                    key == KeyCode::KEY_S || key == KeyCode::KEY_D;
+  const bool arrows = key == KeyCode::KEY_UP_ARROW ||
+                      key == KeyCode::KEY_DOWN_ARROW ||
+                      key == KeyCode::KEY_LEFT_ARROW ||
+                      key == KeyCode::KEY_RIGHT_ARROW;
+  if (!_twoPlayers) return wasd || arrows;
+  return _playerId == 1 ? wasd : arrows;
+}
+
+bool Player::isInteractionKey(KeyCode key) const {
+  return key == (_playerId == 2 && _twoPlayers ? KeyCode::KEY_K : KeyCode::KEY_E);
 }
 
 // ================================
@@ -234,30 +225,20 @@ void Player::playIdleAnimation() {
 // ================================
 void Player::update(float dt) {
   if (_gameScene != nullptr &&
-      (!_gameScene->hasRoundStarted() || _gameScene->isGamePaused())) {
+      (!_gameScene->hasRoundStarted() || _gameScene->isGamePaused() ||
+       _gameScene->isRoundFinished())) {
     resetMovementState();
     return;
   }
-  // 回合结束后清除移动状态并停止玩家移动。
-  if (_gameScene != nullptr && _gameScene->isRoundFinished()) {
-    _moveUp = false;
-    _moveDown = false;
-    _moveLeft = false;
-    _moveRight = false;
-    playIdleAnimation();
-    return;
-  }
 
-  Vec2 direction = Vec2::ZERO;
-
-  if (_moveUp)
-    direction.y += 1.0f;
-  if (_moveDown)
-    direction.y -= 1.0f;
-  if (_moveLeft)
-    direction.x -= 1.0f;
-  if (_moveRight)
-    direction.x += 1.0f;
+  const auto down = [this](KeyCode a, KeyCode b) {
+    return _movementKeys.count(a) || _movementKeys.count(b);
+  };
+  Vec2 direction(
+      float(down(KeyCode::KEY_D, KeyCode::KEY_RIGHT_ARROW)) -
+      float(down(KeyCode::KEY_A, KeyCode::KEY_LEFT_ARROW)),
+      float(down(KeyCode::KEY_W, KeyCode::KEY_UP_ARROW)) -
+      float(down(KeyCode::KEY_S, KeyCode::KEY_DOWN_ARROW)));
 
   if (direction.isZero()) {
     playIdleAnimation();
@@ -276,32 +257,32 @@ void Player::update(float dt) {
 
   playWalkAnimation(newFacing);
 
-  float safeDt = dt > 0.05f ? 0.05f : dt;
-  Vec2 movement = direction * _moveSpeed * safeDt;
-
-  if (_kitchenMap == nullptr) {
-    setPosition(getPosition() + movement);
-    return;
-  }
-
+  const float safeDt = dt < 0.0f ? 0.0f : (dt > 0.05f ? 0.05f : dt);
+  const Vec2 movement = direction * _moveSpeed * safeDt;
   Vec2 position = getPosition();
 
-  // 水平碰撞
-  Vec2 nextX(position.x + movement.x, position.y);
-
-  if (_kitchenMap->canOccupy(nextX, _collisionHalfWidth,
-                             _collisionHalfHeight)) {
-    position.x = nextX.x;
-  }
-
-  // 垂直碰撞
-  Vec2 nextY(position.x, position.y + movement.y);
-
-  if (_kitchenMap->canOccupy(nextY, _collisionHalfWidth,
-                             _collisionHalfHeight)) {
-    position.y = nextY.y;
-  }
-
+  // Small axis-separated steps prevent crossing the other collision box,
+  // while leaving the unblocked axis free for sliding along an edge.
+  // Walk animation follows input, not the displacement achieved.
+  const auto canOccupy = [this](const Vec2 &next) {
+    if (_kitchenMap && !_kitchenMap->canOccupy(
+            next, _collisionHalfWidth, _collisionHalfHeight)) return false;
+    return !_gameScene || _gameScene->canPlayerOccupy(*this, next);
+  };
+  const auto moveAxis = [&](float delta, bool horizontal) {
+    if (delta == 0.0f) return;
+    const int steps = static_cast<int>(std::ceil(std::abs(delta)));
+    const float step = delta / steps;
+    for (int i = 0; i < steps; ++i) {
+      Vec2 next = position;
+      if (horizontal) next.x += step;
+      else next.y += step;
+      if (!canOccupy(next)) break;
+      position = next;
+    }
+  };
+  moveAxis(movement.x, true);
+  moveAxis(movement.y, false);
   setPosition(position);
 }
 
@@ -313,7 +294,8 @@ void Player::setKitchenMap(KitchenMap *map) { _kitchenMap = map; }
 void Player::setGameScene(GameScene *scene) { _gameScene = scene; }
 
 void Player::resetMovementState() {
-  _moveUp = _moveDown = _moveLeft = _moveRight = false;
+  _movementKeys.clear();
+  _interactionPressed = false;
   playIdleAnimation();
 }
 
@@ -389,6 +371,7 @@ void Player::refreshHeldItemDisplay() {
   if (_dirty.empty()) _heldPlateView->refresh(_heldPlate.get());
   else _heldPlateView->stack(int(_dirty.size()), true);
   if (_interactionLabel) _interactionLabel->setPositionY(!_dirty.empty() ? 50.0f + 5.0f*_dirty.size() : _heldPlate ? 50.0f : 40.0f);
+  refreshPlayerIdPosition();
   if (!_heldItemSprite) return;
   _heldItemSprite->setVisible(_heldFood && !_heldPlate);
   if (_heldFood && !_heldPlate) {
@@ -419,6 +402,7 @@ void Player::setInteractionLabelText(const std::string &message) {
     labelScale = maxWidth / textSize.width;
   }
   _interactionLabel->setScale(labelScale);
+  refreshPlayerIdPosition();
 }
 
 void Player::showInteractionMessage(const std::string &message) {

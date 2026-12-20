@@ -24,7 +24,7 @@ public:
     cocos2d::Vec2 tileToPosition(
         int row, int col) const;
 
-    cocos2d::Vec2 getSpawnPosition() const;
+    cocos2d::Vec2 getSpawnPosition(int playerId = 1) const;
 
     int getCurrentLevel() const;
 
@@ -38,5 +38,5 @@ public:
 
     int _currentLevel = 1;
 
-    cocos2d::Vec2 _spawnPosition;
+    std::array<cocos2d::Vec2, 2> _spawnPositions;
 };
