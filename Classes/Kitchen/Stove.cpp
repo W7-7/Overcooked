@@ -1,19 +1,19 @@
-ï»¿#include "Stove.h"
+#include "Stove.h"
 
 #include <cmath>
 #include <utility>
 
 namespace kitchen {
-	const double CookSeconds = 5.0;//ä»æ”¾å…¥å¼€å§‹è®¡æ—¶ï¼Œæ»¡5ç§’å˜ç†Ÿ
-	const double BurnSeconds = CookSeconds + 10.0;//å˜ç†Ÿåå†åŠ çƒ­10ç§’æ‰çƒ§ç„¦
+	const double CookSeconds = 5.0;//´Ó·ÅÈë¿ªÊ¼¼ÆÊ±£¬Âú5Ãë±äÊì
+	const double BurnSeconds = CookSeconds + 10.0;//±äÊìºóÔÙ¼ÓÈÈ10Ãë²ÅÉÕ½¹
 
 	bool Stove::tryPlace(unique_ptr<Food>& heldFood) {
-		//é”…é‡Œå·²å ç”¨ã€æ‰‹é‡Œæ²¡æœ‰é£Ÿæï¼Œæˆ–è€…é£Ÿæä¸ç¬¦åˆåŠ çƒ­æ¡ä»¶
+		//¹øÀïÒÑÕ¼ÓÃ¡¢ÊÖÀïÃ»ÓĞÊ³²Ä£¬»òÕßÊ³²Ä²»·ûºÏ¼ÓÈÈÌõ¼ş
 		if (food_ != nullptr || heldFood == nullptr || !heldFood->canStartHeating()) {
 			return false;
 		}
 
-		//æŠŠæ‰‹é‡Œçš„é£Ÿæç§»åˆ°é”…é‡Œï¼Œä¸‹æ¬¡ update å°±å¼€å§‹ç´¯åŠ æ—¶é—´
+		//°ÑÊÖÀïµÄÊ³²ÄÒÆµ½¹øÀï£¬ÏÂ´Î update ¾Í¿ªÊ¼ÀÛ¼ÓÊ±¼ä
 		food_ = move(heldFood);
 		elapsedSeconds_ = 0.0;
 		return true;
@@ -28,12 +28,12 @@ namespace kitchen {
 	}
 
 	bool Stove::tryPlate(const unique_ptr<Plate>& heldPlate) {
-		//æ‰‹é‡Œè¦æœ‰ç›˜ï¼Œé”…é‡Œçš„é£Ÿæå¿…é¡»å·²ç»ç†Ÿäº†æˆ–çƒ§ç„¦äº†
+		//ÊÖÀïÒªÓĞÅÌ£¬¹øÀïµÄÊ³²Ä±ØĞëÒÑ¾­ÊìÁË»òÉÕ½¹ÁË
 		if (heldPlate == nullptr || food_ == nullptr || food_->heatState() == HeatState::Unheated) {
 			return false;
 		}
 
-		//ç”±é¤ç›˜æ£€æŸ¥å®¹é‡å¹¶æ¥æ‰‹åŒä¸€ä»½é£Ÿæï¼Œæ»¡ç›˜æ—¶ä¿ç•™é”…é‡Œçš„é£Ÿæå’Œè®¡æ—¶
+		//ÓÉ²ÍÅÌ¼ì²éÈİÁ¿²¢½ÓÊÖÍ¬Ò»·İÊ³²Ä£¬ÂúÅÌÊ±±£Áô¹øÀïµÄÊ³²ÄºÍ¼ÆÊ±
 		if (!heldPlate->tryAdd(food_)) {
 			return false;
 		}
@@ -57,32 +57,60 @@ namespace kitchen {
 			return 0.0;
 		}
 
-		//åŠ çƒ­è¿›åº¦æŒ‰å‰5ç§’è®¡ç®—ã€‚
+		//¼ÓÈÈ½ø¶È°´Ç°5Ãë¼ÆËã¡£
 		if (food_->heatState() == HeatState::Unheated) {
 			return elapsedSeconds_ / CookSeconds;
 		}
 
-		//ç†Ÿé£Ÿè¿›åº¦ä»å˜ç†Ÿæ—¶ç®—èµ·ï¼Œçƒ§ç„¦æ—¶åœæ­¢è®¡æ—¶ï¼Œè¿›åº¦ä¸º1ã€‚
+		//ÊìÊ³½ø¶È´Ó±äÊìÊ±ËãÆğ£¬ÉÕ½¹Ê±Í£Ö¹¼ÆÊ±£¬½ø¶ÈÎª1¡£
 		return (elapsedSeconds_ - CookSeconds) / (BurnSeconds - CookSeconds);
 	}
 
-	void Stove::update(double deltaSeconds) {
-		//ç©ºé”…æˆ–é£Ÿæå·²çƒ§ç„¦æ—¶åœæ­¢è®¡æ—¶
-		if (food_ == nullptr || food_->heatState() == HeatState::Burnt) {
-			return;
-		}
-		if (deltaSeconds <= 0.0 || !isfinite(deltaSeconds)) {
+	bool Stove::tryExtinguish() {
+        if (!onFire_) return false;
+        onFire_ = false;
+        fireExtinguished_ = true;
+        return true;
+    }
+
+	void Stove::update(double deltaSeconds, bool fireEnabled) {
+		if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0) {
 			return;
 		}
 
+		if (!food_) {
+			burntSeconds_ = 0.0;
+			onFire_ = false;
+			fireExtinguished_ = false;
+			return;
+		}
+
+		if (onFire_) {
+			return;
+		}
+
+		if (food_->heatState() == HeatState::Burnt) {
+			if (fireEnabled && !fireExtinguished_) {
+				burntSeconds_ += deltaSeconds;
+				onFire_ = burntSeconds_ >= 5.0;
+			}
+			return;
+		}
+
+		burntSeconds_ = 0.0;
+		fireExtinguished_ = false;
 		elapsedSeconds_ += deltaSeconds;
 
-		//ä¸¤ä¸ªæ—¶é—´ç‚¹åˆ†åˆ«æ£€æŸ¥ï¼Œä¸€æ¬¡æ›´æ–°è·¨è¿‡çƒ§ç„¦æ—¶ç‚¹æ—¶ä¼šåœ¨è¿™æ¬¡æ›´æ–°é‡Œçƒ§ç„¦
-		if (elapsedSeconds_ >= CookSeconds && food_->heatState() == HeatState::Unheated) {
+		if (elapsedSeconds_ >= CookSeconds &&
+			food_->heatState() == HeatState::Unheated) {
 			food_->tryCook();
 		}
-		if (elapsedSeconds_ >= BurnSeconds) {
-			food_->tryBurn();
+
+		if (elapsedSeconds_ >= BurnSeconds && food_->tryBurn()) {
+			if (fireEnabled) {
+				burntSeconds_ = elapsedSeconds_ - BurnSeconds;
+				onFire_ = burntSeconds_ >= 5.0;
+			}
 			elapsedSeconds_ = BurnSeconds;
 		}
 	}

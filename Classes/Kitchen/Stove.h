@@ -14,7 +14,9 @@ namespace kitchen {
 	private:
 		unique_ptr<Food> food_;//锅里正在加工的一份食材
 		double elapsedSeconds_ = 0.0;//从放进锅开始累计的时间
-
+		double burntSeconds_ = 0.0;
+		bool onFire_ = false;
+		bool fireExtinguished_ = false;
 	public:
 		//空锅只接收生肉和已切的未加热番茄，放入后自动开始加热
 		bool tryPlace(unique_ptr<Food>& heldFood);
@@ -30,7 +32,9 @@ namespace kitchen {
 
 		//场景传入经过的秒数，暂停时停止调用
 		void update(double deltaSeconds);
-
+		void update(double deltaSeconds, bool fireEnabled = false);
+		bool isOnFire() const { return onFire_; }
+		bool tryExtinguish();
 		//查看锅里的食材
 		const Food* food() const {
 			return food_.get();

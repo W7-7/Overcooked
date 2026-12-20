@@ -270,6 +270,8 @@ void GameScene::rebuildStations() {
 
     if (station.boxView) station.boxView->removeFromParent();
     if (station.caption) station.caption->removeFromParent();
+    if (station.fireIcon) station.fireIcon->removeFromParent();
+    if (station.extinguisherIcon) station.extinguisherIcon->removeFromParent();
     if (station.progressBar) station.progressBar->removeFromParent();
     if (station.baseSprite)
       station.baseSprite->removeFromParent();
@@ -295,6 +297,16 @@ void GameScene::rebuildStations() {
       slot.row = row;
       slot.col = col;
       slot.type = tile;
+
+      if (tile == 'E') {
+        slot.extinguisherIcon = Player::createExtinguisherIcon();
+        if (slot.extinguisherIcon) {
+          slot.extinguisherIcon->setPosition(_map->tileToPosition(row, col));
+          _world->addChild(slot.extinguisherIcon, 12);
+        }
+        _stations.push_back(std::move(slot));
+        continue;
+      }
 
       std::string basePath;
       std::string initialItemPath;
@@ -490,6 +502,20 @@ void GameScene::rebuildStations() {
           _world->addChild(slot.progressBar, 12);
         }
       }
+      if (slot.stove && _map->getCurrentLevel() == 2) {
+        slot.fireIcon = DrawNode::create();
+        if (slot.fireIcon) {
+          const Vec2 outer[] = {{-18,-11},{-22,1},{-14,-2},{-9,16},
+                                {-4,7},{4,23},{11,7},{15,13},{21,0},{17,-11}};
+          const Vec2 inner[] = {{-9,-10},{-11,-2},{-5,-4},{1,9},
+                                {6,2},{10,5},{12,-5},{8,-10}};
+          slot.fireIcon->drawSolidPoly(outer, 10, Color4F(1.0f, 0.30f, 0.05f, 1.0f));
+          slot.fireIcon->drawSolidPoly(inner, 8, Color4F(1.0f, 0.82f, 0.24f, 1.0f));
+          slot.fireIcon->setPosition(center + Vec2(0, 10));
+          slot.fireIcon->setVisible(false);
+          _world->addChild(slot.fireIcon, 13);
+        }
+      }
       _stations.push_back(std::move(slot));
     }
   }
@@ -508,6 +534,18 @@ void GameScene::updateStationVisuals() {
 
     std::string basePath;
     std::string itemPath;
+    if (station.fireIcon) {
+      const bool burning = station.stove->isOnFire();
+      if (burning && !station.fireIcon->isVisible()) {
+        station.fireIcon->runAction(RepeatForever::create(Sequence::create(
+            ScaleTo::create(0.16f, 0.92f, 1.10f),
+            ScaleTo::create(0.16f, 1.08f, 0.92f), nullptr)));
+      } else if (!burning && station.fireIcon->isVisible()) {
+        station.fireIcon->stopAllActions();
+        station.fireIcon->setScale(1.0f);
+      }
+      station.fireIcon->setVisible(burning);
+    }
     if (station.type == 'P' && station.plateView)
       station.plateView->stack(_plates->clean.available(), false);
     if (station.type == 'D' && station.plateView)
@@ -750,6 +788,38 @@ void GameScene::interactPlayer(Player &player) {
     player.showInteractionMessage(text);
     updateStationVisuals();
   };
+  if (station && tile == 'E') {
+    if (player.hasExtinguisher()) {
+      player.setExtinguisher(false);
+      if (station->extinguisherIcon) station->extinguisherIcon->setVisible(true);
+      report("Extinguisher returned");
+    } else {
+      bool available = true;
+      for (const auto* other : _players) {
+        if (other->hasExtinguisher()) available = false;
+      }
+      if (!available) {
+        report("Extinguisher in use");
+      } else if (!player.isHandsEmpty()) {
+        report("Empty your hands first");
+      } else {
+        player.setExtinguisher(true);
+        if (station->extinguisherIcon) station->extinguisherIcon->setVisible(false);
+        report("Extinguisher picked up");
+      }
+    }
+    return;
+  }
+
+  if (player.hasExtinguisher()) {
+    if (station && station->stove && station->stove->tryExtinguish()) {
+      report("Fire extinguished");
+    } else {
+      report("Use on a burning stove or return it");
+    }
+    return;
+  }
+
   if (tile == 'X') {
     if (!box) { report("Pack at PACK first"); return; }
     if (applyDelivery(_orders.submitPlate(box->contents, true))) {
@@ -968,7 +1038,10 @@ void GameScene::interactPlayer(Player &player) {
   // 7. 灶台
   // ================================
   if (station->stove) {
-
+      if (station->stove->isOnFire()) {
+          player.showInteractionMessage("Stove on fire!");
+          return;
+      }
     // 手持食材：放入灶台
     if (heldFood) {
 
@@ -1120,7 +1193,8 @@ void GameScene::update(float dt) {
         const bool wasBurnt = foodBeforeUpdate &&
             foodBeforeUpdate->heatState() == kitchen::HeatState::Burnt;
 
-        station.stove->update(dt);
+        const bool wasOnFire = station.stove->isOnFire();
+        station.stove->update(dt, _map && _map->getCurrentLevel() == 2);
 
         const auto* foodAfterUpdate = station.stove->food();
         if (!wasBurnt && foodAfterUpdate &&
@@ -1130,6 +1204,10 @@ void GameScene::update(float dt) {
             _burntPointsLost += deduction;
             _deliveryFeedback =
                 "Food burnt | Score -" + std::to_string(deduction);
+            refreshOrderLabel();
+        }
+        if (!wasOnFire && station.stove->isOnFire()) {
+            _deliveryFeedback = "Stove on fire!";
             refreshOrderLabel();
         }
       if (station.progressBar) station.progressBar->refresh(*station.stove);

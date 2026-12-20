@@ -23,7 +23,7 @@ const std::array<std::string, KitchenMap::ROWS> LEVEL_2 = {
     "#...........#",
     "#..BB....A..#",
     "#.....#.....#",
-    "#BBS..#BDOGB#",
+    "#BBS.E#BDOGB#",
     "#############"};
 
 const std::array<std::string, KitchenMap::ROWS> LEVEL_3 = {

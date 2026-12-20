@@ -62,6 +62,8 @@ private:
 
     std::unique_ptr<kitchen::IngredientSource> source;
     cocos2d::Label *caption = nullptr;
+    cocos2d::DrawNode* fireIcon = nullptr;
+    cocos2d::DrawNode* extinguisherIcon = nullptr;
     std::unique_ptr<kitchen::CuttingStation> cutting;
     std::unique_ptr<kitchen::Stove> stove;
     std::unique_ptr<kitchen::Worktop> worktop;

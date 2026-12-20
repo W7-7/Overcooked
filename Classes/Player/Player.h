@@ -35,6 +35,9 @@ public:
   kitchen::Box& heldBox() { return _box; }
   kitchen::DirtyStack& dirtyStack() { return _dirty; }
   bool isHandsEmpty() const;
+  bool hasExtinguisher() const { return _hasExtinguisher; }
+  void setExtinguisher(bool held);
+  static cocos2d::DrawNode* createExtinguisherIcon();
   bool hasFood() const;
   bool hasPlate() const;
 
@@ -109,6 +112,8 @@ private:
 
   // 手持物底图
   cocos2d::Sprite *_heldItemSprite = nullptr;
+  bool _hasExtinguisher = false;
+  cocos2d::DrawNode* _extinguisherIcon = nullptr;
 
   // 餐盘上的食材叠加图
   kitchen::PlateView *_heldPlateView = nullptr;

@@ -306,7 +306,7 @@ void Player::resetMovementState() {
 // ================================
 // 手持物状态
 // ================================
-bool Player::isHandsEmpty() const { return !_box && !_heldFood && !_heldPlate && _dirty.empty(); }
+bool Player::isHandsEmpty() const { return !_hasExtinguisher && !_box && !_heldFood && !_heldPlate && _dirty.empty(); }
 
 bool Player::hasFood() const { return _heldFood != nullptr; }
 
@@ -358,6 +358,7 @@ std::unique_ptr<kitchen::Food> &Player::heldFoodRef() { return _heldFood; }
 std::unique_ptr<kitchen::Plate> &Player::heldPlateRef() { return _heldPlate; }
 
 void Player::clearHeldItem() {
+  setExtinguisher(false);
   _heldFood.reset();
   _box.reset();
   _dirty.clear();
@@ -386,6 +387,33 @@ void Player::refreshHeldItemDisplay() {
 }
 
 void Player::refreshHeldItemView() { refreshHeldItemDisplay(); }
+
+DrawNode* Player::createExtinguisherIcon() {
+  auto* icon = DrawNode::create();
+  if (!icon) return nullptr;
+
+  const Color4F outline(0.26f, 0.12f, 0.09f, 1.0f);
+  icon->drawSolidRect(Vec2(-8, -13), Vec2(8, 8), outline);
+  icon->drawSolidRect(Vec2(-6, -11), Vec2(6, 6),
+                      Color4F(0.86f, 0.19f, 0.16f, 1.0f));
+  icon->drawSolidRect(Vec2(-6, -4), Vec2(6, 0),
+                      Color4F(1.0f, 0.89f, 0.69f, 1.0f));
+  icon->drawSolidRect(Vec2(-4, 8), Vec2(5, 13), outline);
+  icon->drawSolidRect(Vec2(4, 6), Vec2(11, 11), outline);
+  return icon;
+}
+
+void Player::setExtinguisher(bool held) {
+  _hasExtinguisher = held;
+  if (held && !_extinguisherIcon) {
+    _extinguisherIcon = createExtinguisherIcon();
+    if (_extinguisherIcon) {
+      _extinguisherIcon->setPosition(Vec2(0, 25));
+      addChild(_extinguisherIcon, 21);
+    }
+  }
+  if (_extinguisherIcon) _extinguisherIcon->setVisible(held);
+}
 
 // ================================
 // 状态提示
@@ -429,7 +457,7 @@ void Player::showInteractionMessage(const std::string &message) {
       return;
     }
 
-    std::string normalStatus = _box ? "To go" : _dirty.empty() ? "Empty Hands" : "Dirty plates";
+    std::string normalStatus = _hasExtinguisher ? "Extinguisher" : _box ? "To go" : _dirty.empty() ? "Empty Hands" : "Dirty plates";
     if (_heldFood != nullptr) {
       normalStatus = "Holding Food";
     } else if (_heldPlate != nullptr) {
