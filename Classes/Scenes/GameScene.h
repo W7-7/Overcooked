@@ -48,7 +48,11 @@ private:
   // ³ø·¿ÉèÊ©
   // ================================
 
+  bool applyDelivery(const restaurant::DeliveryResult& result);
   struct StationSlot {
+    std::unique_ptr<kitchen::PackingStation> packing;
+    kitchen::Box box;
+    kitchen::BoxView* boxView = nullptr;
     kitchen::StationProgressBar *progressBar = nullptr;
 
     int row = 0;

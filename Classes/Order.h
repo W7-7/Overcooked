@@ -27,8 +27,8 @@ namespace restaurant {
     }
     class Order {
     public:
-        explicit Order(int seconds = 60, Dish dish = Dish::Salad)
-            : remainingSeconds_(seconds), dish_(dish)
+        explicit Order(int seconds = 60, Dish dish = Dish::Salad, bool takeaway = false)
+            : remainingSeconds_(seconds), duration_(seconds), takeaway_(takeaway), dish_(dish)
         {
         }
 
@@ -63,6 +63,8 @@ namespace restaurant {
             }
             return points;
         }
+        bool takeaway() const { return takeaway_; }
+        int duration() const { return duration_; }
         Dish dish() const
         {
             return dish_;
@@ -78,6 +80,8 @@ namespace restaurant {
         }
     private:
         int remainingSeconds_;
+        int duration_;
+        bool takeaway_;
         Dish dish_;
         bool completed_ = false;
     };
@@ -95,12 +99,12 @@ namespace restaurant {
     };
     class OrderQueue {
     public:
-        void addOrder(int seconds = 60, Dish dish = Dish::Salad)
+        void addOrder(int seconds = 60, Dish dish = Dish::Salad, bool takeaway = false)
         {
-            orders_.emplace_back(seconds, dish);
+            orders_.emplace_back(seconds, dish, takeaway);
         }
 
-        bool tryAddOrder(std::size_t maxActiveOrders, int seconds, Dish dish)
+        bool tryAddOrder(std::size_t maxActiveOrders, int seconds, Dish dish, bool takeaway = false)
         {
             std::size_t activeCount = 0;
 
@@ -114,7 +118,7 @@ namespace restaurant {
                 return false;
             }
 
-            addOrder(seconds, dish);
+            addOrder(seconds, dish, takeaway);
             return true;
         }
 
@@ -137,6 +141,7 @@ namespace restaurant {
         int deliver(const std::vector<Ingredient>& plate)
         {
             for (auto& order : orders_) {
+                if (order.takeaway()) continue;
                 const int points = order.deliver(plate);
                 if (points > 0) {
                     return points;
@@ -144,7 +149,7 @@ namespace restaurant {
             }
             return 0;
         }
-        DeliveryResult submitPlate(const std::vector<Ingredient>& plate)
+        DeliveryResult submitPlate(const std::vector<Ingredient>& plate, bool takeaway = false)
         {
             for (const auto& ingredient : plate) {
                 if (ingredient.heat == HeatState::Burnt) {
@@ -164,7 +169,7 @@ namespace restaurant {
                     continue;
                 }
 
-                if (order.dish() != dish) {
+                if (order.dish() != dish || order.takeaway() != takeaway) {
                     isFirstActiveOrder = false;
                     continue;
                 }
@@ -185,7 +190,7 @@ namespace restaurant {
                 const int baseTip = secondsLeft >= 40 ? 15 :
                     secondsLeft >= 20 ? 10 : 5;
                 const int multiplier = orderedDeliveryStreak_ >= 3 ? 2 : 1;
-                return { DeliveryStatus::Served, points, baseTip * multiplier };
+                return { DeliveryStatus::Served, points + (takeaway ? 20 : 0), baseTip * multiplier };
             }
 
             return { DeliveryStatus::NoActiveOrder, 0 };

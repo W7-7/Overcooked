@@ -5,14 +5,37 @@ USING_NS_CC;
 
 namespace {
 const std::array<std::string, KitchenMap::ROWS> LEVEL_1 = {
-    "#############", "#LTM..CH.PW.#", "#...........#",
-    "#...........#", "#...B.B.....#", "#...........#",
-    "#.....S.....#", "#G....A.OD..#", "#############"};
+    "#############",
+    "#LTMBBCH.PW.#",
+    "#...........#",
+    "#...........#",
+    "#...B.B.....#",
+    "#...........#",
+    "#.....S.....#",
+    "#G.BBBABOD..#",
+    "#############"};
 
 const std::array<std::string, KitchenMap::ROWS> LEVEL_2 = {
-    "#############", "#LTMPW#..H..#", "#.....#.....#",
-    "#..C..#..B..#", "#...........#", "#..B.....A..#",
-    "#.....#.....#", "#..S..#.DOG.#", "#############"};
+    "#############",
+    "#LTMPW#BBHBB#",
+    "#.....#.....#",
+    "#..C..#..B..#",
+    "#...........#",
+    "#..BB....A..#",
+    "#.....#.....#",
+    "#BBS..#BDOGB#",
+    "#############"};
+
+const std::array<std::string, KitchenMap::ROWS> LEVEL_3 = {
+    "#############",
+    "#VLTMBCBHPWV#",
+    "#B.........B#",
+    "#B.........B#",
+    "#C..BB.BB..H#",
+    "#B.........B#",
+    "#B..S......B#",
+    "#VGKXBBBODBV#",
+    "#############"};
 
 Color4F getTileColor(char tile) {
   switch (tile) {
@@ -98,6 +121,8 @@ bool KitchenMap::loadLevel(int level) {
     _mapData = LEVEL_1;
   } else if (level == 2) {
     _mapData = LEVEL_2;
+  } else if (level == 3) {
+    _mapData = LEVEL_3;
   } else {
     return false;
   }
@@ -113,8 +138,7 @@ bool KitchenMap::loadLevel(int level) {
   }
 
   // P1 keeps the original S tile. P2 starts on a nearby free floor tile.
-  _spawnPositions[1] = level == 1 ? tileToPosition(6, 8)
-                                  : tileToPosition(7, 4);
+  _spawnPositions[1] = level == 2 ? tileToPosition(7, 4) : tileToPosition(6, 8);
 
   drawMap();
 

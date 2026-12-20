@@ -58,6 +58,10 @@ bool Player::init() {
   _heldPlateView->setPosition(Vec2(-5, 25));
   _heldPlateView->setScale(1.2f / getScale());
   addChild(_heldPlateView, 20);
+  _boxView = kitchen::BoxView::create();
+  _boxView->setPosition(_heldPlateView->getPosition());
+  _boxView->setScale(1.15f / getScale());
+  addChild(_boxView,20);
 
   // Each listener accepts only this player's own keys.
   auto listener = EventListenerKeyboard::create();
@@ -302,7 +306,7 @@ void Player::resetMovementState() {
 // ================================
 // 手持物状态
 // ================================
-bool Player::isHandsEmpty() const { return !_heldFood && !_heldPlate && _dirty.empty(); }
+bool Player::isHandsEmpty() const { return !_box && !_heldFood && !_heldPlate && _dirty.empty(); }
 
 bool Player::hasFood() const { return _heldFood != nullptr; }
 
@@ -355,6 +359,7 @@ std::unique_ptr<kitchen::Plate> &Player::heldPlateRef() { return _heldPlate; }
 
 void Player::clearHeldItem() {
   _heldFood.reset();
+  _box.reset();
   _dirty.clear();
   _heldPlate.reset();
 
@@ -368,9 +373,10 @@ Player::Facing Player::getFacing() const { return _facing; }
 // 手持物图片刷新
 // ================================
 void Player::refreshHeldItemDisplay() {
+  _boxView->refresh(_box.get());
   if (_dirty.empty()) _heldPlateView->refresh(_heldPlate.get());
   else _heldPlateView->stack(int(_dirty.size()), true);
-  if (_interactionLabel) _interactionLabel->setPositionY(!_dirty.empty() ? 50.0f + 5.0f*_dirty.size() : _heldPlate ? 50.0f : 40.0f);
+  if (_interactionLabel) _interactionLabel->setPositionY(!_dirty.empty() ? 50.0f + 5.0f*_dirty.size() : (_heldPlate || _box) ? 50.0f : 40.0f);
   refreshPlayerIdPosition();
   if (!_heldItemSprite) return;
   _heldItemSprite->setVisible(_heldFood && !_heldPlate);
@@ -392,7 +398,7 @@ void Player::setInteractionLabelText(const std::string &message) {
 
   _interactionLabel->setString(message);
   _interactionLabel->setTextColor(Color4B::BLACK);
-  _interactionLabel->setPositionY(!_dirty.empty() ? 50.0f + 5.0f*_dirty.size() : _heldPlate ? 50.0f : 40.0f);
+  _interactionLabel->setPositionY(!_dirty.empty() ? 50.0f + 5.0f*_dirty.size() : (_heldPlate || _box) ? 50.0f : 40.0f);
 
   // Keep the text large, but shrink long messages to a reasonable width.
   const Size textSize = _interactionLabel->getContentSize();
@@ -423,7 +429,7 @@ void Player::showInteractionMessage(const std::string &message) {
       return;
     }
 
-    std::string normalStatus = _dirty.empty() ? "Empty Hands" : "Dirty plates";
+    std::string normalStatus = _box ? "To go" : _dirty.empty() ? "Empty Hands" : "Dirty plates";
     if (_heldFood != nullptr) {
       normalStatus = "Holding Food";
     } else if (_heldPlate != nullptr) {

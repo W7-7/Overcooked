@@ -3,6 +3,7 @@
 #define __PLAYER_H__
 
 #include "Kitchen/Food.h"
+#include "Kitchen/BoxView.h"
 #include "Kitchen/PlateView.h"
 #include "cocos2d.h"
 
@@ -31,6 +32,7 @@ public:
   float collisionHalfHeight() const { return _collisionHalfHeight; }
 
   // 手持物状态
+  kitchen::Box& heldBox() { return _box; }
   kitchen::DirtyStack& dirtyStack() { return _dirty; }
   bool isHandsEmpty() const;
   bool hasFood() const;
@@ -97,6 +99,8 @@ private:
 
   // 手持物
   std::unique_ptr<kitchen::Food> _heldFood;
+  kitchen::Box _box;
+  kitchen::BoxView* _boxView = nullptr;
   kitchen::DirtyStack _dirty;
   std::unique_ptr<kitchen::Plate> _heldPlate;
 

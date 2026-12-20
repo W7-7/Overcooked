@@ -33,6 +33,19 @@ bool setSpriteImage(cocos2d::Sprite *sprite, const std::string &path) {
   return true;
 }
 
+//下方还有相连的柜台时，前面的台面会挡住这一格的柜门
+bool hideCabinet(const KitchenMap& map, int row, int col) {
+  const std::string cabinets = "ABVCH";
+  return cabinets.find(map.getTile(row, col)) != std::string::npos &&
+         cabinets.find(map.getTile(row + 1, col)) != std::string::npos;
+}
+
+//操作台、切配台和灶台的上半张贴图是台面，下半张是柜门
+void showTopOnly(Sprite* sprite) {
+  const auto size = sprite->getTexture()->getContentSize();
+  sprite->setTextureRect(Rect(0, 0, size.width, size.height / 2));
+}
+
 } // namespace
 
 // ================================
@@ -73,6 +86,7 @@ bool GameScene::init() {
     return false;
   }
 
+  _map->loadLevel(1);
   _world->addChild(_map, 0);
 
   // Initially create P1; Enter confirms the selected number of players.
@@ -93,7 +107,7 @@ bool GameScene::init() {
   // 操作说明
   _controlsLabel = Label::createWithTTF(
       "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
-      "F1 / 7: Level 1    F2 / 8: Level 2",
+      "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3",
       "fonts/arial.ttf", 14);
   if (_controlsLabel) {
     _controlsLabel->setAlignment(TextHAlignment::CENTER);
@@ -254,6 +268,7 @@ void GameScene::rebuildStations() {
   // 清理旧图片
   for (auto &station : _stations) {
 
+    if (station.boxView) station.boxView->removeFromParent();
     if (station.caption) station.caption->removeFromParent();
     if (station.progressBar) station.progressBar->removeFromParent();
     if (station.baseSprite)
@@ -327,12 +342,24 @@ void GameScene::rebuildStations() {
         basePath = "KitchenArt/Stations/stove_off.png";
         break;
 
-      case 'B':
-      case 'A':
-        slot.worktop = std::make_unique<kitchen::Worktop>();
-
+      case 'K':
+        slot.packing = std::make_unique<kitchen::PackingStation>();
         basePath = "KitchenArt/Stations/counter_single.png";
         break;
+      case 'X':
+        basePath = "KitchenArt/Stations/serving_pass.png";
+        break;
+      case 'V':
+      case 'B':
+      case 'A': {
+        if (tile != 'V') slot.worktop = std::make_unique<kitchen::Worktop>();
+        auto counter = [](char c) { return c == 'B' || c == 'A' || c == 'V'; };
+        const bool left = counter(_map->getTile(row, col-1));
+        const bool right = counter(_map->getTile(row, col+1));
+        const char* part = left ? (right ? "middle" : "right") : (right ? "left" : "single");
+        basePath = std::string("KitchenArt/Stations/counter_") + part + ".png";
+        break;
+      }
 
       case 'G':
         slot.trash = std::make_unique<kitchen::TrashBin>();
@@ -361,8 +388,10 @@ void GameScene::rebuildStations() {
       // ================================
 
       // Use the visible bounds of each transparent sprite as the tile.
+      const bool topOnly = hideCabinet(*_map, row, col);
       slot.baseSprite = Sprite::create(basePath);
       if (slot.baseSprite) {
+        if (topOnly) showTopOnly(slot.baseSprite);
         if (tile == 'P') slot.baseSprite->setTextureRect(Rect(89,94,1077,1093));
         if (tile == 'W') slot.baseSprite->setTextureRect(Rect(166,108,922,1078));
         if (tile == 'D') slot.baseSprite->setTextureRect(Rect(110,82,1034,1102));
@@ -377,6 +406,37 @@ void GameScene::rebuildStations() {
         slot.baseSprite->setPosition(center);
 
         _world->addChild(slot.baseSprite, 5);
+        if (tile == 'K' || tile == 'X') {
+          const bool pack = tile == 'K';
+          auto icon = DrawNode::create();
+          auto rect = [icon](float x,float y,float w,float h,Color4B color) {
+            icon->drawSolidRect(Vec2(x,y),Vec2(x+w,y+h),Color4F(color));
+          };
+          const Color4B ink(59,38,47,255), gold(254,186,86,255), paper(255,230,174,255);
+          if (!pack) {
+            rect(25,49,14,9,ink);
+            rect(28,49,8,6,paper);
+          }
+          rect(16,26,32,25,ink);
+          rect(19,29,26,19,gold);
+          if (pack) {
+            rect(19,29,26,8,{197,111,55,255});
+            rect(29,34,6,14,paper);
+          } else {
+            rect(23,37,15,4,ink);
+            rect(34,34,5,10,ink);
+            rect(39,37,3,4,ink);
+          }
+          rect(4,4,56,19,ink);
+          rect(5,21,54,2,gold);
+          auto label = Label::createWithTTF(pack ? "PACK" : "TO GO","fonts/arial.ttf",12);
+          label->setPosition(32,13);
+          label->setTextColor(paper);
+          icon->addChild(label);
+          icon->setScaleX(size.width/64.f);
+          icon->setScaleY(size.height/64.f);
+          slot.baseSprite->addChild(icon);
+        }
 
       } else {
 
@@ -393,7 +453,8 @@ void GameScene::rebuildStations() {
 
         slot.itemSprite->setScale(2.0f);
 
-        slot.itemSprite->setPosition(center + Vec2(0, 9));
+        //只露出台面时，食材和餐盘都放在格子中间
+        slot.itemSprite->setPosition(center + Vec2(0, topOnly ? 0 : 9));
 
         slot.itemSprite->setVisible(false);
 
@@ -407,16 +468,21 @@ void GameScene::rebuildStations() {
         _world->addChild(badge,8);
         slot.caption = badge;
       }
-      if (slot.worktop || tile == 'P' || tile == 'D') {
+      if (slot.worktop || slot.packing) {
+        slot.boxView = kitchen::BoxView::create();
+        slot.boxView->setPosition(center + Vec2(0, topOnly ? 0 : 14));
+        _world->addChild(slot.boxView,8);
+      }
+      if (slot.worktop || slot.packing || tile == 'P' || tile == 'D') {
         slot.plateView = kitchen::PlateView::create();
         if (slot.plateView) {
-          slot.plateView->setPosition(center + Vec2(0, 16));
+          slot.plateView->setPosition(center + Vec2(0, topOnly ? 0 : 16));
           _world->addChild(slot.plateView, 7);
         }
       }
 
       // 保存设施
-      if (slot.cutting || slot.stove || tile == 'W') {
+      if (slot.cutting || slot.stove || slot.packing || tile == 'W') {
         slot.progressBar = kitchen::StationProgressBar::create();
         if (slot.progressBar) {
           slot.progressBar->setScale(3.0f);
@@ -532,6 +598,12 @@ void GameScene::updateStationVisuals() {
     // 4. 操作台和装配台
     // ================================
 
+    if (station.boxView)
+      station.boxView->refresh(station.packing ? station.packing->ready() : station.box.get());
+    if (station.packing) {
+      if (station.plateView) station.plateView->refresh(station.packing->plate());
+      if (station.progressBar) station.progressBar->wash(station.packing->progress());
+    }
     if (station.worktop) {
       if (station.plateView) {
         if (station.worktop->stacked()) station.plateView->stack(station.worktop->stacked(),true);
@@ -551,6 +623,9 @@ void GameScene::updateStationVisuals() {
 
       if (setSpriteImage(station.baseSprite, basePath)) {
 
+        //切菜或加热时会切换整张贴图，换完后仍然只显示台面
+        if (hideCabinet(*_map, station.row, station.col))
+          showTopOnly(station.baseSprite);
         station.currentBasePath = basePath;
       }
     }
@@ -658,6 +733,7 @@ void GameScene::interactPlayer(Player &player) {
   const char tile = _map->getTile(targetRow, targetCol);
   StationSlot *station = findStation(targetRow, targetCol);
   for (auto &slot : _stations) {
+    if (station && station != &slot && slot.packing) slot.packing->pause(playerId);
     if (station && station != &slot && slot.cutting &&
         slot.cutting->operatorId() == playerId) {
       slot.cutting->pauseCutting(playerId);
@@ -668,6 +744,51 @@ void GameScene::interactPlayer(Player &player) {
   auto &heldPlate = player.heldPlateRef();
   if (station && tile != 'W') _plates->sink.pause(playerId);
   auto& stack = player.dirtyStack();
+  auto& box = player.heldBox();
+  auto report = [&](const char* text) {
+    player.refreshHeldItemView();
+    player.showInteractionMessage(text);
+    updateStationVisuals();
+  };
+  if (tile == 'X') {
+    if (!box) { report("Pack at PACK first"); return; }
+    if (applyDelivery(_orders.submitPlate(box->contents, true))) {
+      box.reset();
+      report("To go served!");
+    } else report("No to-go order");
+    return;
+  }
+  if (station && station->worktop && (box || station->box)) {
+    auto& top = *station->worktop;
+    if (station->box && player.isHandsEmpty()) {
+      box = std::move(station->box);
+      report("Take to TO GO");
+    } else if (box && !station->box && !top.food() && !top.plate() && !top.stacked()) {
+      station->box = std::move(box);
+      report("Box placed");
+    } else report("No space");
+    return;
+  }
+  if (box) {
+    if (tile == 'G') { box.reset(); report("Box discarded"); }
+    else report("Use TO GO");
+    return;
+  }
+  if (station && station->packing) {
+    auto& pack = *station->packing;
+    if (pack.ready()) {
+      if (player.isHandsEmpty() && pack.take(box)) report("Take to TO GO");
+      else report("Empty hands first");
+    } else if (pack.plate()) {
+      if (pack.operatorId() == playerId) report("Packing...");
+      else if (pack.operatorId()) report("Pack station busy");
+      else if (pack.start(playerId, player.isHandsEmpty())) report("Packing...");
+      else report("Empty hands first");
+    } else if (pack.place(heldPlate)) {
+      report(playerId == 1 ? "E: Start packing" : "K: Start packing");
+    } else report("Need plated dish");
+    return;
+  }
   if (!stack.empty() && tile != 'D' && tile != 'W' && !(station && station->worktop)) {
     player.showInteractionMessage("Take to sink");
     return;
@@ -951,6 +1072,17 @@ void GameScene::update(float dt) {
     return std::abs(slot.row - row) + std::abs(slot.col - col) == 1;
   };
 
+  for (auto& slot : _stations) {
+    if (!slot.packing || !slot.packing->operatorId()) continue;
+    const int id = slot.packing->operatorId();
+    auto packer = findPlayer(id);
+    if (!canContinue(packer,slot)) {
+      slot.packing->pause(id);
+      if (packer) packer->showInteractionMessage("Packing paused");
+    } else if (slot.packing->update(dt, _plates->clean)) {
+      packer->showInteractionMessage(id == 1 ? "E: Take box" : "K: Take box");
+    }
+  }
   const int sinkId = _plates->sink.operatorId();
   Player *washer = findPlayer(sinkId);
   if (sinkId != 0) {
@@ -1045,7 +1177,7 @@ void GameScene::switchLevel(int level) {
     if (level == 1) {
       _levelLabel->setString("Level 1 - Beginner Kitchen");
     } else {
-      _levelLabel->setString("Level 2 - Divided Kitchen");
+      _levelLabel->setString(level == 2 ? "Level 2 - Divided Kitchen" : "Level 3 - Takeaway Rush");
     }
   }
 
@@ -1074,7 +1206,7 @@ void GameScene::resetOrders(int level) {
   _timeoutPointsLost = 0;
   _burntPointsLost = 0;
 
-  _targetScore = level == 2 ? 450 : 300;
+  _targetScore = level == 3 ? 550 : level == 2 ? 450 : 300;
 
   _roundFinished = false;
   _gamePaused = false;
@@ -1087,9 +1219,9 @@ void GameScene::resetOrders(int level) {
   _deliveryFeedback.clear();
 
   _orders.addOrder(60, restaurant::Dish::Salad);
-  _orders.addOrder(60, restaurant::Dish::PanFriedMeat);
+  _orders.addOrder(level == 3 ? 75 : 60, restaurant::Dish::PanFriedMeat, level == 3);
 
-  if (level == 2) {
+  if (level >= 2) {
     _orders.addOrder(60, restaurant::Dish::TomatoMeatPlatter);
   }
 
@@ -1101,9 +1233,9 @@ void GameScene::refreshStartPrompt() {
     if (_controlsLabel) {
       _controlsLabel->setString(_playerCount == 2
           ? "P1: WASD + E    P2: Arrows + K    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
-            "F1 / 7: Level 1    F2 / 8: Level 2"
+            "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3"
           : "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
-            "F1 / 7: Level 1    F2 / 8: Level 2");
+            "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3");
     }
     if (!_startLabel) {
         return;
@@ -1143,19 +1275,19 @@ void GameScene::startRound() {
   }
   const int level = _map->getCurrentLevel();
 
-  const int spawnInterval = level == 2 ? 15 : 20;
+  const int spawnInterval = level >= 2 ? 15 : 20;
 
-  const std::size_t maxActiveOrders = level == 2 ? 3 : 2;
+  const std::size_t maxActiveOrders = level >= 2 ? 3 : 2;
 
   int elapsedSeconds = 0;
 
-  std::size_t nextDish = level == 2 ? 0 : 2;
+  std::size_t nextDish = level >= 2 ? 0 : 2;
 
   unschedule("order-countdown");
 
   schedule(
       [this, spawnInterval, maxActiveOrders, elapsedSeconds,
-       nextDish](float) mutable {
+       nextDish, level, nextType = 0](float) mutable {
         if (_gamePaused || _roundFinished) {
           return;
         }
@@ -1211,9 +1343,10 @@ void GameScene::startRound() {
           return;
         }
 
+        const bool takeaway = level == 3 && (nextType == 0 || nextType == 3);
         if (elapsedSeconds % spawnInterval == 0 &&
-            _orders.tryAddOrder(maxActiveOrders, 60, rotation[nextDish])) {
-
+            _orders.tryAddOrder(maxActiveOrders, takeaway ? 75 : 60, rotation[nextDish], takeaway)) {
+          nextType = (nextType + 1) % 5;
           nextDish = (nextDish + 1) % 3;
         }
 
@@ -1231,7 +1364,10 @@ bool GameScene::servePlate(kitchen::Plate &plate) {
     return false;
   }
 
-  const auto result = restaurant::submitKitchenPlate(_orders, plate);
+  return applyDelivery(restaurant::submitKitchenPlate(_orders, plate));
+}
+
+bool GameScene::applyDelivery(const restaurant::DeliveryResult& result) {
 
   switch (result.status) {
 
@@ -1362,7 +1498,8 @@ void GameScene::refreshRoundTimeBar() {
         green);
 
     // 左侧显示仍有效的订单，每张卡使用自己的剩余时间。
-    float cardTop = size.height - 112.0f;
+    const bool mixed = _map->getCurrentLevel() == 3;
+    float cardTop = size.height - (mixed ? 136.0f : 112.0f);
     for (const auto& order : _orders.orders()) {
         if (!order.isActive()) {
             continue;
@@ -1397,12 +1534,22 @@ void GameScene::refreshRoundTimeBar() {
         _roundTimeBar->addChild(card);
 
         auto* fill = DrawNode::create();
-        const float remaining = order.remainingSeconds() / 60.0f;
+        const float remaining = float(order.remainingSeconds()) / order.duration();
+        if (mixed) {
+            const bool go = order.takeaway();
+            const auto ink = go ? Color4F(0.65f,0.24f,0.04f,1) : Color4F(0.10f,0.29f,0.48f,1);
+            fill->drawSolidRect(Vec2(4,300),Vec2(396,344),ink);
+            fill->drawSolidRect(Vec2(4,16),Vec2(10,300),ink);
+            auto text = Label::createWithTTF(go ? "TO GO   /   PACK +20" : "DINE IN   /   PLATE",
+                                             "fonts/arial.ttf",28);
+            text->setPosition(200,322);
+            card->addChild(text,2);
+        }
         fill->drawSolidRect(
             Vec2(26.0f, 35.0f), Vec2(26.0f + 348.0f * remaining, 54.0f), green);
         card->addChild(fill, 1);
 
-        cardTop -= 166.0f;
+        cardTop -= mixed ? 183.0f : 166.0f;
     }
 }
 
@@ -1491,6 +1638,10 @@ void GameScene::setupKeyboard() {
         case EventKeyboard::KeyCode::KEY_F2:
         case EventKeyboard::KeyCode::KEY_8:
             switchLevel(2);
+            break;
+        case EventKeyboard::KeyCode::KEY_F3:
+        case EventKeyboard::KeyCode::KEY_9:
+            switchLevel(3);
             break;
 
         default:
