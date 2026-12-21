@@ -15,15 +15,24 @@ namespace kitchen {
 
 		bool init() override;
 		void refresh(const CuttingStation& station);
-		void refresh(const Stove& stove);
-        //洗碗时按当前这只盘子的进度显示，暂停时保留原来的进度
-        void wash(double fraction) { if (fraction < 0) setVisible(false); else showProgress(fraction, false); }
+
+		void refresh(const Stove& stove, bool fireEnabled = false);
+
+		//洗碗时按当前这只盘子的进度显示，暂停时保留原来的进度
+		void wash(double fraction) {
+			if (fraction < 0)
+				setVisible(false);
+			else
+				showProgress(fraction);
+		}
 
 	private:
 		int shownFrame_ = 0;
-		cocos2d::RefPtr<cocos2d::backend::ProgramState> warningProgram_;
 
-		void showProgress(double progress, bool burningSoon);
+		//灶台单独绘制进度条，其他工位沿用原来的进度贴图
+		cocos2d::DrawNode* heatBar_ = nullptr;
+
+		void showProgress(double progress);
 	};
 }
 

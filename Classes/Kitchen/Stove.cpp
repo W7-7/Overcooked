@@ -67,11 +67,14 @@ namespace kitchen {
 	}
 
 	bool Stove::tryExtinguish() {
-        if (!onFire_) return false;
-        onFire_ = false;
-        fireExtinguished_ = true;
-        return true;
-    }
+		if (!onFire_)
+			return false;
+
+		//灭火后保留焦食，取走前不会再次起火
+		onFire_ = false;
+		fireExtinguished_ = true;
+		return true;
+	}
 
 	void Stove::update(double deltaSeconds, bool fireEnabled) {
 		if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0) {
@@ -89,10 +92,11 @@ namespace kitchen {
 			return;
 		}
 
+		//只有开启火情的关卡才需要继续计时
 		if (food_->heatState() == HeatState::Burnt) {
 			if (fireEnabled && !fireExtinguished_) {
 				burntSeconds_ += deltaSeconds;
-				onFire_ = burntSeconds_ >= 5.0;
+				onFire_ = burntSeconds_ >= FireDelay;
 			}
 			return;
 		}
@@ -108,8 +112,10 @@ namespace kitchen {
 
 		if (elapsedSeconds_ >= BurnSeconds && food_->tryBurn()) {
 			if (fireEnabled) {
+
+				//这一帧超过烧焦时刻的部分也要算进起火倒计时
 				burntSeconds_ = elapsedSeconds_ - BurnSeconds;
-				onFire_ = burntSeconds_ >= 5.0;
+				onFire_ = burntSeconds_ >= FireDelay;
 			}
 			elapsedSeconds_ = BurnSeconds;
 		}

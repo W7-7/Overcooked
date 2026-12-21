@@ -1,3 +1,4 @@
+#include "Kitchen/FireArt.h"
 
 #include "GameScene.h"
 
@@ -183,6 +184,10 @@ bool GameScene::init() {
           };
 
       _currentScoreLabel = createStatLabel(-67.0f);
+
+      _scoreEffects = Node::create();
+      panel->addChild(_scoreEffects, 3);
+
       _targetScoreLabel = createStatLabel(-136.0f);
       _orderStatsLabel = createStatLabel(-240.0f);
   }
@@ -239,8 +244,24 @@ Player *GameScene::findPlayer(int playerId) const {
   return nullptr;
 }
 
-bool GameScene::canPlayerOccupy(const Player &player, const Vec2 &position) const {
-  for (auto *other : _players) {
+//地上的灭火器以瓶身为中心，放下和走动时都按24×24判断
+static Vec2 bottleCenter(const KitchenMap& map, int row, int col) {
+  return map.tileToPosition(row, col);
+}
+
+static bool overlapsBottle(const Player& player, const Vec2& pos, const Vec2& bottlePos) {
+  return std::abs(pos.x - bottlePos.x) < 12.f + player.collisionHalfWidth() &&
+         std::abs(pos.y - bottlePos.y) < 12.f + player.collisionHalfHeight();
+}
+
+bool GameScene::canPlayerOccupy(const Player& player, const Vec2& position) const {
+
+  //只检查地上的灭火器，台上的沿用操作台碰撞范围
+  if (_looseBottle && _map->isWalkable(_bottleRow, _bottleCol) &&
+      overlapsBottle(player, position, bottleCenter(*_map, _bottleRow, _bottleCol)))
+    return false;
+
+  for (auto* other : _players) {
     if (other == &player) continue;
     const Vec2 delta = position - other->getPosition();
     if (std::abs(delta.x) < player.collisionHalfWidth() + other->collisionHalfWidth() &&
@@ -264,12 +285,18 @@ void GameScene::resetPlayers() {
 }
 
 void GameScene::rebuildStations() {
+  if (_looseBottle)
+    _looseBottle->removeFromParent();
+  _looseBottle = nullptr;
+  _bottleRow = _bottleCol = -1;
 
   // 清理旧图片
   for (auto &station : _stations) {
 
     if (station.boxView) station.boxView->removeFromParent();
     if (station.caption) station.caption->removeFromParent();
+    if (station.smoke) station.smoke->removeFromParent();
+    if (station.jet) station.jet->removeFromParent();
     if (station.fireIcon) station.fireIcon->removeFromParent();
     if (station.extinguisherIcon) station.extinguisherIcon->removeFromParent();
     if (station.progressBar) station.progressBar->removeFromParent();
@@ -299,10 +326,11 @@ void GameScene::rebuildStations() {
       slot.type = tile;
 
       if (tile == 'E') {
-        slot.extinguisherIcon = Player::createExtinguisherIcon();
+        slot.extinguisherIcon = fireart::make(fireart::Loaded, .33f);
         if (slot.extinguisherIcon) {
-          slot.extinguisherIcon->setPosition(_map->tileToPosition(row, col));
-          _world->addChild(slot.extinguisherIcon, 12);
+          slot.extinguisherIcon->setAnchorPoint(Vec2(.5f, 0));
+          slot.extinguisherIcon->setPosition(_map->tileToPosition(row, col) - Vec2(0, 32));
+          _world->addChild(slot.extinguisherIcon, 7);
         }
         _stations.push_back(std::move(slot));
         continue;
@@ -502,18 +530,26 @@ void GameScene::rebuildStations() {
           _world->addChild(slot.progressBar, 12);
         }
       }
-      if (slot.stove && _map->getCurrentLevel() == 2) {
-        slot.fireIcon = DrawNode::create();
-        if (slot.fireIcon) {
-          const Vec2 outer[] = {{-18,-11},{-22,1},{-14,-2},{-9,16},
-                                {-4,7},{4,23},{11,7},{15,13},{21,0},{17,-11}};
-          const Vec2 inner[] = {{-9,-10},{-11,-2},{-5,-4},{1,9},
-                                {6,2},{10,5},{12,-5},{8,-10}};
-          slot.fireIcon->drawSolidPoly(outer, 10, Color4F(1.0f, 0.30f, 0.05f, 1.0f));
-          slot.fireIcon->drawSolidPoly(inner, 8, Color4F(1.0f, 0.82f, 0.24f, 1.0f));
-          slot.fireIcon->setPosition(center + Vec2(0, 10));
-          slot.fireIcon->setVisible(false);
-          _world->addChild(slot.fireIcon, 13);
+
+      if (slot.stove) {
+        auto effect = [&](int frame, float scale, int z) {
+          auto icon = fireart::make(frame, scale);
+          if (icon) {
+            icon->setVisible(false);
+            _world->addChild(icon, z);
+          }
+          return icon;
+        };
+
+        //所有关卡都能冒烟，只有第二关会起火
+        slot.smoke = effect(fireart::Light, .16f, 9);
+        if (_map->getCurrentLevel() == 2) {
+          slot.fireIcon = effect(fireart::Flame, .21f, 11);
+          slot.jet = effect(fireart::Foam, .18f, 13);
+          if (slot.fireIcon)
+            slot.fireIcon->setPosition(center + Vec2(0, 15));
+          if (slot.jet)
+            slot.jet->setAnchorPoint(Vec2(0, .5f));
         }
       }
       _stations.push_back(std::move(slot));
@@ -534,17 +570,49 @@ void GameScene::updateStationVisuals() {
 
     std::string basePath;
     std::string itemPath;
-    if (station.fireIcon) {
-      const bool burning = station.stove->isOnFire();
-      if (burning && !station.fireIcon->isVisible()) {
-        station.fireIcon->runAction(RepeatForever::create(Sequence::create(
-            ScaleTo::create(0.16f, 0.92f, 1.10f),
-            ScaleTo::create(0.16f, 1.08f, 0.92f), nullptr)));
-      } else if (!burning && station.fireIcon->isVisible()) {
-        station.fireIcon->stopAllActions();
-        station.fireIcon->setScale(1.0f);
+    if (station.stove) {
+      auto& stove = *station.stove;
+      const auto food = stove.food();
+      const bool burning = stove.isOnFire();
+      const bool burnt = food && food->heatState() == kitchen::HeatState::Burnt;
+      const Vec2 center = _map->tileToPosition(station.row, station.col);
+
+      if (station.progressBar)
+        station.progressBar->refresh(stove, _map->getCurrentLevel() == 2);
+
+      if (station.fireIcon) {
+        station.fireIcon->setVisible(burning);
+        if (burning)
+          station.fireIcon->setTextureRect(
+              fireart::region(fireart::Flame + int(station.effectTime * 8) % 4));
       }
-      station.fireIcon->setVisible(burning);
+
+      //烧焦前3秒冒浅烟，烧焦后改为浓烟
+      if (auto smoke = station.smoke) {
+        bool heavy = burnt && !stove.extinguished();
+        bool light = food && !burnt && stove.elapsedSeconds() >= 12;
+        smoke->setVisible(heavy || light || station.mist > 0);
+
+        if (smoke->isVisible()) {
+          float phase = std::fmod(station.effectTime, 1.f);
+          smoke->setTextureRect(
+              fireart::region((heavy ? fireart::Dark : fireart::Light) + int(phase * 4)));
+          smoke->setScale(heavy ? .155f : .125f);
+          smoke->setPosition(center + Vec2(0, (burning ? 45.f : 23.f) + phase * 13));
+          smoke->setOpacity((heavy ? 215 : 175) * (1 - phase * .4f) *
+                            (station.mist > 0 ? station.mist : 1.f));
+        }
+      }
+
+      //灭火后的第一秒先喷泡沫，再让残烟慢慢消散
+      if (auto jet = station.jet) {
+        jet->setVisible(station.mist > .56f);
+        if (jet->isVisible()) {
+          jet->setTextureRect(
+              fireart::region(fireart::Foam + std::min(3, int((1 - station.mist) * 9))));
+          jet->setOpacity(std::min(255.f, (station.mist - .56f) * 2100));
+        }
+      }
     }
     if (station.type == 'P' && station.plateView)
       station.plateView->stack(_plates->clean.available(), false);
@@ -768,6 +836,15 @@ void GameScene::interactPlayer(Player &player) {
     break;
   }
 
+  //走到瓶边时人物中心可能已经进了同一格，朝向瓶子仍然可以捡起
+  if (_looseBottle && playerRow == _bottleRow && playerCol == _bottleCol) {
+    const Vec2 delta = bottleCenter(*_map, playerRow, playerCol) - player.getPosition();
+    const Vec2 facing(float(targetCol - playerCol), float(playerRow - targetRow));
+    if (delta.dot(facing) >= std::abs(delta.cross(facing))) {
+      targetRow = playerRow;
+      targetCol = playerCol;
+    }
+  }
   const char tile = _map->getTile(targetRow, targetCol);
   StationSlot *station = findStation(targetRow, targetCol);
   for (auto &slot : _stations) {
@@ -788,23 +865,43 @@ void GameScene::interactPlayer(Player &player) {
     player.showInteractionMessage(text);
     updateStationVisuals();
   };
+  // 地上和台上的灭火器共用一份位置，捡走后才腾出这一格
+  if (_looseBottle && targetRow == _bottleRow && targetCol == _bottleCol) {
+    if (!player.isHandsEmpty()) {
+      report("Empty your hands first");
+      return;
+    }
+
+    _looseBottle->removeFromParent();
+    _looseBottle = nullptr;
+    _bottleRow = _bottleCol = -1;
+    player.setExtinguisher(true);
+    report("Extinguisher picked up");
+    return;
+  }
+
   if (station && tile == 'E') {
     if (player.hasExtinguisher()) {
       player.setExtinguisher(false);
-      if (station->extinguisherIcon) station->extinguisherIcon->setVisible(true);
+      if (station->extinguisherIcon)
+        station->extinguisherIcon->setTextureRect(fireart::region(fireart::Loaded));
       report("Extinguisher returned");
     } else {
-      bool available = true;
+
+      //地上、台上和两名玩家手里共用一个灭火器
+      bool available = !_looseBottle;
       for (const auto* other : _players) {
-        if (other->hasExtinguisher()) available = false;
+        if (other->hasExtinguisher())
+          available = false;
       }
       if (!available) {
-        report("Extinguisher in use");
+        report(_looseBottle ? "Rack empty" : "Extinguisher in use");
       } else if (!player.isHandsEmpty()) {
         report("Empty your hands first");
       } else {
         player.setExtinguisher(true);
-        if (station->extinguisherIcon) station->extinguisherIcon->setVisible(false);
+        if (station->extinguisherIcon)
+          station->extinguisherIcon->setTextureRect(fireart::region(fireart::Rack));
         report("Extinguisher picked up");
       }
     }
@@ -813,9 +910,71 @@ void GameScene::interactPlayer(Player &player) {
 
   if (player.hasExtinguisher()) {
     if (station && station->stove && station->stove->tryExtinguish()) {
+      station->mist = 1;
+      station->spraying = playerId;
+      player.sprayPose(true);
+
+      //根据手持位置和灶台位置确定泡沫的方向和长度
+      if (auto jet = station->jet) {
+        Vec2 start = player.getPosition() + Vec2(0, 37);
+        Vec2 delta = _map->tileToPosition(station->row, station->col) + Vec2(0, 12) - start;
+        jet->setPosition(start);
+        jet->setRotation(-CC_RADIANS_TO_DEGREES(delta.getAngle()));
+        jet->setScaleX(delta.length() / 280.f);
+        jet->setScaleY(.14f);
+      }
       report("Fire extinguished");
     } else {
-      report("Use on a burning stove or return it");
+      const bool floor = _map->isWalkable(targetRow, targetCol);
+      const auto* table = station ? station->worktop.get() : nullptr;
+      if (!floor && !table) {
+        report("Face an empty tile or counter");
+        return;
+      }
+      if (table && (table->food() || table->plate() || table->stacked() || station->box)) {
+        report("Counter occupied");
+        return;
+      }
+
+      //放下前检查两名玩家的碰撞范围，避免把人卡住
+      const auto bottlePos = bottleCenter(*_map, targetRow, targetCol);
+      if (floor) {
+        for (auto* other : _players) {
+          if (overlapsBottle(*other, other->getPosition(), bottlePos)) {
+            report("Tile occupied");
+            return;
+          }
+        }
+      }
+
+      auto* bottle = fireart::make(fireart::Bottle, .15f);
+      if (!bottle || _looseBottle) {
+        report("Cannot place here");
+        return;
+      }
+
+      _looseBottle = bottle;
+      _bottleRow = targetRow;
+      _bottleCol = targetCol;
+
+      if (floor) {
+        bottle->setAnchorPoint(Vec2(.5f, .5f));
+        bottle->setPosition(bottlePos);
+
+        //阴影跟着瓶子一起移除
+        auto* shadow = DrawNode::create();
+        shadow->drawSolidCircle(Vec2::ZERO, 12.f, 0.f, 32, Color4F(.14f, .09f, .18f, .32f));
+        shadow->setScale(1.f / bottle->getScale(), .38f / bottle->getScale());
+        shadow->setPosition(bottle->getContentSize().width * .5f, 0);
+        bottle->addChild(shadow, -1);
+      } else {
+        const float lift = hideCabinet(*_map, targetRow, targetCol) ? 0.f : 14.f;
+        bottle->setPosition(_map->tileToPosition(targetRow, targetCol) + Vec2(0, lift));
+      }
+
+      _world->addChild(bottle, floor ? 4 : 8);
+      player.setExtinguisher(false);
+      report("Extinguisher placed");
     }
     return;
   }
@@ -1189,28 +1348,39 @@ void GameScene::update(float dt) {
     }
 
     if (station.stove) {
-        const auto* foodBeforeUpdate = station.stove->food();
-        const bool wasBurnt = foodBeforeUpdate &&
-            foodBeforeUpdate->heatState() == kitchen::HeatState::Burnt;
+      const auto* foodBeforeUpdate = station.stove->food();
+      const bool wasBurnt =
+          foodBeforeUpdate && foodBeforeUpdate->heatState() == kitchen::HeatState::Burnt;
 
-        const bool wasOnFire = station.stove->isOnFire();
-        station.stove->update(dt, _map && _map->getCurrentLevel() == 2);
+      const bool wasOnFire = station.stove->isOnFire();
+      station.stove->update(dt, _map && _map->getCurrentLevel() == 2);
 
-        const auto* foodAfterUpdate = station.stove->food();
-        if (!wasBurnt && foodAfterUpdate &&
-            foodAfterUpdate->heatState() == kitchen::HeatState::Burnt) {
-            const int deduction = _score < 10 ? _score : 10;
-            _score -= deduction;
-            _burntPointsLost += deduction;
-            _deliveryFeedback =
-                "Food burnt | Score -" + std::to_string(deduction);
-            refreshOrderLabel();
-        }
-        if (!wasOnFire && station.stove->isOnFire()) {
-            _deliveryFeedback = "Stove on fire!";
-            refreshOrderLabel();
-        }
-      if (station.progressBar) station.progressBar->refresh(*station.stove);
+      const auto* foodAfterUpdate = station.stove->food();
+
+      //只在食材刚烧焦的这一帧扣分，分数最低为0
+      if (!wasBurnt && foodAfterUpdate &&
+          foodAfterUpdate->heatState() == kitchen::HeatState::Burnt) {
+        const int deduction = _score < 10 ? _score : 10;
+        _score -= deduction;
+        _burntPointsLost += deduction;
+        showScoreChange(-deduction, "Food burnt!");
+        _deliveryFeedback =
+            deduction ? "Food burnt | Score -" + std::to_string(deduction) : "Food burnt!";
+        refreshOrderLabel();
+      }
+      if (!wasOnFire && station.stove->isOnFire()) {
+        _deliveryFeedback = "Stove on fire!";
+        refreshOrderLabel();
+      }
+
+      //喷射结束后恢复手持姿势，残烟继续消散
+      station.effectTime = std::fmod(station.effectTime + dt, 60.f);
+      station.mist = std::max(0.f, station.mist - dt);
+      if (station.spraying && station.mist <= .56f) {
+        if (auto p = findPlayer(station.spraying))
+          p->sprayPose(false);
+        station.spraying = 0;
+      }
     }
   }
 
@@ -1277,6 +1447,7 @@ void GameScene::resetOrders(int level) {
   }
   _orders = restaurant::OrderQueue{};
 
+  if (_scoreEffects) _scoreEffects->removeAllChildren();
   _score = 0;
   _deliveredCount = 0;
   _expiredCount = 0;
@@ -1382,10 +1553,11 @@ void GameScene::startRound() {
             const int deduction = penalty < _score ? penalty : _score;
             _score -= deduction;
             _timeoutPointsLost += deduction;
+            showScoreChange(-deduction, "Time out!");
 
             _deliveryFeedback =
                 "Orders timed out: " + std::to_string(newlyExpired) +
-                " | Score -" + std::to_string(deduction);
+                (deduction ? " | Score -" + std::to_string(deduction) : "");
         }
 
         ++elapsedSeconds;
@@ -1451,6 +1623,7 @@ bool GameScene::applyDelivery(const restaurant::DeliveryResult& result) {
 
   case restaurant::DeliveryStatus::Served:
       _score += result.points + result.tip;
+      showScoreChange(result.points + result.tip);
       _totalTips += result.tip;
 
     ++_deliveredCount;
@@ -1629,6 +1802,39 @@ void GameScene::refreshRoundTimeBar() {
 
         cardTop -= mixed ? 183.0f : 166.0f;
     }
+}
+
+void GameScene::showScoreChange(int amount, const char* zeroMessage) {
+  if (!_scoreEffects)
+    return;
+
+  //分数为0时显示原因，避免出现扣0分的提示
+  const std::string text =
+      amount == 0 ? std::string(zeroMessage) : (amount > 0 ? "+" : "") + std::to_string(amount);
+  if (text.empty())
+    return;
+
+  auto* label = Label::createWithSystemFont(text, "Arial", amount ? 23 : 17);
+  if (!label)
+    return;
+  label->setTextColor(amount > 0 ? Color4B(18, 133, 61, 255) : Color4B(202, 36, 38, 255));
+  label->enableBold();
+  label->enableShadow(Color4B(255, 251, 226, 220), Size(1, -1), 0);
+
+  // 短时间内连续得分或扣分时，先把上一条往上移开
+  for (auto* old : _scoreEffects->getChildren()) {
+    if (old->getPositionY() < -76)
+      old->setPositionY(-76);
+  }
+  label->setPosition(amount ? 159.f : 100.f, amount ? -86.f : -102.f);
+  _scoreEffects->addChild(label);
+
+  //数字上浮1.5秒，最后0.65秒淡出
+  label->runAction(Sequence::create(
+      Spawn::create(MoveBy::create(1.5f, Vec2(0, amount ? 39.f : 13.f)),
+                    Sequence::create(DelayTime::create(.85f), FadeOut::create(.65f), nullptr),
+                    nullptr),
+      RemoveSelf::create(), nullptr));
 }
 
 void GameScene::refreshOrderLabel() {

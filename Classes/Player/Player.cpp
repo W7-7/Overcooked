@@ -1,3 +1,4 @@
+#include "Kitchen/FireArt.h"
 
 #include "Player.h"
 
@@ -388,19 +389,16 @@ void Player::refreshHeldItemDisplay() {
 
 void Player::refreshHeldItemView() { refreshHeldItemDisplay(); }
 
-DrawNode* Player::createExtinguisherIcon() {
-  auto* icon = DrawNode::create();
-  if (!icon) return nullptr;
+Sprite* Player::createExtinguisherIcon() {
+  return fireart::make(fireart::Bottle, .096f);
+}
 
-  const Color4F outline(0.26f, 0.12f, 0.09f, 1.0f);
-  icon->drawSolidRect(Vec2(-8, -13), Vec2(8, 8), outline);
-  icon->drawSolidRect(Vec2(-6, -11), Vec2(6, 6),
-                      Color4F(0.86f, 0.19f, 0.16f, 1.0f));
-  icon->drawSolidRect(Vec2(-6, -4), Vec2(6, 0),
-                      Color4F(1.0f, 0.89f, 0.69f, 1.0f));
-  icon->drawSolidRect(Vec2(-4, 8), Vec2(5, 13), outline);
-  icon->drawSolidRect(Vec2(4, 6), Vec2(11, 11), outline);
-  return icon;
+//喷射时换成倾斜的瓶子，朝左时把喷嘴翻到左边
+void Player::sprayPose(bool spraying) {
+  if (!_extinguisherIcon)
+    return;
+  _extinguisherIcon->setTextureRect(fireart::region(spraying ? fireart::Tilt : fireart::Bottle));
+  _extinguisherIcon->setFlippedX(spraying && getFacing() == Facing::Left);
 }
 
 void Player::setExtinguisher(bool held) {
@@ -412,7 +410,11 @@ void Player::setExtinguisher(bool held) {
       addChild(_extinguisherIcon, 21);
     }
   }
-  if (_extinguisherIcon) _extinguisherIcon->setVisible(held);
+
+  //每次拿起都从竖直姿势开始
+  sprayPose(false);
+  if (_extinguisherIcon)
+    _extinguisherIcon->setVisible(held);
 }
 
 // ================================

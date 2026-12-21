@@ -35,9 +35,13 @@ public:
   kitchen::Box& heldBox() { return _box; }
   kitchen::DirtyStack& dirtyStack() { return _dirty; }
   bool isHandsEmpty() const;
+
+  //拿起和放下时更新手持状态，喷射时只切换姿势
   bool hasExtinguisher() const { return _hasExtinguisher; }
   void setExtinguisher(bool held);
-  static cocos2d::DrawNode* createExtinguisherIcon();
+  void sprayPose(bool spraying);
+  static cocos2d::Sprite* createExtinguisherIcon();
+
   bool hasFood() const;
   bool hasPlate() const;
 
@@ -113,7 +117,7 @@ private:
   // 手持物底图
   cocos2d::Sprite *_heldItemSprite = nullptr;
   bool _hasExtinguisher = false;
-  cocos2d::DrawNode* _extinguisherIcon = nullptr;
+  cocos2d::Sprite* _extinguisherIcon = nullptr;
 
   // 餐盘上的食材叠加图
   kitchen::PlateView *_heldPlateView = nullptr;

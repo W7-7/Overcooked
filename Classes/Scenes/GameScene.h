@@ -62,8 +62,15 @@ private:
 
     std::unique_ptr<kitchen::IngredientSource> source;
     cocos2d::Label *caption = nullptr;
-    cocos2d::DrawNode* fireIcon = nullptr;
-    cocos2d::DrawNode* extinguisherIcon = nullptr;
+
+    //每个灶台单独记录动画时间，灭火后还要等残烟散去
+    float effectTime = 0, mist = 0;
+    int spraying = 0; //正在喷射的玩家编号，0表示无人喷射
+
+    cocos2d::Sprite *smoke = nullptr, *jet = nullptr;
+    cocos2d::Sprite* fireIcon = nullptr;
+    cocos2d::Sprite* extinguisherIcon = nullptr;
+
     std::unique_ptr<kitchen::CuttingStation> cutting;
     std::unique_ptr<kitchen::Stove> stove;
     std::unique_ptr<kitchen::Worktop> worktop;
@@ -112,6 +119,14 @@ private:
   // ================================
 
   restaurant::OrderQueue _orders;
+
+  //灭火器放在地上或台上时，记录它所在的格子
+  cocos2d::Sprite* _looseBottle = nullptr;
+  int _bottleRow = -1, _bottleCol = -1;
+
+  //得分提示单独放在一层，重开时一起清除
+  cocos2d::Node* _scoreEffects = nullptr;
+  void showScoreChange(int amount, const char* zeroMessage = "");
 
   int _score = 0;
   int _deliveredCount = 0;

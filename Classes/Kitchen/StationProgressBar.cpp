@@ -11,28 +11,6 @@ namespace kitchen {
 	namespace {
 		const int LastProgressFrame = 8;//0为空条，8为满条
 
-		//将绿色填充转成橙色，边框变暖，空条时也能看出已经变熟。
-		const char* WarningFragment = R"(
-#ifdef GL_ES
-precision mediump float;
-varying lowp vec4 v_fragmentColor;
-varying mediump vec2 v_texCoord;
-#else
-varying vec4 v_fragmentColor;
-varying vec2 v_texCoord;
-#endif
-uniform sampler2D u_texture;
-
-void main() {
-	vec4 pixel = texture2D(u_texture, v_texCoord);
-	if (pixel.g > pixel.r && pixel.g > pixel.b) {
-		pixel.rgb = vec3(min(1.0, pixel.g * 1.15 + 0.05), pixel.g * 0.55 + pixel.r * 0.15, pixel.b * 0.3);
-	} else {
-		pixel.rgb *= vec3(1.7, 0.9, 0.55);
-	}
-	gl_FragColor = pixel * v_fragmentColor;
-}
-)";
 	}
 
 	bool StationProgressBar::init() {
@@ -41,6 +19,9 @@ void main() {
 		}
 
 		getTexture()->setAliasTexParameters();
+
+		heatBar_ = cocos2d::DrawNode::create();
+		addChild(heatBar_);
 		setVisible(false);
 		return true;
 	}
@@ -52,21 +33,57 @@ void main() {
 			return;
 		}
 
-		showProgress(station.progress(), false);
+		showProgress(station.progress());
 	}
 
-	void StationProgressBar::refresh(const Stove& stove) {
-		const Food* food = stove.food();
-		if (food == nullptr || food->heatState() == HeatState::Burnt) {
+	void StationProgressBar::refresh(const Stove& stove, bool fireEnabled) {
+		using namespace cocos2d;
+		const auto* food = stove.food();
+
+		if (!food || stove.isOnFire() || stove.extinguished()) {
 			setVisible(false);
 			return;
 		}
 
-		//变熟时进度会重新从0开始，橙色提示现在正在接近烧焦。
-		showProgress(stove.progress(), food->heatState() == HeatState::Cooked);
+		const bool red = food->heatState() == HeatState::Burnt;
+		if (red && !fireEnabled) {
+			setVisible(false);
+			return;
+		}
+
+		const bool yellow = food->heatState() == HeatState::Cooked;
+		const double seconds = stove.fireTime();
+
+		//烧焦后改用灶台的起火计时，红条填满时正好起火
+		const double ratio = red ? seconds / Stove::FireDelay : stove.progress();
+
+		//最后两秒加快红条闪烁
+		const bool dim = red && int(seconds * (seconds < 3 ? 4 : 8)) % 2;
+		const Color4F fill = red      ? (dim ? Color4F(.65, .04, .16, 1) : Color4F(1, .08, .17, 1))
+		                     : yellow ? Color4F(1, .76, .04, 1)
+		                              : Color4F(.17, .79, .07, 1);
+
+		//只隐藏原来的绿色贴图，保留子节点绘制的进度条
+		setOpacity(0);
+		setCascadeOpacityEnabled(false);
+		heatBar_->setOpacity(255);
+
+		heatBar_->clear();
+		heatBar_->drawSolidRect({0, 6}, {16, 10}, Color4F(.14, .07, .17, 1));
+		heatBar_->drawSolidRect({.5f, 6.5f}, {15.5f, 9.5f},
+		                        red ? Color4F(.42, .10, .17, 1) : Color4F(.25, .19, .28, 1));
+
+		//边框内可填充的宽度是15像素
+		const float end = .5f + 15.f * float(ratio);
+		if (end > .5f) {
+			heatBar_->drawSolidRect({.5f, 6.5f}, {end, 9.5f}, fill);
+			heatBar_->drawSolidRect({.5f, 8.5f}, {end, 9.5f}, Color4F(1, 1, 1, .32f));
+		}
+
+		setVisible(true);
 	}
 
-	void StationProgressBar::showProgress(double progress, bool burningSoon) {
+	void StationProgressBar::showProgress(double progress) {
 		//取最接近的进度帧，例如0.5显示第4张。
 		const double ratio = std::max(0.0, std::min(1.0, progress));
 		const int frame = static_cast<int>(ratio * LastProgressFrame + 0.5);
@@ -81,18 +98,6 @@ void main() {
 			texture->setAliasTexParameters();
 			setTexture(texture);
 			shownFrame_ = frame;
-		}
-
-		if (burningSoon) {
-			//换贴图时 Cocos 会恢复默认着色器，所以需要重新使用警示色。
-			if (warningProgram_ == nullptr) {
-				updateShaders(cocos2d::positionTextureColor_vert, WarningFragment);
-				warningProgram_ = getProgramState();
-			} else if (getProgramState() != warningProgram_.get()) {
-				setProgramState(warningProgram_.get());
-			}
-		} else if (getProgramState() == warningProgram_.get()) {
-			setProgramState(cocos2d::backend::ProgramType::POSITION_TEXTURE_COLOR);
 		}
 
 		setVisible(true);

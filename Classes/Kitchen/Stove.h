@@ -30,11 +30,16 @@ namespace kitchen {
 		//空手取走焦食，之后交给垃圾桶处理。
 		bool tryTakeBurnt(unique_ptr<Food>& heldFood);
 
-		//场景传入经过的秒数，暂停时停止调用
-		void update(double deltaSeconds);
+		//烧焦后再过5秒起火，红色进度条也用这个时长
+		static constexpr double FireDelay = 5.0;
+		bool extinguished() const { return fireExtinguished_; }
+		double fireTime() const { return burntSeconds_; }
+
+		//每帧传入经过的时间，暂停时停止计时
 		void update(double deltaSeconds, bool fireEnabled = false);
 		bool isOnFire() const { return onFire_; }
 		bool tryExtinguish();
+
 		//查看锅里的食材
 		const Food* food() const {
 			return food_.get();
