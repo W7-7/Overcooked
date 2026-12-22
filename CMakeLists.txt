@@ -79,8 +79,6 @@ list(APPEND GAME_SOURCE
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
      Classes/HelloWorldScene.h
-     Classes/Ingredient/Food.h
-     Classes/Ingredient/Plate.h
      Classes/Kitchen/BoxView.h
      Classes/Kitchen/CuttingStation.h
      Classes/Kitchen/FireArt.h
