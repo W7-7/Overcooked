@@ -1,14 +1,13 @@
-#include "CuttingStation.h"
+ï»¿#include "CuttingStation.h"
 
-#include <cmath>
 #include <utility>
 
 namespace kitchen {
-	const double CuttingSeconds = 2.0;//ÇĞÍêÒ»·İÊ³²ÄĞèÒªµÄÃëÊı
+	const double CuttingSeconds = 2.0; //åˆ‡å®Œä¸€ä»½é£Ÿæéœ€è¦çš„ç§’æ•°
 
-	//°ÑÈËÎïÊÖÀïµÄÒ»·İÊ³²Ä·Åµ½ÇĞÅäÌ¨ÉÏ
+	//æŠŠäººç‰©æ‰‹é‡Œçš„ä¸€ä»½é£Ÿææ”¾åˆ°åˆ‡é…å°ä¸Š
 	bool CuttingStation::tryPlace(unique_ptr<Food>& food) {
-		//ÇĞºÃµÄÊß²ËÒ²ÄÜ·Å»Ø¿ÕÌ¨£¬ÊÇ·ñ¿ÉÒÔÇĞÓÉ tryStartCutting ÅĞ¶Ï¡£
+		//åˆ‡å¥½çš„è”¬èœä¹Ÿèƒ½æ”¾å›ç©ºå°ï¼Œæ˜¯å¦å¯ä»¥åˆ‡ç”± tryStartCutting åˆ¤æ–­ã€‚
 		if (food_ != nullptr || food == nullptr || food->heatState() != HeatState::Unheated) {
 			return false;
 		}
@@ -18,19 +17,18 @@ namespace kitchen {
 
 		food_ = move(food);
 
-		elapsedSeconds_ = food_->isCut() ? CuttingSeconds : 0.0;
-		operatorId_ = 0;
+		finishWork();
 		return true;
 	}
 
-	//ÇĞºÃÒÔºó£¬°ÑÍ¬Ò»·İÊ³²Ä½»»ØÈËÎïÊÖÖĞ
+	//åˆ‡å¥½ä»¥åï¼ŒæŠŠåŒä¸€ä»½é£Ÿæäº¤å›äººç‰©æ‰‹ä¸­
 	bool CuttingStation::tryTake(unique_ptr<Food>& hand) {
-		//ÈËÎïÊÖÀïÒÑÓĞÊ³²Ä¡¢Ì¨ÃæÎª¿Õ£¬»òÕßÊ³²Ä»¹Ã»ÇĞºÃ
+		//äººç‰©æ‰‹é‡Œå·²æœ‰é£Ÿæã€å°é¢ä¸ºç©ºï¼Œæˆ–è€…é£Ÿæè¿˜æ²¡åˆ‡å¥½
 		if (hand != nullptr || food_ == nullptr || !food_->isCut()) {
 			return false;
 		}
 
-		//ÊÖÀï½Óµ½Ê³²Äºó£¬Ì¨ÉÏµÄ food_ ¾Í±ä¿ÕÁË
+		//æ‰‹é‡Œæ¥åˆ°é£Ÿæåï¼Œå°ä¸Šçš„ food_ å°±å˜ç©ºäº†
 		hand = move(food_);
 		return true;
 	}
@@ -40,45 +38,30 @@ namespace kitchen {
 			return false;
 		}
 
-		//ÓÉ²ÍÅÌ¼ì²éÈİÁ¿ºÍ½¹Ê³ÏŞÖÆ£¬³É¹¦Ê±½Ó×ßÌ¨ÉÏµÄÊ³²Ä¡£
+		//ç”±é¤ç›˜æ£€æŸ¥å®¹é‡å’Œç„¦é£Ÿé™åˆ¶ï¼ŒæˆåŠŸæ—¶æ¥èµ°å°ä¸Šçš„é£Ÿæã€‚
 		return heldPlate->tryAdd(food_);
 	}
 
 	bool CuttingStation::tryStartCutting(int playerId, bool handsEmpty) {
-		//ÈËÎïÒª¿ÕÊÖ£¬Ì¨ÉÏÒªÓĞÄÜÇĞµÄÊ³²Ä¡£ÒÑ¾­ÓĞÈËÔÚÇĞÊ±£¬ÁíÒ»¸öÈË²»ÄÜ½ÓÊÖ
-		if (playerId <= 0 || !handsEmpty || food_ == nullptr || isCutting() || !food_->canCut()) {
-			return false;
-		}
-
-		//ÕâÀïÖ»¼ÇÏÂË­ÔÚÇĞ²Ë£¬»»ÈË½Ó×ÅÇĞÊ±²»ÓÃ´ÓÍ·¼ÆÊ±
-		operatorId_ = playerId;
-		return true;
+		return food_ && food_->canCut() && beginWork(playerId, handsEmpty);
 	}
 
 	void CuttingStation::update(double deltaSeconds) {
-		//deltaSeconds ÊÇ³¡¾°´«À´µÄÕâÒ»Ö¡¾­¹ıÊ±¼ä£¬Ö»ÓĞÇĞÅäÖĞ²ÅÀÛ¼Æ
-		//isfinite ¼ì²éÊ±¼äÊÇ²»ÊÇÓĞÏŞµÄÊı×Ö
-		if (!isCutting() || deltaSeconds <= 0.0 || !isfinite(deltaSeconds)) {
+		if (!advanceTime(deltaSeconds) || elapsedSeconds_ < CuttingSeconds) {
 			return;
 		}
 
-		elapsedSeconds_ += deltaSeconds;
-		//Ò»´Î¸üĞÂ¿ÉÄÜÔ½¹ı 2 Ãë£¬ËùÒÔµ½´ï»ò³¬¹ı 2 Ãë¶¼ËãÍê³É
-		if (elapsedSeconds_ >= CuttingSeconds) {
-			//ÇĞºÃºóÇå³ıÈËÎï±àºÅ£¬Ê³²ÄÁôÔÚÌ¨ÉÏ£¬Á½¸öÈË¶¼¿ÉÒÔÈ¡×ß
-			food_->tryCut();
-			//°Ñ¼ÇÂ¼µÄÊ±¼ä¹Ì¶¨ÔÚ 2 Ãë£¬ÈÃÍê³ÉºóµÄ½ø¶È±£³ÖÎª 1
-			elapsedSeconds_ = CuttingSeconds;
-			operatorId_ = 0;
-		}
+		//åˆ‡å¥½çš„é£Ÿæç•™åœ¨å°ä¸Šï¼Œä¸¤ä¸ªäººéƒ½å¯ä»¥å–èµ°
+		food_->tryCut();
+		finishWork();
 	}
 
-	//¸ø½çÃæ¶Á½ø¶È¡£ÇĞÁË 1 Ãë¾Í·µ»Ø 0.5£¬Ò²¾ÍÊÇÒ»°ë
 	double CuttingStation::progress() const {
-		if (food_ == nullptr) {
+		if (!food_) {
 			return 0.0;
 		}
 
-		return elapsedSeconds_ / CuttingSeconds;
+		//åˆ‡å¥½çš„é£Ÿæé‡æ–°æ”¾å›å°ä¸Šæ—¶ä¹Ÿç®—å·²ç»å®Œæˆ
+		return food_->isCut() ? 1.0 : elapsedSeconds_ / CuttingSeconds;
 	}
 }

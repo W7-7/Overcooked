@@ -668,7 +668,7 @@ void GameScene::updateStationVisuals() {
       station.plateView->stack(_plates->returns.returned(), true);
     if (station.caption) {
       const std::string label = _plates->sink.waiting() ? std::to_string(_plates->sink.waiting()) : "";
-      if (station.progressBar) station.progressBar->wash(_plates->sink.progress());
+      if (station.progressBar) station.progressBar->refresh(_plates->sink);
       if (station.caption->getString() != label) station.caption->setString(label);
     }
 
@@ -756,7 +756,7 @@ void GameScene::updateStationVisuals() {
       station.boxView->refresh(station.packing ? station.packing->ready() : station.box.get());
     if (station.packing) {
       if (station.plateView) station.plateView->refresh(station.packing->plate());
-      if (station.progressBar) station.progressBar->wash(station.packing->progress());
+      if (station.progressBar) station.progressBar->refresh(*station.packing);
     }
     if (station.worktop) {
       if (station.plateView) {
@@ -896,11 +896,10 @@ void GameScene::interactPlayer(Player &player) {
   const char tile = _map->getTile(targetRow, targetCol);
   StationSlot *station = findStation(targetRow, targetCol);
   for (auto &slot : _stations) {
-    if (station && station != &slot && slot.packing) slot.packing->pause(playerId);
-    if (station && station != &slot && slot.cutting &&
-        slot.cutting->operatorId() == playerId) {
-      slot.cutting->pauseCutting(playerId);
-    }
+    if (!station || station == &slot) continue;
+
+    if (slot.packing) slot.packing->pause(playerId);
+    if (slot.cutting) slot.cutting->pause(playerId);
   }
 
   auto &heldFood = player.heldFoodRef();
@@ -1352,30 +1351,40 @@ void GameScene::update(float dt) {
     return std::abs(slot.row - row) + std::abs(slot.col - col) == 1;
   };
 
+  //人物离开工位或手里拿了东西时暂停，回来后按交互键继续
+  const auto checkOperator = [this, &canContinue](kitchen::ManualStation& work,
+                                                  const StationSlot* slot,
+                                                  const char* message) -> Player* {
+    if (!work.isWorking()) return nullptr;
+
+    const int id = work.operatorId();
+    Player* player = findPlayer(id);
+    if (slot) {
+      if (canContinue(player, *slot)) return player;
+    } else {
+      //洗碗池由场景共用，靠近任意一个水池都可以继续洗
+      for (const auto& sink : _stations) {
+        if (sink.type == 'W' && canContinue(player, sink)) return player;
+      }
+    }
+
+
+    work.pause(id);
+    if (player) player->showInteractionMessage(message);
+    return nullptr;
+  };
+
   for (auto& slot : _stations) {
-    if (!slot.packing || !slot.packing->operatorId()) continue;
-    const int id = slot.packing->operatorId();
-    auto packer = findPlayer(id);
-    if (!canContinue(packer,slot)) {
-      slot.packing->pause(id);
-      if (packer) packer->showInteractionMessage("Packing paused");
-    } else if (slot.packing->update(dt, _plates->clean)) {
-      packer->showInteractionMessage(id == 1 ? "E: Take box" : "K: Take box");
-    }
-  }
-  const int sinkId = _plates->sink.operatorId();
-  Player *washer = findPlayer(sinkId);
-  if (sinkId != 0) {
-    bool nearSink = false;
-    for (const auto &slot : _stations) {
-      if (slot.type == 'W' && canContinue(washer, slot)) nearSink = true;
-    }
-    if (!nearSink && _plates->sink.pause(sinkId) && washer) {
-      washer->showInteractionMessage("Wash paused");
+    if (!slot.packing) continue;
+
+    Player* packer = checkOperator(*slot.packing, &slot, "Packing paused");
+    if (packer && slot.packing->update(dt, _plates->clean)) {
+      packer->showInteractionMessage(packer->playerId() == 1 ? "E: Take box" : "K: Take box");
     }
   }
 
-  // Shared plate circulation and washing advance once per frame.
+  //两名玩家共用洗碗池，每帧只推进一次洗碗和还盘时间
+  Player* washer = checkOperator(_plates->sink, nullptr, "Wash paused");
   const bool washing = _plates->sink.washing();
   _plates->update(dt);
   if (washing && !_plates->sink.washing() && washer &&
@@ -1385,12 +1394,7 @@ void GameScene::update(float dt) {
 
   for (auto &station : _stations) {
     if (station.cutting) {
-      const int cutterId = station.cutting->operatorId();
-      Player *cutter = findPlayer(cutterId);
-      if (cutterId != 0 && !canContinue(cutter, station) &&
-          station.cutting->pauseCutting(cutterId) && cutter) {
-        cutter->showInteractionMessage("Cutting paused");
-      }
+      checkOperator(*station.cutting, &station, "Cutting paused");
       station.cutting->update(dt);
       if (station.progressBar) station.progressBar->refresh(*station.cutting);
     }

@@ -5,7 +5,7 @@
 #include "base/CCRefPtr.h"
 
 namespace kitchen {
-	class CuttingStation;
+	class ManualStation;
 	class Stove;
 
 	//场景统一推进工位时间。进度条只读工位状态，每次刷新时选择对应的贴图。
@@ -14,17 +14,9 @@ namespace kitchen {
 		CREATE_FUNC(StationProgressBar);
 
 		bool init() override;
-		void refresh(const CuttingStation& station);
+		void refresh(const ManualStation& station);
 
 		void refresh(const Stove& stove, bool fireEnabled = false);
-
-		//洗碗时按当前这只盘子的进度显示，暂停时保留原来的进度
-		void wash(double fraction) {
-			if (fraction < 0)
-				setVisible(false);
-			else
-				showProgress(fraction);
-		}
 
 	private:
 		int shownFrame_ = 0;

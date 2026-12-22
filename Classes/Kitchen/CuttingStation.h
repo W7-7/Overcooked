@@ -1,7 +1,8 @@
-#ifndef OVERCOOKED_KITCHEN_CUTTING_STATION_H
+ï»¿#ifndef OVERCOOKED_KITCHEN_CUTTING_STATION_H
 #define OVERCOOKED_KITCHEN_CUTTING_STATION_H
 
 #include "Food.h"
+#include "ManualStation.h"
 #include "Plate.h"
 
 #include <memory>
@@ -9,52 +10,39 @@
 namespace kitchen {
 	using namespace std;
 
-	class CuttingStation {
+	class CuttingStation : public ManualStation {
 	private:
-		unique_ptr<Food> food_;//Ì¨ÃæÉÏµÄÊ³²Ä
-		double elapsedSeconds_ = 0.0;//ÒÑ¾­ÇĞÁË¶àÉÙÃë
-		int operatorId_ = 0;//µ±Ç°ÇĞ²ËµÄÈËÎï±àºÅ£¬0±íÊ¾Ã»ÈËÇĞ²Ë
+		unique_ptr<Food> food_; //å°é¢ä¸Šçš„é£Ÿæ
 
 	public:
-		//·ÅÈë»òÈ¡³ö³É¹¦Ê±£¬Í¬Ò»·İÊ³²Ä»á×ªÒÆµ½ĞÂÎ»ÖÃ
+		//æ”¾å…¥æˆ–å–å‡ºæˆåŠŸæ—¶ï¼ŒåŒä¸€ä»½é£Ÿæä¼šè½¬ç§»åˆ°æ–°ä½ç½®
 		bool tryPlace(unique_ptr<Food>& food);
 		bool tryTake(unique_ptr<Food>& hand);
 
-		//Ö±½Ó°ÑÇĞºÃµÄÊ³²Ä×°ÈëÊÖ³Ö²ÍÅÌ£¬Ê§°ÜÊ±Ê³²ÄÁôÔÚÌ¨ÉÏ¡£
+		//ç›´æ¥æŠŠåˆ‡å¥½çš„é£Ÿæè£…å…¥æ‰‹æŒé¤ç›˜ï¼Œå¤±è´¥æ—¶é£Ÿæç•™åœ¨å°ä¸Šã€‚
 		bool tryPlate(const unique_ptr<Plate>& heldPlate);
 
-		//ÊÇ·ñ¿ÕÊÖÓÉµ÷ÓÃ·½Ìá¹©£¬Ì¨ÃæÔÙ¼ì²éÊ³²ÄÄÜ·ñ¿ªÊ¼ÇĞÅä
+		//æ˜¯å¦ç©ºæ‰‹ç”±è°ƒç”¨æ–¹æä¾›ï¼Œå°é¢å†æ£€æŸ¥é£Ÿæèƒ½å¦å¼€å§‹åˆ‡é…
 		bool tryStartCutting(int playerId, bool handsEmpty);
-		//µ¥ÈËÄ£Ê½Ö»ÓĞÒ»¸öÈËÎï£¬ÑØÓÃÔ­À´µÄµ÷ÓÃ·½Ê½£¬±àºÅÄ¬ÈÏÎª1
+
+		//å•äººæ¨¡å¼åªæœ‰ä¸€ä¸ªäººç‰©ï¼Œæ²¿ç”¨åŸæ¥çš„è°ƒç”¨æ–¹å¼ï¼Œç¼–å·é»˜è®¤ä¸º1
 		bool tryStartCutting(bool handsEmpty) { return tryStartCutting(1, handsEmpty); }
 
-		//³¡¾°¸ù¾İÕâ¸ö±àºÅ¼ì²éÕıÔÚÇĞ²ËµÄÈËÓĞÃ»ÓĞÀë¿ªÇĞÅäÌ¨
-		int operatorId() const { return operatorId_; }
-
-		//ÇĞ²ËµÄÈËÀë¿ªÇĞÅäÌ¨Ê±×Ô¶¯ÔİÍ££¬±£ÁôÇĞ²Ë½ø¶È
-		bool pauseCutting(int playerId = 1) {
-			if (!isCutting() || playerId != operatorId_) return false;
-			operatorId_ = 0;
-			return true;
-		}
+		bool pauseCutting(int playerId = 1) { return pause(playerId); }
 
 		bool isPaused() const {
 			return food_ && !isCutting() && !food_->isCut() && elapsedSeconds_ > 0.0;
 		}
 
-		//ÓÎÏ·³¡¾°Ã¿Ö¡´«Èë¾­¹ıµÄÃëÊı£¬ÔİÍ£Ê±Í£Ö¹µ÷ÓÃ
+		//æ¸¸æˆåœºæ™¯æ¯å¸§ä¼ å…¥ç»è¿‡çš„ç§’æ•°ï¼Œæš‚åœæ—¶åœæ­¢è°ƒç”¨
 		void update(double deltaSeconds);
 
-		//ÓÃÓÚ²é¿´ÇĞÅäÌ¨ÉÏÊÇ·ñÓĞÊ³²Ä£¬ÒÔ¼°ÊÇÄÄÒ»·İÊ³²Ä
-		const Food* food() const {
-			return food_.get();
-		}
+		//ç”¨äºæŸ¥çœ‹åˆ‡é…å°ä¸Šæ˜¯å¦æœ‰é£Ÿæï¼Œä»¥åŠæ˜¯å“ªä¸€ä»½é£Ÿæ
+		const Food* food() const { return food_.get(); }
 
-		bool isCutting() const {
-			return operatorId_ != 0;
-		}
+		bool isCutting() const { return isWorking(); }
 
-		double progress() const;//´Ó0µ½1µÄÇĞÅä½ø¶È
+		double progress() const override; //ä»0åˆ°1çš„åˆ‡é…è¿›åº¦
 	};
 }
 

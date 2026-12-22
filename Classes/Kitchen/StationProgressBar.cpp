@@ -1,6 +1,6 @@
 ﻿#include "StationProgressBar.h"
 
-#include "CuttingStation.h"
+#include "ManualStation.h"
 #include "Stove.h"
 
 #include "renderer/ccShaders.h"
@@ -9,7 +9,7 @@
 
 namespace kitchen {
 	namespace {
-		const int LastProgressFrame = 8;//0为空条，8为满条
+		const int LastProgressFrame = 8; //0为空条，8为满条
 
 	}
 
@@ -26,9 +26,9 @@ namespace kitchen {
 		return true;
 	}
 
-	void StationProgressBar::refresh(const CuttingStation& station) {
-		//切配还没开始或已经完成时，让台面贴图显示物品状态。
-		if (!station.isCutting() && !station.isPaused()) {
+	void StationProgressBar::refresh(const ManualStation& station) {
+		//三个手动工位共用进度条，各自计算这一份物品的加工进度
+		if (!station.showProgress()) {
 			setVisible(false);
 			return;
 		}
