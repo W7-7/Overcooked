@@ -1,66 +1,66 @@
-#include "Food.h"
+ï»¿#include "Food.h"
 
 namespace kitchen {
-	bool Food::canCut() const {
-		//Èç¹ûÒÑ¾­ÇĞ¹ı»òÕßÒÑ¼ÓÈÈ¹ıÔò²»ÄÜÇĞ
-		if (isCut_ || heatState_ != HeatState::Unheated) {
-			return false;
-		}
+    bool Food::canCut() const {
+        //å¦‚æœå·²ç»åˆ‡è¿‡æˆ–è€…å·²åŠ çƒ­è¿‡åˆ™ä¸èƒ½åˆ‡
+        if (isCut_ || heatState_ != HeatState::Unheated) {
+            return false;
+        }
 
-		//Ö»ÓĞÉú²ËºÍ·¬ÇÑ¿ÉÒÔÇĞ
-		if (type_ == FoodType::Lettuce || type_ == FoodType::Tomato) {
-			return true;
-		}
+        //åªæœ‰ç”Ÿèœå’Œç•ªèŒ„å¯ä»¥åˆ‡
+        if (type_ == FoodType::Lettuce || type_ == FoodType::Tomato) {
+            return true;
+        }
 
-		return false;
-	}
+        return false;
+    }
 
-	bool Food::canStartHeating() const {
-		//ÒÑ¼ÓÈÈ¹ı²»ÄÜÔÙ¼ÓÈÈ
-		if (heatState_ != HeatState::Unheated) {
-			return false;
-		}
+    bool Food::canStartHeating() const {
+        //å·²åŠ çƒ­è¿‡ä¸èƒ½å†åŠ çƒ­
+        if (heatState_ != HeatState::Unheated) {
+            return false;
+        }
 
-		//ÉúÈâ¿ÉÒÔÖ±½Ó¼ÓÈÈ
-		if (type_ == FoodType::Meat) {
-			return true;
-		}
+        //ç”Ÿè‚‰å¯ä»¥ç›´æ¥åŠ çƒ­
+        if (type_ == FoodType::Meat) {
+            return true;
+        }
 
-		//·¬ÇÑÒªÇĞÁË¹ıºó²ÅÄÜ¼ÓÈÈ
-		if (type_ == FoodType::Tomato) {
-			return isCut_;
-		}
+        //ç•ªèŒ„è¦åˆ‡äº†è¿‡åæ‰èƒ½åŠ çƒ­
+        if (type_ == FoodType::Tomato) {
+            return isCut_;
+        }
 
-		return false;
-	}
+        return false;
+    }
 
-	bool Food::tryCut() {
-		if (!canCut()) {
-			return false;
-		}
+    bool Food::tryCut() {
+        if (!canCut()) {
+            return false;
+        }
 
-		isCut_ = true;
-		return true;
-	}
+        isCut_ = true;
+        return true;
+    }
 
-	//³¢ÊÔ°ÑÊ³²Ä±äÊì
-	bool Food::tryCook() {
-		if (!canStartHeating()) {
-			return false;
-		}
+    //å°è¯•æŠŠé£Ÿæå˜ç†Ÿ
+    bool Food::tryCook() {
+        if (!canStartHeating()) {
+            return false;
+        }
 
-		heatState_ = HeatState::Cooked;
-		return true;
-	}
+        heatState_ = HeatState::Cooked;
+        return true;
+    }
 
-	//³¢ÊÔ°ÑÊ³²ÄÉÕ½¹
-	bool Food::tryBurn() {
-		//Èç¹û»¹Ã»Êì¾Í²»ÄÜÉÕ½¹
-		if (heatState_ != HeatState::Cooked) {
-			return false;
-		}
+    //å°è¯•æŠŠé£Ÿæçƒ§ç„¦
+    bool Food::tryBurn() {
+        //å¦‚æœè¿˜æ²¡ç†Ÿå°±ä¸èƒ½çƒ§ç„¦
+        if (heatState_ != HeatState::Cooked) {
+            return false;
+        }
 
-		heatState_ = HeatState::Burnt;
-		return true;
-	}
+        heatState_ = HeatState::Burnt;
+        return true;
+    }
 }

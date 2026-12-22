@@ -1,4 +1,4 @@
-#include "Kitchen/FireArt.h"
+ï»¿#include "Kitchen/FireArt.h"
 
 #include "GameScene.h"
 
@@ -10,1778 +10,1790 @@ USING_NS_CC;
 
 namespace {
 
-bool setSpriteImage(cocos2d::Sprite *sprite, const std::string &path) {
+    bool setSpriteImage(cocos2d::Sprite* sprite, const std::string& path) {
+        if (sprite == nullptr || path.empty()) {
+            return false;
+        }
 
-  if (sprite == nullptr || path.empty()) {
-    return false;
-  }
+        auto texture = cocos2d::Director::getInstance()->getTextureCache()->addImage(path);
 
-  auto texture =
-      cocos2d::Director::getInstance()->getTextureCache()->addImage(path);
+        if (texture == nullptr) {
+            CCLOG("Cannot load image: %s", path.c_str());
+            return false;
+        }
 
-  if (texture == nullptr) {
-    CCLOG("Cannot load image: %s", path.c_str());
-    return false;
-  }
+        sprite->setTexture(texture);
+        sprite->setTextureRect(
+            cocos2d::Rect(0, 0, texture->getContentSize().width, texture->getContentSize().height));
 
-  sprite->setTexture(texture);
+        sprite->setVisible(true);
 
-  sprite->setTextureRect(cocos2d::Rect(0, 0, texture->getContentSize().width,
-                                       texture->getContentSize().height));
+        return true;
+    }
 
-  sprite->setVisible(true);
+    //ä¸‹æ–¹è¿˜æœ‰ç›¸è¿çš„æŸœå°æ—¶ï¼Œå‰é¢çš„å°é¢ä¼šæŒ¡ä½è¿™ä¸€æ ¼çš„æŸœé—¨
+    bool hideCabinet(const KitchenMap& map, int row, int col) {
+        const std::string cabinets = "ABVCH";
+        return cabinets.find(map.getTile(row, col)) != std::string::npos &&
+               cabinets.find(map.getTile(row + 1, col)) != std::string::npos;
+    }
 
-  return true;
-}
+    //æ“ä½œå°ã€åˆ‡é…å°å’Œç¶å°çš„ä¸ŠåŠå¼ è´´å›¾æ˜¯å°é¢ï¼Œä¸‹åŠå¼ æ˜¯æŸœé—¨
+    void showTopOnly(Sprite* sprite) {
+        const auto size = sprite->getTexture()->getContentSize();
+        sprite->setTextureRect(Rect(0, 0, size.width, size.height / 2));
+    }
 
-//ÏÂ·½»¹ÓĞÏàÁ¬µÄ¹ñÌ¨Ê±£¬Ç°ÃæµÄÌ¨Ãæ»áµ²×¡ÕâÒ»¸ñµÄ¹ñÃÅ
-bool hideCabinet(const KitchenMap& map, int row, int col) {
-  const std::string cabinets = "ABVCH";
-  return cabinets.find(map.getTile(row, col)) != std::string::npos &&
-         cabinets.find(map.getTile(row + 1, col)) != std::string::npos;
-}
+}  // namespace
 
-//²Ù×÷Ì¨¡¢ÇĞÅäÌ¨ºÍÔîÌ¨µÄÉÏ°ëÕÅÌùÍ¼ÊÇÌ¨Ãæ£¬ÏÂ°ëÕÅÊÇ¹ñÃÅ
-void showTopOnly(Sprite* sprite) {
-  const auto size = sprite->getTexture()->getContentSize();
-  sprite->setTextureRect(Rect(0, 0, size.width, size.height / 2));
-}
-
-} // namespace
-
-// ================================
-// ³õÊ¼»¯³¡¾°
-// ================================
+//åˆå§‹åŒ–åœºæ™¯
 bool GameScene::init() {
-  if (!Scene::init()) {
-    return false;
-  }
+    if (!Scene::init()) {
+        return false;
+    }
 
-  auto visibleSize = Director::getInstance()->getVisibleSize();
+    auto visibleSize = Director::getInstance()->getVisibleSize();
+    auto origin = Director::getInstance()->getVisibleOrigin();
 
-  auto origin = Director::getInstance()->getVisibleOrigin();
+    //èƒŒæ™¯
+    auto background =
+        LayerColor::create(Color4B(35, 40, 48, 255), visibleSize.width, visibleSize.height);
 
-  // ±³¾°
-  auto background = LayerColor::create(Color4B(35, 40, 48, 255),
-                                       visibleSize.width, visibleSize.height);
+    background->setPosition(origin);
+    addChild(background, -1);
 
-  background->setPosition(origin);
-  addChild(background, -1);
+    //ä¸–ç•Œå®¹å™¨
+    world_ = Node::create();
 
-  // ÊÀ½çÈİÆ÷
-  _world = Node::create();
+    const float mapWidth = KitchenMap::kCols * KitchenMap::kTileSize;
+    const float mapHeight = KitchenMap::kRows * KitchenMap::kTileSize;
 
-  float mapWidth = KitchenMap::COLS * KitchenMap::TILE_SIZE;
+    world_->setPosition(origin.x + (visibleSize.width - mapWidth) / 2,
+                        origin.y + (visibleSize.height - mapHeight) / 2);
 
-  float mapHeight = KitchenMap::ROWS * KitchenMap::TILE_SIZE;
+    addChild(world_, 0);
 
-  _world->setPosition(origin.x + (visibleSize.width - mapWidth) / 2,
-                      origin.y + (visibleSize.height - mapHeight) / 2);
+    //åœ°å›¾
+    map_ = KitchenMap::create();
 
-  addChild(_world, 0);
+    if (map_ == nullptr) {
+        return false;
+    }
 
-  // µØÍ¼
-  _map = KitchenMap::create();
+    map_->loadLevel(1);
+    world_->addChild(map_, 0);
 
-  if (_map == nullptr) {
-    return false;
-  }
+    //å¼€å±€å…ˆåˆ›å»ºä¸€åç©å®¶ï¼ŒæŒ‰å›è½¦åæŒ‰æ‰€é€‰äººæ•°å¼€å§‹
+    if (!rebuildPlayers()) {
+        return false;
+    }
 
-  _map->loadLevel(1);
-  _world->addChild(_map, 0);
+    //å…³å¡æ ‡é¢˜
+    levelLabel_ = Label::createWithTTF("Level 1 - Beginner Kitchen", "fonts/arial.ttf", 28);
 
-  // Initially create P1; Enter confirms the selected number of players.
-  if (!rebuildPlayers()) return false;
+    if (levelLabel_) {
+        levelLabel_->setPosition(origin.x + visibleSize.width / 2,
+                                 origin.y + visibleSize.height - 45);
 
-  // ¹Ø¿¨±êÌâ
-  _levelLabel =
-      Label::createWithTTF("Level 1 - Beginner Kitchen", "fonts/arial.ttf", 28);
+        addChild(levelLabel_, 20);
+    }
 
-  if (_levelLabel) {
-    _levelLabel->setPosition(origin.x + visibleSize.width / 2,
-                             origin.y + visibleSize.height - 45);
+    //æ“ä½œè¯´æ˜
+    controlsLabel_ = Label::createWithTTF(
+        "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
+        "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3",
+        "fonts/arial.ttf", 14);
+    if (controlsLabel_) {
+        controlsLabel_->setAlignment(TextHAlignment::CENTER);
+        controlsLabel_->setPosition(origin.x + visibleSize.width / 2, origin.y + 35);
+        addChild(controlsLabel_, 20);
+    }
 
-    addChild(_levelLabel, 20);
-  }
+    //æš‚åœæ—¶åœ¨æç¤ºæ–‡å­—ä¸‹é“ºä¸€å±‚åŠé€æ˜èƒŒæ™¯
+    const Vec2 pauseCenter(origin.x + visibleSize.width / 2, origin.y + visibleSize.height / 2);
+    pauseBackground_ = LayerColor::create(Color4B(0, 0, 0, 175), 380.0f, 132.0f);
+    if (pauseBackground_) {
+        pauseBackground_->setIgnoreAnchorPointForPosition(false);
+        pauseBackground_->setAnchorPoint(Vec2(0.5f, 0.5f));
+        pauseBackground_->setPosition(pauseCenter);
+        pauseBackground_->setVisible(false);
+        addChild(pauseBackground_, 999);
+    }
 
-  // ²Ù×÷ËµÃ÷
-  // ²Ù×÷ËµÃ÷
-  _controlsLabel = Label::createWithTTF(
-      "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
-      "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3",
-      "fonts/arial.ttf", 14);
-  if (_controlsLabel) {
-    _controlsLabel->setAlignment(TextHAlignment::CENTER);
-    _controlsLabel->setPosition(origin.x + visibleSize.width / 2, origin.y + 35);
-    addChild(_controlsLabel, 20);
-  }
+    pauseLabel_ =
+        Label::createWithSystemFont("\xE5\xB7\xB2\xE6\x9A\x82\xE5\x81\x9C", "Microsoft YaHei", 64);
+    if (pauseLabel_) {
+        pauseLabel_->setPosition(pauseCenter);
+        pauseLabel_->setTextColor(Color4B::WHITE);
+        pauseLabel_->enableOutline(Color4B::BLACK, 3);
+        pauseLabel_->setVisible(false);
+        addChild(pauseLabel_, 1000);
+    }
+    startBackground_ = LayerColor::create(Color4B(0, 0, 0, 175), 440.0f, 132.0f);
+    if (startBackground_) {
+        startBackground_->setIgnoreAnchorPointForPosition(false);
+        startBackground_->setAnchorPoint(Vec2(0.5f, 0.5f));
+        startBackground_->setPosition(pauseCenter);
+        addChild(startBackground_, 999);
+    }
 
-  // Semi-transparent black panel behind the pause message.
-  const Vec2 pauseCenter(origin.x + visibleSize.width / 2,
-                         origin.y + visibleSize.height / 2);
-  _pauseBackground = LayerColor::create(Color4B(0, 0, 0, 175), 380.0f, 132.0f);
-  if (_pauseBackground) {
-    _pauseBackground->setIgnoreAnchorPointForPosition(false);
-    _pauseBackground->setAnchorPoint(Vec2(0.5f, 0.5f));
-    _pauseBackground->setPosition(pauseCenter);
-    _pauseBackground->setVisible(false);
-    addChild(_pauseBackground, 999);
-  }
+    startLabel_ = Label::createWithSystemFont(u8"\u6309 Enter \u5F00\u59CB\u6E38\u620F",
+                                              "Microsoft YaHei", 26);
+    if (startLabel_) {
+        startLabel_->setPosition(pauseCenter);
+        startLabel_->setTextColor(Color4B::WHITE);
+        addChild(startLabel_, 1000);
+    }
+    //è®¢å•ä¿¡æ¯
+    orderLabel_ = Label::createWithTTF("", "fonts/arial.ttf", 18);
 
-  _pauseLabel = Label::createWithSystemFont("\xE5\xB7\xB2\xE6\x9A\x82\xE5\x81\x9C", "Microsoft YaHei", 64);
-  if (_pauseLabel) {
-    _pauseLabel->setPosition(pauseCenter);
-    _pauseLabel->setTextColor(Color4B::WHITE);
-    _pauseLabel->enableOutline(Color4B::BLACK, 3);
-    _pauseLabel->setVisible(false);
-    addChild(_pauseLabel, 1000);
-  }
-  _startBackground = LayerColor::create(
-      Color4B(0, 0, 0, 175), 440.0f, 132.0f);
-  if (_startBackground) {
-      _startBackground->setIgnoreAnchorPointForPosition(false);
-      _startBackground->setAnchorPoint(Vec2(0.5f, 0.5f));
-      _startBackground->setPosition(pauseCenter);
-      addChild(_startBackground, 999);
-  }
+    if (orderLabel_) {
+        orderLabel_->setPosition(origin.x + visibleSize.width / 2,
+                                 origin.y + visibleSize.height - 93);
 
-  _startLabel = Label::createWithSystemFont(
-      u8"\u6309 Enter \u5F00\u59CB\u6E38\u620F", "Microsoft YaHei", 26);
-  if (_startLabel) {
-      _startLabel->setPosition(pauseCenter);
-      _startLabel->setTextColor(Color4B::WHITE);
-      addChild(_startLabel, 1000);
-  }
-  // ¶©µ¥ĞÅÏ¢
-  _orderLabel = Label::createWithTTF("", "fonts/arial.ttf", 18);
+        addChild(orderLabel_, 20);
+    }
+    auto* scoreCard = Sprite::create("KitchenArt/UI/score_panel_tall.png");
+    if (scoreCard) {
+        auto* panel = Node::create();
+        panel->setPosition(world_->getPositionX() + mapWidth + 12.0f,
+                           world_->getPositionY() + mapHeight);
+        addChild(panel, 20);
 
-  if (_orderLabel) {
-    _orderLabel->setPosition(origin.x + visibleSize.width / 2,
-                             origin.y + visibleSize.height - 93);
+        const auto artSize = scoreCard->getContentSize();
+        scoreCard->setAnchorPoint(Vec2(0.0f, 1.0f));
+        scoreCard->setScaleX(200.0f / artSize.width);
+        scoreCard->setScaleY(320.0f / artSize.height);
+        panel->addChild(scoreCard);
 
-    addChild(_orderLabel, 20);
-  }
-  auto* scoreCard = Sprite::create("KitchenArt/UI/score_panel_tall.png");
-  if (scoreCard) {
-      auto* panel = Node::create();
-      panel->setPosition(_world->getPositionX() + mapWidth + 12.0f,
-          _world->getPositionY() + mapHeight);
-      addChild(panel, 20);
+        auto createStatLabel = [panel](float y) {
+            auto* label = Label::createWithSystemFont("", "Arial", 18);
+            label->setTextColor(Color4B(72, 36, 23, 255));
+            label->setHorizontalAlignment(TextHAlignment::CENTER);
+            label->setPosition(100.0f, y);
+            panel->addChild(label, 1);
+            return label;
+        };
 
-      const auto artSize = scoreCard->getContentSize();
-      scoreCard->setAnchorPoint(Vec2(0.0f, 1.0f));
-      scoreCard->setScaleX(200.0f / artSize.width);
-      scoreCard->setScaleY(320.0f / artSize.height);
-      panel->addChild(scoreCard);
+        currentScoreLabel_ = createStatLabel(-67.0f);
 
-      auto createStatLabel = [panel](float y) {
-          auto* label = Label::createWithSystemFont("", "Arial", 18);
-          label->setTextColor(Color4B(72, 36, 23, 255));
-          label->setHorizontalAlignment(TextHAlignment::CENTER);
-          label->setPosition(100.0f, y);
-          panel->addChild(label, 1);
-          return label;
-          };
+        scoreEffects_ = Node::create();
+        panel->addChild(scoreEffects_, 3);
 
-      _currentScoreLabel = createStatLabel(-67.0f);
+        targetScoreLabel_ = createStatLabel(-136.0f);
+        orderStatsLabel_ = createStatLabel(-240.0f);
+    }
+    //åˆå§‹åŒ–å¨æˆ¿è®¾æ–½
+    rebuildStations();
+    roundTimeBar_ = DrawNode::create();
+    if (roundTimeBar_) {
+        roundTimeBar_->setPosition(origin.x + visibleSize.width / 2.0f,
+                                   origin.y + visibleSize.height - 72.0f);
 
-      _scoreEffects = Node::create();
-      panel->addChild(_scoreEffects, 3);
+        addChild(roundTimeBar_, 20);
+    }
+    //åˆå§‹åŒ–è®¢å•
+    resetOrders(map_->getCurrentLevel());
 
-      _targetScoreLabel = createStatLabel(-136.0f);
-      _orderStatsLabel = createStatLabel(-240.0f);
-  }
-  // ³õÊ¼»¯³ø·¿ÉèÊ©
-  rebuildStations();
-  _roundTimeBar = DrawNode::create();
-  if (_roundTimeBar) {
-      _roundTimeBar->setPosition(origin.x + visibleSize.width / 2.0f,
-          origin.y + visibleSize.height - 72.0f);
-      
-      addChild(_roundTimeBar, 20);
-  }
-  // ³õÊ¼»¯¶©µ¥
-  
-  resetOrders(_map->getCurrentLevel());
+    setupKeyboard();
 
-  setupKeyboard();
+    //å¼€å¯æ¯å¸§æ›´æ–°
+    scheduleUpdate();
 
-  // ¿ªÆôÃ¿Ö¡¸üĞÂ
-  scheduleUpdate();
-
-  return true;
+    return true;
 }
 
-// ================================
-// ³õÊ¼»¯µ±Ç°¹Ø¿¨µÄËùÓĞ³ø·¿ÉèÊ©
-// ================================
-
+//åˆå§‹åŒ–å½“å‰å…³å¡çš„æ‰€æœ‰å¨æˆ¿è®¾æ–½
 bool GameScene::rebuildPlayers() {
-  if (!_world || !_map) return false;
+    if (!world_ || !map_) {
+        return false;
+    }
 
-  // Prepare all new players first. If a character fails to load, keep
-  // the current scene intact and do not start the countdown.
-  std::vector<Player *> nextPlayers;
-  for (int id = 1; id <= _playerCount; ++id) {
-    auto *player = Player::create();
-    if (!player) return false;
-    player->setKitchenMap(_map);
-    player->setGameScene(this);
-    player->configurePlayer(id, _playerCount == 2);
-    player->setPosition(_map->getSpawnPosition(id));
-    nextPlayers.push_back(player);
-  }
-  for (auto *player : _players) player->removeFromParent();
-  _players = std::move(nextPlayers);
-  for (auto *player : _players) _world->addChild(player, 10);
-  return true;
+    //å…ˆåˆ›å»ºæ–°è§’è‰²ï¼ŒåŠ è½½å¤±è´¥å°±ä¿ç•™åŸåœºæ™¯å¹¶æš‚ç¼“å€’è®¡æ—¶
+    std::vector<Player*> nextPlayers;
+    for (int id = 1; id <= playerCount_; ++id) {
+        auto* player = Player::create();
+        if (!player) {
+            return false;
+        }
+        player->setKitchenMap(map_);
+        player->setGameScene(this);
+        player->configurePlayer(id, playerCount_ == 2);
+        player->setPosition(map_->getSpawnPosition(id));
+        nextPlayers.push_back(player);
+    }
+    for (auto* player : players_) {
+        player->removeFromParent();
+    }
+    players_ = std::move(nextPlayers);
+    for (auto* player : players_) {
+        world_->addChild(player, 10);
+    }
+    return true;
 }
 
-Player *GameScene::findPlayer(int playerId) const {
-  for (auto *player : _players) {
-    if (player->playerId() == playerId) return player;
-  }
-  return nullptr;
+Player* GameScene::findPlayer(int playerId) const {
+    for (auto* player : players_) {
+        if (player->playerId() == playerId) {
+            return player;
+        }
+    }
+    return nullptr;
 }
 
-//µØÉÏµÄÃğ»ğÆ÷ÒÔÆ¿ÉíÎªÖĞĞÄ£¬·ÅÏÂºÍ×ß¶¯Ê±¶¼°´24¡Á24ÅĞ¶Ï
+//åœ°ä¸Šçš„ç­ç«å™¨ä»¥ç“¶èº«ä¸ºä¸­å¿ƒï¼Œæ”¾ä¸‹å’Œèµ°åŠ¨æ—¶éƒ½æŒ‰24Ã—24åˆ¤æ–­
 static Vec2 bottleCenter(const KitchenMap& map, int row, int col) {
-  return map.tileToPosition(row, col);
+    return map.tileToPosition(row, col);
 }
 
 static bool overlapsBottle(const Player& player, const Vec2& pos, const Vec2& bottlePos) {
-  return std::abs(pos.x - bottlePos.x) < 12.f + player.collisionHalfWidth() &&
-         std::abs(pos.y - bottlePos.y) < 12.f + player.collisionHalfHeight();
+    return std::abs(pos.x - bottlePos.x) < 12.f + player.collisionHalfWidth() &&
+           std::abs(pos.y - bottlePos.y) < 12.f + player.collisionHalfHeight();
 }
 
 bool GameScene::transferPlayerItem(Player& sender) {
-  if (_playerCount != 2 || !hasRoundStarted() || _gamePaused ||
-      _roundFinished || !_map || _players.size() != 2) {
-    return false;
-  }
-
-  if (findPlayer(sender.playerId()) != &sender) return false;
-  Player* receiver = findPlayer(sender.playerId() == 1 ? 2 : 1);
-  if (!receiver) return false;
-
-  if (sender.isHandsEmpty()) {
-    sender.showInteractionMessage("Nothing to pass");
-    return false;
-  }
-  if (!receiver->isHandsEmpty()) {
-    sender.showInteractionMessage("Other player hands full");
-    return false;
-  }
-
-  const Vec2 from = sender.getPosition();
-  const Vec2 to = receiver->getPosition();
-  const Vec2 delta = to - from;
-  const float distanceSquared = delta.lengthSquared();
-  constexpr float maxPassDistance = 56.0f;
-  if (distanceSquared > maxPassDistance * maxPassDistance) {
-    sender.showInteractionMessage("Move closer to pass");
-    return false;
-  }
-
-  // Sample the segment to prevent passing through walls or workstations.
-  const float distance = std::sqrt(distanceSquared);
-  const int samples = std::max(1, static_cast<int>(std::ceil(distance / 8.0f)));
-  for (int i = 1; i < samples; ++i) {
-    const float t = static_cast<float>(i) / samples;
-    const Vec2 point = from + delta * t;
-    if (!_map->canOccupy(point, 1.0f, 1.0f)) {
-      sender.showInteractionMessage("Path blocked");
-      return false;
+    if (playerCount_ != 2 || !hasRoundStarted() || gamePaused_ || roundFinished_ || !map_ ||
+        players_.size() != 2) {
+        return false;
     }
-  }
 
-  if (!sender.transferHeldItemTo(*receiver)) {
-    sender.showInteractionMessage("Cannot pass item");
-    return false;
-  }
-  return true;
+    if (findPlayer(sender.playerId()) != &sender) {
+        return false;
+    }
+    Player* receiver = findPlayer(sender.playerId() == 1 ? 2 : 1);
+    if (!receiver) {
+        return false;
+    }
+
+    if (sender.isHandsEmpty()) {
+        sender.showInteractionMessage("Nothing to pass");
+        return false;
+    }
+    if (!receiver->isHandsEmpty()) {
+        sender.showInteractionMessage("Other player hands full");
+        return false;
+    }
+
+    const Vec2 from = sender.getPosition();
+    const Vec2 to = receiver->getPosition();
+    const Vec2 delta = to - from;
+    const float distanceSquared = delta.lengthSquared();
+    constexpr float kMaxPassDistance = 56.0f;
+    if (distanceSquared > kMaxPassDistance * kMaxPassDistance) {
+        sender.showInteractionMessage("Move closer to pass");
+        return false;
+    }
+
+    //æ²¿ä¸¤äººä¹‹é—´çš„è¿çº¿æ£€æŸ¥éšœç¢ï¼Œé˜²æ­¢éš”å¢™æˆ–éš”å·¥ä½é€’ç‰©
+    const float distance = std::sqrt(distanceSquared);
+    const int samples = std::max(1, static_cast<int>(std::ceil(distance / 8.0f)));
+    for (int i = 1; i < samples; ++i) {
+        const float t = static_cast<float>(i) / samples;
+        const Vec2 point = from + delta * t;
+        if (!map_->canOccupy(point, 1.0f, 1.0f)) {
+            sender.showInteractionMessage("Path blocked");
+            return false;
+        }
+    }
+
+    if (!sender.transferHeldItemTo(*receiver)) {
+        sender.showInteractionMessage("Cannot pass item");
+        return false;
+    }
+    return true;
 }
 
 bool GameScene::canPlayerOccupy(const Player& player, const Vec2& position) const {
-
-  //Ö»¼ì²éµØÉÏµÄÃğ»ğÆ÷£¬Ì¨ÉÏµÄÑØÓÃ²Ù×÷Ì¨Åö×²·¶Î§
-  if (_looseBottle && _map->isWalkable(_bottleRow, _bottleCol) &&
-      overlapsBottle(player, position, bottleCenter(*_map, _bottleRow, _bottleCol)))
-    return false;
-
-  for (auto* other : _players) {
-    if (other == &player) continue;
-    const Vec2 delta = position - other->getPosition();
-    if (std::abs(delta.x) < player.collisionHalfWidth() + other->collisionHalfWidth() &&
-        std::abs(delta.y) < player.collisionHalfHeight() + other->collisionHalfHeight()) {
-      return false;
+    //åªæ£€æŸ¥åœ°ä¸Šçš„ç­ç«å™¨ï¼Œå°ä¸Šçš„æ²¿ç”¨æ“ä½œå°ç¢°æ’èŒƒå›´
+    if (looseBottle_ && map_->isWalkable(bottleRow_, bottleCol_) &&
+        overlapsBottle(player, position, bottleCenter(*map_, bottleRow_, bottleCol_))) {
+        return false;
     }
-  }
-  return true;
+
+    for (auto* other : players_) {
+        if (other == &player) {
+            continue;
+        }
+        const Vec2 delta = position - other->getPosition();
+        if (std::abs(delta.x) < player.collisionHalfWidth() + other->collisionHalfWidth() &&
+            std::abs(delta.y) < player.collisionHalfHeight() + other->collisionHalfHeight()) {
+            return false;
+        }
+    }
+    return true;
 }
 
 void GameScene::stopAllPlayers() {
-  for (auto *player : _players) player->resetMovementState();
+    for (auto* player : players_) {
+        player->resetMovementState();
+    }
 }
 
 void GameScene::resetPlayers() {
-  stopAllPlayers();
-  for (auto *player : _players) {
-    player->clearHeldItem();
-    player->setPosition(_map->getSpawnPosition(player->playerId()));
-  }
+    stopAllPlayers();
+    for (auto* player : players_) {
+        player->clearHeldItem();
+        player->setPosition(map_->getSpawnPosition(player->playerId()));
+    }
 }
 
 void GameScene::rebuildStations() {
-  if (_looseBottle)
-    _looseBottle->removeFromParent();
-  _looseBottle = nullptr;
-  _bottleRow = _bottleCol = -1;
-
-  // ÇåÀí¾ÉÍ¼Æ¬
-  for (auto &station : _stations) {
-
-    if (station.boxView) station.boxView->removeFromParent();
-    if (station.caption) station.caption->removeFromParent();
-    if (station.smoke) station.smoke->removeFromParent();
-    if (station.jet) station.jet->removeFromParent();
-    if (station.fireIcon) station.fireIcon->removeFromParent();
-    if (station.extinguisherIcon) station.extinguisherIcon->removeFromParent();
-    if (station.progressBar) station.progressBar->removeFromParent();
-    if (station.baseSprite)
-      station.baseSprite->removeFromParent();
-
-    if (station.itemSprite)
-      station.itemSprite->removeFromParent();
-
-    if (station.plateView)
-      station.plateView->removeFromParent();
-  }
-
-  _stations.clear();
-  _plates = std::make_unique<kitchen::PlateCycle>(_map->getCurrentLevel() == 1 ? 4 : 5);
-
-  for (int row = 0; row < KitchenMap::ROWS; ++row) {
-
-    for (int col = 0; col < KitchenMap::COLS; ++col) {
-
-      const char tile = _map->getTile(row, col);
-
-      StationSlot slot;
-
-      slot.row = row;
-      slot.col = col;
-      slot.type = tile;
-
-      if (tile == 'E') {
-        slot.extinguisherIcon = fireart::make(fireart::Loaded, .33f);
-        if (slot.extinguisherIcon) {
-          slot.extinguisherIcon->setAnchorPoint(Vec2(.5f, 0));
-          slot.extinguisherIcon->setPosition(_map->tileToPosition(row, col) - Vec2(0, 32));
-          _world->addChild(slot.extinguisherIcon, 7);
-        }
-        _stations.push_back(std::move(slot));
-        continue;
-      }
-
-      std::string basePath;
-      std::string initialItemPath;
-
-      // ´´½¨Ô­ÓĞÂß¼­¶ÔÏó
-      switch (tile) {
-
-      case 'L':
-        slot.source = std::make_unique<kitchen::IngredientSource>(
-            kitchen::FoodType::Lettuce);
-
-        basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
-        initialItemPath = "KitchenArt/Food/lettuce_raw.png";
-        break;
-
-      case 'T':
-        slot.source = std::make_unique<kitchen::IngredientSource>(
-            kitchen::FoodType::Tomato);
-
-        basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
-        initialItemPath = "KitchenArt/Food/tomato_raw.png";
-        break;
-
-      case 'M':
-        slot.source = std::make_unique<kitchen::IngredientSource>(
-            kitchen::FoodType::Meat);
-
-        basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
-        initialItemPath = "KitchenArt/Food/beef_raw.png";
-        break;
-
-      case 'P':
-        basePath = "KitchenArt/Stations/rack_new.png";
-        break;
-
-      case 'C':
-        slot.cutting = std::make_unique<kitchen::CuttingStation>();
-
-        basePath = "KitchenArt/Stations/cutting_board.png";
-        break;
-
-      case 'H':
-        slot.stove = std::make_unique<kitchen::Stove>();
-
-        basePath = "KitchenArt/Stations/stove_off.png";
-        break;
-
-      case 'K':
-        slot.packing = std::make_unique<kitchen::PackingStation>();
-        basePath = "KitchenArt/Stations/counter_single.png";
-        break;
-      case 'X':
-        basePath = "KitchenArt/Stations/serving_pass.png";
-        break;
-      case 'V':
-      case 'B':
-      case 'A': {
-        if (tile != 'V') slot.worktop = std::make_unique<kitchen::Worktop>();
-        auto counter = [](char c) { return c == 'B' || c == 'A' || c == 'V'; };
-        const bool left = counter(_map->getTile(row, col-1));
-        const bool right = counter(_map->getTile(row, col+1));
-        const char* part = left ? (right ? "middle" : "right") : (right ? "left" : "single");
-        basePath = std::string("KitchenArt/Stations/counter_") + part + ".png";
-        break;
-      }
-
-      case 'G':
-        slot.trash = std::make_unique<kitchen::TrashBin>();
-
-        basePath = "KitchenArt/Stations/trash_bin.png";
-        break;
-
-      case 'W':
-        basePath = "KitchenArt/Stations/sink_new.png";
-        break;
-      case 'D':
-        basePath = "KitchenArt/Stations/return_new.png";
-        break;
-      case 'O':
-        basePath = "KitchenArt/Stations/serving_pass.png";
-        break;
-
-      default:
-        continue;
-      }
-
-      const Vec2 center = _map->tileToPosition(row, col);
-
-      // ================================
-      // 1. ÉèÊ©µ×Í¼
-      // ================================
-
-      // Use the visible bounds of each transparent sprite as the tile.
-      const bool topOnly = hideCabinet(*_map, row, col);
-      slot.baseSprite = Sprite::create(basePath);
-      if (slot.baseSprite) {
-        if (topOnly) showTopOnly(slot.baseSprite);
-        if (tile == 'P') slot.baseSprite->setTextureRect(Rect(89,94,1077,1093));
-        if (tile == 'W') slot.baseSprite->setTextureRect(Rect(166,108,922,1078));
-        if (tile == 'D') slot.baseSprite->setTextureRect(Rect(110,82,1034,1102));
-        const Size size = slot.baseSprite->getContentSize();
-
-        // Fit the sprite canvas to one tile without changing collision or player scale.
-        slot.baseSprite->setScaleX(KitchenMap::TILE_SIZE / size.width);
-        slot.baseSprite->setScaleY(KitchenMap::TILE_SIZE / size.height);
-
-        slot.baseSprite->setAnchorPoint(Vec2(0.5f, 0.5f));
-
-        slot.baseSprite->setPosition(center);
-
-        _world->addChild(slot.baseSprite, 5);
-        if (tile == 'K' || tile == 'X') {
-          const bool pack = tile == 'K';
-          auto icon = DrawNode::create();
-          auto rect = [icon](float x,float y,float w,float h,Color4B color) {
-            icon->drawSolidRect(Vec2(x,y),Vec2(x+w,y+h),Color4F(color));
-          };
-          const Color4B ink(59,38,47,255), gold(254,186,86,255), paper(255,230,174,255);
-          if (!pack) {
-            rect(25,49,14,9,ink);
-            rect(28,49,8,6,paper);
-          }
-          rect(16,26,32,25,ink);
-          rect(19,29,26,19,gold);
-          if (pack) {
-            rect(19,29,26,8,{197,111,55,255});
-            rect(29,34,6,14,paper);
-          } else {
-            rect(23,37,15,4,ink);
-            rect(34,34,5,10,ink);
-            rect(39,37,3,4,ink);
-          }
-          rect(4,4,56,19,ink);
-          rect(5,21,54,2,gold);
-          auto label = Label::createWithTTF(pack ? "PACK" : "TO GO","fonts/arial.ttf",12);
-          label->setPosition(32,13);
-          label->setTextColor(paper);
-          icon->addChild(label);
-          icon->setScaleX(size.width/64.f);
-          icon->setScaleY(size.height/64.f);
-          slot.baseSprite->addChild(icon);
-        }
-
-      } else {
-
-        CCLOG("Cannot create station: %s", basePath.c_str());
-      }
-
-      // ================================
-      // 2. ´´½¨Ì¨ÃæÎïÆ·Í¼Æ¬
-      // ================================
-
-      slot.itemSprite = Sprite::create("KitchenArt/Items/plate.png");
-
-      if (slot.itemSprite) {
-
-        slot.itemSprite->setScale(2.0f);
-
-        //Ö»Â¶³öÌ¨ÃæÊ±£¬Ê³²ÄºÍ²ÍÅÌ¶¼·ÅÔÚ¸ñ×ÓÖĞ¼ä
-        slot.itemSprite->setPosition(center + Vec2(0, topOnly ? 0 : 9));
-
-        slot.itemSprite->setVisible(false);
-
-        _world->addChild(slot.itemSprite, 6);
-      }
-
-      if (tile == 'W') {
-        auto badge = Label::createWithTTF("", "fonts/arial.ttf", 13);
-        badge->enableOutline(Color4B(25,33,48,255), 2);
-        badge->setPosition(center + Vec2(0,-17));
-        _world->addChild(badge,8);
-        slot.caption = badge;
-      }
-      if (slot.worktop || slot.packing) {
-        slot.boxView = kitchen::BoxView::create();
-        slot.boxView->setPosition(center + Vec2(0, topOnly ? 0 : 14));
-        _world->addChild(slot.boxView,8);
-      }
-      if (slot.worktop || slot.packing || tile == 'P' || tile == 'D') {
-        slot.plateView = kitchen::PlateView::create();
-        if (slot.plateView) {
-          slot.plateView->setPosition(center + Vec2(0, topOnly ? 0 : 16));
-          _world->addChild(slot.plateView, 7);
-        }
-      }
-
-      // ±£´æÉèÊ©
-      if (slot.cutting || slot.stove || slot.packing || tile == 'W') {
-        slot.progressBar = kitchen::StationProgressBar::create();
-        if (slot.progressBar) {
-          slot.progressBar->setScale(3.0f);
-          slot.progressBar->setPosition(center + Vec2(0, 29));
-          _world->addChild(slot.progressBar, 12);
-        }
-      }
-
-      if (slot.stove) {
-        auto effect = [&](int frame, float scale, int z) {
-          auto icon = fireart::make(frame, scale);
-          if (icon) {
-            icon->setVisible(false);
-            _world->addChild(icon, z);
-          }
-          return icon;
-        };
-
-        //ËùÓĞ¹Ø¿¨¶¼ÄÜÃ°ÑÌ£¬Ö»ÓĞµÚ¶ş¹Ø»áÆğ»ğ
-        slot.smoke = effect(fireart::Light, .16f, 9);
-        if (_map->getCurrentLevel() == 2) {
-          slot.fireIcon = effect(fireart::Flame, .21f, 11);
-          slot.jet = effect(fireart::Foam, .18f, 13);
-          if (slot.fireIcon)
-            slot.fireIcon->setPosition(center + Vec2(0, 15));
-          if (slot.jet)
-            slot.jet->setAnchorPoint(Vec2(0, .5f));
-        }
-      }
-      _stations.push_back(std::move(slot));
+    if (looseBottle_) {
+        looseBottle_->removeFromParent();
     }
-  }
+    looseBottle_ = nullptr;
+    bottleRow_ = bottleCol_ = -1;
 
-  // ³õÊ¼»¯Í¼Æ¬×´Ì¬
-  updateStationVisuals();
+    //æ¸…ç†æ—§å›¾ç‰‡
+    for (auto& station : stations_) {
+        if (station.boxView) {
+            station.boxView->removeFromParent();
+        }
+        if (station.caption) {
+            station.caption->removeFromParent();
+        }
+        if (station.smoke) {
+            station.smoke->removeFromParent();
+        }
+        if (station.jet) {
+            station.jet->removeFromParent();
+        }
+        if (station.fireIcon) {
+            station.fireIcon->removeFromParent();
+        }
+        if (station.extinguisherIcon) {
+            station.extinguisherIcon->removeFromParent();
+        }
+        if (station.progressBar) {
+            station.progressBar->removeFromParent();
+        }
+        if (station.baseSprite) {
+            station.baseSprite->removeFromParent();
+        }
 
-  CCLOG("Kitchen stations initialized: %d", static_cast<int>(_stations.size()));
+        if (station.itemSprite) {
+            station.itemSprite->removeFromParent();
+        }
+
+        if (station.plateView) {
+            station.plateView->removeFromParent();
+        }
+    }
+
+    stations_.clear();
+    plates_ = std::make_unique<kitchen::PlateCycle>(map_->getCurrentLevel() == 1 ? 4 : 5);
+
+    for (int row = 0; row < KitchenMap::kRows; ++row) {
+        for (int col = 0; col < KitchenMap::kCols; ++col) {
+            const char tile = map_->getTile(row, col);
+
+            StationSlot slot;
+
+            slot.row = row;
+            slot.col = col;
+            slot.type = tile;
+
+            if (tile == 'E') {
+                slot.extinguisherIcon = fireart::make(fireart::Loaded, .33f);
+                if (slot.extinguisherIcon) {
+                    slot.extinguisherIcon->setAnchorPoint(Vec2(.5f, 0));
+                    slot.extinguisherIcon->setPosition(map_->tileToPosition(row, col) -
+                                                       Vec2(0, 32));
+                    world_->addChild(slot.extinguisherIcon, 7);
+                }
+                stations_.push_back(std::move(slot));
+                continue;
+            }
+
+            std::string basePath;
+            std::string initialItemPath;
+
+            //åˆ›å»ºåŸæœ‰é€»è¾‘å¯¹è±¡
+            switch (tile) {
+                case 'L':
+                    slot.source =
+                        std::make_unique<kitchen::IngredientSource>(kitchen::FoodType::Lettuce);
+
+                    basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
+                    initialItemPath = "KitchenArt/Food/lettuce_raw.png";
+                    break;
+
+                case 'T':
+                    slot.source =
+                        std::make_unique<kitchen::IngredientSource>(kitchen::FoodType::Tomato);
+
+                    basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
+                    initialItemPath = "KitchenArt/Food/tomato_raw.png";
+                    break;
+
+                case 'M':
+                    slot.source =
+                        std::make_unique<kitchen::IngredientSource>(kitchen::FoodType::Meat);
+
+                    basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
+                    initialItemPath = "KitchenArt/Food/beef_raw.png";
+                    break;
+
+                case 'P':
+                    basePath = "KitchenArt/Stations/rack_new.png";
+                    break;
+
+                case 'C':
+                    slot.cutting = std::make_unique<kitchen::CuttingStation>();
+
+                    basePath = "KitchenArt/Stations/cutting_board.png";
+                    break;
+
+                case 'H':
+                    slot.stove = std::make_unique<kitchen::Stove>();
+
+                    basePath = "KitchenArt/Stations/stove_off.png";
+                    break;
+
+                case 'K':
+                    slot.packing = std::make_unique<kitchen::PackingStation>();
+                    basePath = "KitchenArt/Stations/counter_single.png";
+                    break;
+                case 'X':
+                    basePath = "KitchenArt/Stations/serving_pass.png";
+                    break;
+                case 'V':
+                case 'B':
+                case 'A': {
+                    if (tile != 'V') {
+                        slot.worktop = std::make_unique<kitchen::Worktop>();
+                    }
+                    auto counter = [](char c) {
+                        return c == 'B' || c == 'A' || c == 'V';
+                    };
+                    const bool left = counter(map_->getTile(row, col - 1));
+                    const bool right = counter(map_->getTile(row, col + 1));
+                    const char* part =
+                        left ? (right ? "middle" : "right") : (right ? "left" : "single");
+                    basePath = std::string("KitchenArt/Stations/counter_") + part + ".png";
+                    break;
+                }
+
+                case 'G':
+                    slot.trash = std::make_unique<kitchen::TrashBin>();
+
+                    basePath = "KitchenArt/Stations/trash_bin.png";
+                    break;
+
+                case 'W':
+                    basePath = "KitchenArt/Stations/sink_new.png";
+                    break;
+                case 'D':
+                    basePath = "KitchenArt/Stations/return_new.png";
+                    break;
+                case 'O':
+                    basePath = "KitchenArt/Stations/serving_pass.png";
+                    break;
+
+                default:
+                    continue;
+            }
+
+            const Vec2 center = map_->tileToPosition(row, col);
+
+            //1. è®¾æ–½åº•å›¾
+            //æŒ‰è´´å›¾çš„å¯è§éƒ¨åˆ†å¯¹é½æ ¼å­
+            const bool topOnly = hideCabinet(*map_, row, col);
+            slot.baseSprite = Sprite::create(basePath);
+            if (slot.baseSprite) {
+                if (topOnly) {
+                    showTopOnly(slot.baseSprite);
+                }
+                if (tile == 'P') {
+                    slot.baseSprite->setTextureRect(Rect(89, 94, 1077, 1093));
+                }
+                if (tile == 'W') {
+                    slot.baseSprite->setTextureRect(Rect(166, 108, 922, 1078));
+                }
+                if (tile == 'D') {
+                    slot.baseSprite->setTextureRect(Rect(110, 82, 1034, 1102));
+                }
+                const Size size = slot.baseSprite->getContentSize();
+
+                //åªç¼©æ”¾å·¥ä½è´´å›¾ï¼Œç¢°æ’èŒƒå›´å’Œäººç‰©å¤§å°ä¿æŒä¸å˜
+                slot.baseSprite->setScaleX(KitchenMap::kTileSize / size.width);
+                slot.baseSprite->setScaleY(KitchenMap::kTileSize / size.height);
+
+                slot.baseSprite->setAnchorPoint(Vec2(0.5f, 0.5f));
+
+                slot.baseSprite->setPosition(center);
+
+                world_->addChild(slot.baseSprite, 5);
+                if (tile == 'K' || tile == 'X') {
+                    const bool pack = tile == 'K';
+                    auto icon = DrawNode::create();
+                    auto rect = [icon](float x, float y, float w, float h, Color4B color) {
+                        icon->drawSolidRect(Vec2(x, y), Vec2(x + w, y + h), Color4F(color));
+                    };
+                    const Color4B ink(59, 38, 47, 255), gold(254, 186, 86, 255),
+                        paper(255, 230, 174, 255);
+                    if (!pack) {
+                        rect(25, 49, 14, 9, ink);
+                        rect(28, 49, 8, 6, paper);
+                    }
+                    rect(16, 26, 32, 25, ink);
+                    rect(19, 29, 26, 19, gold);
+                    if (pack) {
+                        rect(19, 29, 26, 8, {197, 111, 55, 255});
+                        rect(29, 34, 6, 14, paper);
+                    } else {
+                        rect(23, 37, 15, 4, ink);
+                        rect(34, 34, 5, 10, ink);
+                        rect(39, 37, 3, 4, ink);
+                    }
+                    rect(4, 4, 56, 19, ink);
+                    rect(5, 21, 54, 2, gold);
+                    auto label =
+                        Label::createWithTTF(pack ? "PACK" : "TO GO", "fonts/arial.ttf", 12);
+                    label->setPosition(32, 13);
+                    label->setTextColor(paper);
+                    icon->addChild(label);
+                    icon->setScaleX(size.width / 64.f);
+                    icon->setScaleY(size.height / 64.f);
+                    slot.baseSprite->addChild(icon);
+                }
+
+            } else {
+                CCLOG("Cannot create station: %s", basePath.c_str());
+            }
+
+            //2. åˆ›å»ºå°é¢ç‰©å“å›¾ç‰‡
+            slot.itemSprite = Sprite::create("KitchenArt/Items/plate.png");
+
+            if (slot.itemSprite) {
+                slot.itemSprite->setScale(2.0f);
+
+                //åªéœ²å‡ºå°é¢æ—¶ï¼Œé£Ÿæå’Œé¤ç›˜éƒ½æ”¾åœ¨æ ¼å­ä¸­é—´
+                slot.itemSprite->setPosition(center + Vec2(0, topOnly ? 0 : 9));
+
+                slot.itemSprite->setVisible(false);
+
+                world_->addChild(slot.itemSprite, 6);
+            }
+
+            if (tile == 'W') {
+                auto badge = Label::createWithTTF("", "fonts/arial.ttf", 13);
+                badge->enableOutline(Color4B(25, 33, 48, 255), 2);
+                badge->setPosition(center + Vec2(0, -17));
+                world_->addChild(badge, 8);
+                slot.caption = badge;
+            }
+            if (slot.worktop || slot.packing) {
+                slot.boxView = kitchen::BoxView::create();
+                slot.boxView->setPosition(center + Vec2(0, topOnly ? 0 : 14));
+                world_->addChild(slot.boxView, 8);
+            }
+            if (slot.worktop || slot.packing || tile == 'P' || tile == 'D') {
+                slot.plateView = kitchen::PlateView::create();
+                if (slot.plateView) {
+                    slot.plateView->setPosition(center + Vec2(0, topOnly ? 0 : 16));
+                    world_->addChild(slot.plateView, 7);
+                }
+            }
+
+            //ä¿å­˜è®¾æ–½
+            if (slot.cutting || slot.stove || slot.packing || tile == 'W') {
+                slot.progressBar = kitchen::StationProgressBar::create();
+                if (slot.progressBar) {
+                    slot.progressBar->setScale(3.0f);
+                    slot.progressBar->setPosition(center + Vec2(0, 29));
+                    world_->addChild(slot.progressBar, 12);
+                }
+            }
+
+            if (slot.stove) {
+                auto effect = [&](int frame, float scale, int z) {
+                    auto icon = fireart::make(frame, scale);
+                    if (icon) {
+                        icon->setVisible(false);
+                        world_->addChild(icon, z);
+                    }
+                    return icon;
+                };
+
+                //æ‰€æœ‰å…³å¡éƒ½èƒ½å†’çƒŸï¼Œåªæœ‰ç¬¬äºŒå…³ä¼šèµ·ç«
+                slot.smoke = effect(fireart::Light, .16f, 9);
+                if (map_->getCurrentLevel() == 2) {
+                    slot.fireIcon = effect(fireart::Flame, .21f, 11);
+                    slot.jet = effect(fireart::Foam, .18f, 13);
+                    if (slot.fireIcon) {
+                        slot.fireIcon->setPosition(center + Vec2(0, 15));
+                    }
+                    if (slot.jet) {
+                        slot.jet->setAnchorPoint(Vec2(0, .5f));
+                    }
+                }
+            }
+            stations_.push_back(std::move(slot));
+        }
+    }
+
+    //åˆå§‹åŒ–å›¾ç‰‡çŠ¶æ€
+    updateStationVisuals();
+
+    CCLOG("Kitchen stations initialized: %d", static_cast<int>(stations_.size()));
 }
 
 void GameScene::updateStationVisuals() {
+    using kitchen::HeatState;
 
-  using kitchen::HeatState;
+    for (auto& station : stations_) {
+        std::string basePath;
+        std::string itemPath;
+        if (station.stove) {
+            auto& stove = *station.stove;
+            const auto food = stove.food();
+            const bool burning = stove.isOnFire();
+            const bool burnt = food && food->heatState() == kitchen::HeatState::Burnt;
+            const Vec2 center = map_->tileToPosition(station.row, station.col);
 
-  for (auto &station : _stations) {
+            if (station.progressBar) {
+                station.progressBar->refresh(stove, map_->getCurrentLevel() == 2);
+            }
 
-    std::string basePath;
-    std::string itemPath;
-    if (station.stove) {
-      auto& stove = *station.stove;
-      const auto food = stove.food();
-      const bool burning = stove.isOnFire();
-      const bool burnt = food && food->heatState() == kitchen::HeatState::Burnt;
-      const Vec2 center = _map->tileToPosition(station.row, station.col);
+            if (station.fireIcon) {
+                station.fireIcon->setVisible(burning);
+                if (burning) {
+                    station.fireIcon->setTextureRect(fireart::region(
+                        fireart::Flame + static_cast<int>(station.effectTime * 8) % 4));
+                }
+            }
 
-      if (station.progressBar)
-        station.progressBar->refresh(stove, _map->getCurrentLevel() == 2);
+            //çƒ§ç„¦å‰3ç§’å†’æµ…çƒŸï¼Œçƒ§ç„¦åæ”¹ä¸ºæµ“çƒŸ
+            if (auto smoke = station.smoke) {
+                bool heavy = burnt && !stove.extinguished();
+                bool light = food && !burnt && stove.elapsedSeconds() >= 12;
+                smoke->setVisible(heavy || light || station.mist > 0);
 
-      if (station.fireIcon) {
-        station.fireIcon->setVisible(burning);
-        if (burning)
-          station.fireIcon->setTextureRect(
-              fireart::region(fireart::Flame + int(station.effectTime * 8) % 4));
-      }
+                if (smoke->isVisible()) {
+                    float phase = std::fmod(station.effectTime, 1.f);
+                    smoke->setTextureRect(fireart::region((heavy ? fireart::Dark : fireart::Light) +
+                                                          static_cast<int>(phase * 4)));
+                    smoke->setScale(heavy ? .155f : .125f);
+                    smoke->setPosition(center + Vec2(0, (burning ? 45.f : 23.f) + phase * 13));
+                    smoke->setOpacity((heavy ? 215 : 175) * (1 - phase * .4f) *
+                                      (station.mist > 0 ? station.mist : 1.f));
+                }
+            }
 
-      //ÉÕ½¹Ç°3ÃëÃ°Ç³ÑÌ£¬ÉÕ½¹ºó¸ÄÎªÅ¨ÑÌ
-      if (auto smoke = station.smoke) {
-        bool heavy = burnt && !stove.extinguished();
-        bool light = food && !burnt && stove.elapsedSeconds() >= 12;
-        smoke->setVisible(heavy || light || station.mist > 0);
-
-        if (smoke->isVisible()) {
-          float phase = std::fmod(station.effectTime, 1.f);
-          smoke->setTextureRect(
-              fireart::region((heavy ? fireart::Dark : fireart::Light) + int(phase * 4)));
-          smoke->setScale(heavy ? .155f : .125f);
-          smoke->setPosition(center + Vec2(0, (burning ? 45.f : 23.f) + phase * 13));
-          smoke->setOpacity((heavy ? 215 : 175) * (1 - phase * .4f) *
-                            (station.mist > 0 ? station.mist : 1.f));
+            //ç­ç«åçš„ç¬¬ä¸€ç§’å…ˆå–·æ³¡æ²«ï¼Œå†è®©æ®‹çƒŸæ…¢æ…¢æ¶ˆæ•£
+            if (auto jet = station.jet) {
+                jet->setVisible(station.mist > .56f);
+                if (jet->isVisible()) {
+                    jet->setTextureRect(fireart::region(
+                        fireart::Foam + std::min(3, static_cast<int>((1 - station.mist) * 9))));
+                    jet->setOpacity(std::min(255.f, (station.mist - .56f) * 2100));
+                }
+            }
         }
-      }
-
-      //Ãğ»ğºóµÄµÚÒ»ÃëÏÈÅçÅİÄ­£¬ÔÙÈÃ²ĞÑÌÂıÂıÏûÉ¢
-      if (auto jet = station.jet) {
-        jet->setVisible(station.mist > .56f);
-        if (jet->isVisible()) {
-          jet->setTextureRect(
-              fireart::region(fireart::Foam + std::min(3, int((1 - station.mist) * 9))));
-          jet->setOpacity(std::min(255.f, (station.mist - .56f) * 2100));
+        if (station.type == 'P' && station.plateView) {
+            station.plateView->stack(plates_->clean.available(), false);
         }
-      }
-    }
-    if (station.type == 'P' && station.plateView)
-      station.plateView->stack(_plates->clean.available(), false);
-    if (station.type == 'D' && station.plateView)
-      station.plateView->stack(_plates->returns.returned(), true);
-    if (station.caption) {
-      const std::string label = _plates->sink.waiting() ? std::to_string(_plates->sink.waiting()) : "";
-      if (station.progressBar) station.progressBar->refresh(_plates->sink);
-      if (station.caption->getString() != label) station.caption->setString(label);
-    }
-
-    // ================================
-    // 1. ÈıÖÖÊ³²ÄÏä
-    // ================================
-
-    if (station.type == 'L') {
-      itemPath = "KitchenArt/Food/lettuce_raw.png";
-    } else if (station.type == 'T') {
-      itemPath = "KitchenArt/Food/tomato_raw.png";
-    } else if (station.type == 'M') {
-      itemPath = "KitchenArt/Food/beef_raw.png";
-    }
-
-    // ================================
-    // 2. ÇĞ²Ë°å
-    // ================================
-
-    if (station.cutting) {
-
-      const kitchen::Food *food = station.cutting->food();
-
-      if (food != nullptr) {
-
-        basePath = (food->isCut() || station.cutting->isCutting())
-                       ? "KitchenArt/Stations/cutting_board_chop.png"
-                       : "KitchenArt/Stations/cutting_board.png";
-
-        itemPath = kitchen::foodImagePath(*food);
-
-      } else {
-
-        basePath = "KitchenArt/Stations/cutting_board.png";
-      }
-    }
-
-    // ================================
-    // 3. ÔîÌ¨
-    // ================================
-
-    if (station.stove) {
-
-      const kitchen::Food *food = station.stove->food();
-
-      if (food == nullptr) {
-
-        basePath = "KitchenArt/Stations/stove_off.png";
-
-      } else {
-
-        const double elapsed = station.stove->elapsedSeconds();
-
-        if (food->heatState() == HeatState::Burnt) {
-
-          // Ä¿Ç°ËØ²ÄÃ»ÓĞµ¥¶ÀµÄÉÕ½¹ÔîÌ¨
-          basePath = "KitchenArt/Stations/stove_on_3.png";
-
-        } else if (food->heatState() == HeatState::Cooked) {
-
-          basePath = "KitchenArt/Stations/stove_on_3.png";
-
-        } else if (elapsed < 2.0) {
-
-          basePath = "KitchenArt/Stations/stove_on_1.png";
-
-        } else if (elapsed < 4.0) {
-
-          basePath = "KitchenArt/Stations/stove_on_2.png";
-
-        } else {
-
-          basePath = "KitchenArt/Stations/stove_on_3.png";
+        if (station.type == 'D' && station.plateView) {
+            station.plateView->stack(plates_->returns.returned(), true);
+        }
+        if (station.caption) {
+            const std::string label =
+                plates_->sink.waiting() ? std::to_string(plates_->sink.waiting()) : "";
+            if (station.progressBar) {
+                station.progressBar->refresh(plates_->sink);
+            }
+            if (station.caption->getString() != label) {
+                station.caption->setString(label);
+            }
         }
 
-        itemPath = kitchen::foodImagePath(*food);
-      }
-    }
-
-    // ================================
-    // 4. ²Ù×÷Ì¨ºÍ×°ÅäÌ¨
-    // ================================
-
-    if (station.boxView)
-      station.boxView->refresh(station.packing ? station.packing->ready() : station.box.get());
-    if (station.packing) {
-      if (station.plateView) station.plateView->refresh(station.packing->plate());
-      if (station.progressBar) station.progressBar->refresh(*station.packing);
-    }
-    if (station.worktop) {
-      if (station.plateView) {
-        if (station.worktop->stacked()) station.plateView->stack(station.worktop->stacked(),true);
-        else station.plateView->refresh(station.worktop->plate());
-      }
-      if (const auto* food = station.worktop->food()) {
-        itemPath = kitchen::foodImagePath(*food);
-      }
-    }
-
-    // ================================
-    // 5. ¸üĞÂÉèÊ©µ×Í¼
-    // ================================
-
-    if (!basePath.empty() && station.baseSprite != nullptr &&
-        station.currentBasePath != basePath) {
-
-      if (setSpriteImage(station.baseSprite, basePath)) {
-
-        //ÇĞ²Ë»ò¼ÓÈÈÊ±»áÇĞ»»ÕûÕÅÌùÍ¼£¬»»ÍêºóÈÔÈ»Ö»ÏÔÊ¾Ì¨Ãæ
-        if (hideCabinet(*_map, station.row, station.col))
-          showTopOnly(station.baseSprite);
-        station.currentBasePath = basePath;
-      }
-    }
-
-    // ================================
-    // 6. ¸üĞÂÌ¨ÃæÎïÆ·
-    // ================================
-
-    if (station.itemSprite != nullptr) {
-
-      if (!itemPath.empty()) {
-
-        if (station.currentItemPath != itemPath) {
-
-          if (setSpriteImage(station.itemSprite, itemPath)) {
-
-            station.currentItemPath = itemPath;
-          }
+        //1. ä¸‰ç§é£Ÿæç®±
+        if (station.type == 'L') {
+            itemPath = "KitchenArt/Food/lettuce_raw.png";
+        } else if (station.type == 'T') {
+            itemPath = "KitchenArt/Food/tomato_raw.png";
+        } else if (station.type == 'M') {
+            itemPath = "KitchenArt/Food/beef_raw.png";
         }
 
-        station.itemSprite->setVisible(true);
+        //2. åˆ‡èœæ¿
+        if (station.cutting) {
+            const kitchen::Food* food = station.cutting->food();
 
-      } else {
+            if (food != nullptr) {
+                basePath = (food->isCut() || station.cutting->isCutting())
+                               ? "KitchenArt/Stations/cutting_board_chop.png"
+                               : "KitchenArt/Stations/cutting_board.png";
 
-        station.itemSprite->setVisible(false);
+                itemPath = kitchen::foodImagePath(*food);
 
-        station.currentItemPath.clear();
-      }
+            } else {
+                basePath = "KitchenArt/Stations/cutting_board.png";
+            }
+        }
+
+        //3. ç¶å°
+        if (station.stove) {
+            const kitchen::Food* food = station.stove->food();
+
+            if (food == nullptr) {
+                basePath = "KitchenArt/Stations/stove_off.png";
+
+            } else {
+                const double elapsed = station.stove->elapsedSeconds();
+
+                if (food->heatState() == HeatState::Burnt) {
+                    //ç›®å‰ç´ ææ²¡æœ‰å•ç‹¬çš„çƒ§ç„¦ç¶å°
+                    basePath = "KitchenArt/Stations/stove_on_3.png";
+
+                } else if (food->heatState() == HeatState::Cooked) {
+                    basePath = "KitchenArt/Stations/stove_on_3.png";
+
+                } else if (elapsed < 2.0) {
+                    basePath = "KitchenArt/Stations/stove_on_1.png";
+
+                } else if (elapsed < 4.0) {
+                    basePath = "KitchenArt/Stations/stove_on_2.png";
+
+                } else {
+                    basePath = "KitchenArt/Stations/stove_on_3.png";
+                }
+
+                itemPath = kitchen::foodImagePath(*food);
+            }
+        }
+
+        //4. æ“ä½œå°å’Œè£…é…å°
+        if (station.boxView) {
+            station.boxView->refresh(station.packing ? station.packing->ready()
+                                                     : station.box.get());
+        }
+        if (station.packing) {
+            if (station.plateView) {
+                station.plateView->refresh(station.packing->plate());
+            }
+            if (station.progressBar) {
+                station.progressBar->refresh(*station.packing);
+            }
+        }
+        if (station.worktop) {
+            if (station.plateView) {
+                if (station.worktop->stacked()) {
+                    station.plateView->stack(station.worktop->stacked(), true);
+                } else {
+                    station.plateView->refresh(station.worktop->plate());
+                }
+            }
+            if (const auto* food = station.worktop->food()) {
+                itemPath = kitchen::foodImagePath(*food);
+            }
+        }
+
+        //5. æ›´æ–°è®¾æ–½åº•å›¾
+        if (!basePath.empty() && station.baseSprite != nullptr &&
+            station.currentBasePath != basePath) {
+            if (setSpriteImage(station.baseSprite, basePath)) {
+                //åˆ‡èœæˆ–åŠ çƒ­æ—¶ä¼šåˆ‡æ¢æ•´å¼ è´´å›¾ï¼Œæ¢å®Œåä»ç„¶åªæ˜¾ç¤ºå°é¢
+                if (hideCabinet(*map_, station.row, station.col)) {
+                    showTopOnly(station.baseSprite);
+                }
+                station.currentBasePath = basePath;
+            }
+        }
+
+        //6. æ›´æ–°å°é¢ç‰©å“
+        if (station.itemSprite != nullptr) {
+            if (!itemPath.empty()) {
+                if (station.currentItemPath != itemPath) {
+                    if (setSpriteImage(station.itemSprite, itemPath)) {
+                        station.currentItemPath = itemPath;
+                    }
+                }
+
+                station.itemSprite->setVisible(true);
+
+            } else {
+                station.itemSprite->setVisible(false);
+
+                station.currentItemPath.clear();
+            }
+        }
     }
-
-
-  }
 }
 
-// ================================
-// ²éÕÒÖ¸¶¨×ø±êµÄÉèÊ©
-// ================================
-GameScene::StationSlot *GameScene::findStation(int row, int col) {
-
-  for (auto &station : _stations) {
-    if (station.row == row && station.col == col) {
-      return &station;
-    }
-  }
-
-  return nullptr;
-}
-
-// ================================
-// Íæ¼Ò E ¼ü½»»¥
-// ================================
-static void playerCell(const Player& player, int& playerRow, int& playerCol) {
-  const Vec2 pos = player.getPosition();
-
-  playerCol =
-      static_cast<int>(std::floor(pos.x / KitchenMap::TILE_SIZE));
-
-  playerRow =
-      KitchenMap::ROWS - 1 -
-      static_cast<int>(std::floor(pos.y / KitchenMap::TILE_SIZE));
-}
-
-void GameScene::interactPlayer(Player &player) {
-  if (!hasRoundStarted() || _gamePaused) {
-    return;
-  }
-  // »ØºÏ½áÊøºó½ûÖ¹¼ÌĞøÊ¹ÓÃ³ø·¿ÉèÊ©»ò³ö²Í¡£
-  if (_roundFinished) {
-    player.showInteractionMessage("Round Finished!");
-    return;
-  }
-
-  if (!_map || !_plates || findPlayer(player.playerId()) != &player) {
-    return;
-  }
-  const int playerId = player.playerId();
-
-  // Íæ¼Ò×ø±ê
-  int playerRow, playerCol;
-  playerCell(player, playerRow, playerCol);
-
-  // ÃæÇ°¸ñ×Ó
-  int targetRow = playerRow;
-  int targetCol = playerCol;
-
-  switch (player.getFacing()) {
-
-  case Player::Facing::Up:
-    --targetRow;
-    break;
-
-  case Player::Facing::Down:
-    ++targetRow;
-    break;
-
-  case Player::Facing::Left:
-    --targetCol;
-    break;
-
-  case Player::Facing::Right:
-    ++targetCol;
-    break;
-  }
-
-  //×ßµ½Æ¿±ßÊ±ÈËÎïÖĞĞÄ¿ÉÄÜÒÑ¾­½øÁËÍ¬Ò»¸ñ£¬³¯ÏòÆ¿×ÓÈÔÈ»¿ÉÒÔ¼ñÆğ
-  if (_looseBottle && playerRow == _bottleRow && playerCol == _bottleCol) {
-    const Vec2 delta = bottleCenter(*_map, playerRow, playerCol) - player.getPosition();
-    const Vec2 facing(float(targetCol - playerCol), float(playerRow - targetRow));
-    if (delta.dot(facing) >= std::abs(delta.cross(facing))) {
-      targetRow = playerRow;
-      targetCol = playerCol;
-    }
-  }
-  const char tile = _map->getTile(targetRow, targetCol);
-  StationSlot *station = findStation(targetRow, targetCol);
-  for (auto &slot : _stations) {
-    if (!station || station == &slot) continue;
-
-    if (slot.packing) slot.packing->pause(playerId);
-    if (slot.cutting) slot.cutting->pause(playerId);
-  }
-
-  auto &heldFood = player.heldFoodRef();
-  auto &heldPlate = player.heldPlateRef();
-  if (station && tile != 'W') _plates->sink.pause(playerId);
-  auto& stack = player.dirtyStack();
-  auto& box = player.heldBox();
-  auto report = [&](const char* text) {
-    player.refreshHeldItemView();
-    player.showInteractionMessage(text);
-    updateStationVisuals();
-  };
-  // µØÉÏºÍÌ¨ÉÏµÄÃğ»ğÆ÷¹²ÓÃÒ»·İÎ»ÖÃ£¬¼ñ×ßºó²ÅÌÚ³öÕâÒ»¸ñ
-  if (_looseBottle && targetRow == _bottleRow && targetCol == _bottleCol) {
-    if (!player.isHandsEmpty()) {
-      report("Empty your hands first");
-      return;
-    }
-
-    _looseBottle->removeFromParent();
-    _looseBottle = nullptr;
-    _bottleRow = _bottleCol = -1;
-    player.setExtinguisher(true);
-    report("Extinguisher picked up");
-    return;
-  }
-
-  if (station && tile == 'E') {
-    if (player.hasExtinguisher()) {
-      player.setExtinguisher(false);
-      if (station->extinguisherIcon)
-        station->extinguisherIcon->setTextureRect(fireart::region(fireart::Loaded));
-      report("Extinguisher returned");
-    } else {
-
-      //µØÉÏ¡¢Ì¨ÉÏºÍÁ½ÃûÍæ¼ÒÊÖÀï¹²ÓÃÒ»¸öÃğ»ğÆ÷
-      bool available = !_looseBottle;
-      for (const auto* other : _players) {
-        if (other->hasExtinguisher())
-          available = false;
-      }
-      if (!available) {
-        report(_looseBottle ? "Rack empty" : "Extinguisher in use");
-      } else if (!player.isHandsEmpty()) {
-        report("Empty your hands first");
-      } else {
-        player.setExtinguisher(true);
-        if (station->extinguisherIcon)
-          station->extinguisherIcon->setTextureRect(fireart::region(fireart::Rack));
-        report("Extinguisher picked up");
-      }
-    }
-    return;
-  }
-
-  if (player.hasExtinguisher()) {
-    if (station && station->stove && station->stove->tryExtinguish()) {
-      station->mist = 1;
-      station->spraying = playerId;
-      player.sprayPose(true);
-
-      //¸ù¾İÊÖ³ÖÎ»ÖÃºÍÔîÌ¨Î»ÖÃÈ·¶¨ÅİÄ­µÄ·½ÏòºÍ³¤¶È
-      if (auto jet = station->jet) {
-        Vec2 start = player.getPosition() + Vec2(0, 37);
-        Vec2 delta = _map->tileToPosition(station->row, station->col) + Vec2(0, 12) - start;
-        jet->setPosition(start);
-        jet->setRotation(-CC_RADIANS_TO_DEGREES(delta.getAngle()));
-        jet->setScaleX(delta.length() / 280.f);
-        jet->setScaleY(.14f);
-      }
-      report("Fire extinguished");
-    } else {
-      const bool floor = _map->isWalkable(targetRow, targetCol);
-      const auto* table = station ? station->worktop.get() : nullptr;
-      if (!floor && !table) {
-        report("Face an empty tile or counter");
-        return;
-      }
-      if (table && (table->food() || table->plate() || table->stacked() || station->box)) {
-        report("Counter occupied");
-        return;
-      }
-
-      //·ÅÏÂÇ°¼ì²éÁ½ÃûÍæ¼ÒµÄÅö×²·¶Î§£¬±ÜÃâ°ÑÈË¿¨×¡
-      const auto bottlePos = bottleCenter(*_map, targetRow, targetCol);
-      if (floor) {
-        for (auto* other : _players) {
-          if (overlapsBottle(*other, other->getPosition(), bottlePos)) {
-            report("Tile occupied");
-            return;
-          }
+//æŸ¥æ‰¾æŒ‡å®šåæ ‡çš„è®¾æ–½
+GameScene::StationSlot* GameScene::findStation(int row, int col) {
+    for (auto& station : stations_) {
+        if (station.row == row && station.col == col) {
+            return &station;
         }
-      }
-
-      auto* bottle = fireart::make(fireart::Bottle, .15f);
-      if (!bottle || _looseBottle) {
-        report("Cannot place here");
-        return;
-      }
-
-      _looseBottle = bottle;
-      _bottleRow = targetRow;
-      _bottleCol = targetCol;
-
-      if (floor) {
-        bottle->setAnchorPoint(Vec2(.5f, .5f));
-        bottle->setPosition(bottlePos);
-
-        //ÒõÓ°¸ú×ÅÆ¿×ÓÒ»ÆğÒÆ³ı
-        auto* shadow = DrawNode::create();
-        shadow->drawSolidCircle(Vec2::ZERO, 12.f, 0.f, 32, Color4F(.14f, .09f, .18f, .32f));
-        shadow->setScale(1.f / bottle->getScale(), .38f / bottle->getScale());
-        shadow->setPosition(bottle->getContentSize().width * .5f, 0);
-        bottle->addChild(shadow, -1);
-      } else {
-        const float lift = hideCabinet(*_map, targetRow, targetCol) ? 0.f : 14.f;
-        bottle->setPosition(_map->tileToPosition(targetRow, targetCol) + Vec2(0, lift));
-      }
-
-      _world->addChild(bottle, floor ? 4 : 8);
-      player.setExtinguisher(false);
-      report("Extinguisher placed");
-    }
-    return;
-  }
-
-  if (tile == 'X') {
-    if (!box) { report("Pack at PACK first"); return; }
-    if (applyDelivery(_orders.submitPlate(box->contents, true))) {
-      box.reset();
-      report("To go served!");
-    } else report("No to-go order");
-    return;
-  }
-  if (station && station->worktop && (box || station->box)) {
-    auto& top = *station->worktop;
-    if (station->box && player.isHandsEmpty()) {
-      box = std::move(station->box);
-      report("Take to TO GO");
-    } else if (box && !station->box && !top.food() && !top.plate() && !top.stacked()) {
-      station->box = std::move(box);
-      report("Box placed");
-    } else report("No space");
-    return;
-  }
-  if (box) {
-    if (tile == 'G') { box.reset(); report("Box discarded"); }
-    else report("Use TO GO");
-    return;
-  }
-  if (station && station->packing) {
-    auto& pack = *station->packing;
-    if (pack.ready()) {
-      if (player.isHandsEmpty() && pack.take(box)) report("Take to TO GO");
-      else report("Empty hands first");
-    } else if (pack.plate()) {
-      if (pack.operatorId() == playerId) report("Packing...");
-      else if (pack.operatorId()) report("Pack station busy");
-      else if (pack.start(playerId, player.isHandsEmpty())) report("Packing...");
-      else report("Empty hands first");
-    } else if (pack.place(heldPlate)) {
-      report(playerId == 1 ? "E: Start packing" : "K: Start packing");
-    } else report("Need plated dish");
-    return;
-  }
-  if (!stack.empty() && tile != 'D' && tile != 'W' && !(station && station->worktop)) {
-    player.showInteractionMessage("Take to sink");
-    return;
-  }
-  if (tile == 'W' || tile == 'D' || tile == 'P') {
-    const char* feedback;
-    if (tile == 'W') {
-      if (heldFood || heldPlate) {
-        feedback = "Hands full";
-      } else if (!stack.empty()) {
-        _plates->sink.load(stack);
-        feedback = playerId == 2 ? "K: Wash plates" : "E: Wash plates";
-      } else {
-        if (_plates->sink.start(playerId, player.isHandsEmpty())) {
-          feedback = "Washing...";
-        } else if (_plates->sink.washing()) {
-          feedback = _plates->sink.operatorId() == playerId
-              ? "Washing..." : "Sink occupied!";
-        } else {
-          feedback = "Bring dirty plates";
-        }
-      }
-    } else if (tile == 'D') {
-      feedback = (heldFood || heldPlate) ? "Hands full" : _plates->returns.collect(stack)
-          ? "Take to sink" : _plates->dining.pending() ? "Still dining" : "No dirty plates";
-    } else if (heldPlate) {
-      feedback = heldPlate->dirty() ? "Wash plate first" : _plates->clean.putBack(heldPlate)
-          ? "Plate returned" : "Empty plates only";
-    } else {
-      feedback = !_plates->clean.available() ? "No clean plates" : _plates->clean.tryTake(heldFood,heldPlate)
-          ? "Picked up plate" : "Cannot plate";
-    }
-    player.refreshHeldItemView();
-    player.showInteractionMessage(feedback);
-    updateStationVisuals();
-    return;
-  }
-  if (heldPlate && heldPlate->dirty() && station && !station->worktop) {
-    player.showInteractionMessage("Wash plate first");
-    return;
-  }
-
-  // ================================
-  // 1. ³ö²Í¿Ú
-  // ================================
-  if (tile == 'O') {
-
-    if (!heldPlate) {
-      player.showInteractionMessage("Need a Plate!");
-      return;
     }
 
-    if (servePlate(*heldPlate)) {
-      _plates->dining.served(heldPlate);
-      player.refreshHeldItemView();
-      player.showInteractionMessage("Order Served!");
-    } else {
-      player.showInteractionMessage("Delivery Failed!");
-    }
-
-    return;
-  }
-
-  // ================================
-  // 2. ²éÕÒ³ø·¿ÉèÊ©
-  // ================================
-
-
-  if (station == nullptr) {
-    player.showInteractionMessage("Nothing to interact!");
-    return;
-  }
-
-  // ================================
-  // 3. Ê³²ÄÈ¡ÁÏÌ¨
-  // ================================
-  if (station->source) {
-
-    if (station->source->tryTake(heldFood, heldPlate)) {
-
-      player.refreshHeldItemView();
-      player.showInteractionMessage("Picked up Ingredient!");
-    } else {
-      player.showInteractionMessage("Hands Full!");
-    }
-
-    return;
-  }
-
-  // ================================
-  // 4. ²ÍÅÌ¼Ü
-  // ================================
-  if (station->worktop) {
-
-    bool movingStack = !stack.empty() || station->worktop->stacked();
-    if (movingStack ? (!heldFood && !heldPlate && station->worktop->transferStack(stack))
-                    : station->worktop->tryInteract(heldFood, heldPlate)) {
-
-      player.refreshHeldItemView();
-      player.showInteractionMessage("Worktop Updated!");
-    } else {
-      player.showInteractionMessage("Cannot Use Worktop!");
-    }
-
-    return;
-  }
-
-  // ================================
-  // 6. ÇĞÅäÌ¨
-  // ================================
-  if (station->cutting) {
-    const int operatorId = station->cutting->operatorId();
-    if (operatorId != 0 && operatorId != playerId) {
-      player.showInteractionMessage("Board occupied!");
-      return;
-    }
-
-    // ÊÖÀïÄÃ×ÅÊ³²Ä£º·Åµ½ÇĞÅäÌ¨
-    if (heldFood) {
-
-      if (station->cutting->tryPlace(heldFood)) {
-        player.refreshHeldItemView();
-        player.showInteractionMessage("Food Placed!");
-      } else {
-        player.showInteractionMessage("Cannot Place Food!");
-      }
-
-      return;
-    }
-
-    // ÊÖÀïÄÃ×Å²ÍÅÌ
-    if (heldPlate) {
-      if (station->cutting->tryPlate(heldPlate)) {
-        player.refreshHeldItemView();
-        player.showInteractionMessage("Food Plated!");
-      } else if (!station->cutting->food()) {
-        player.showInteractionMessage("Board empty!");
-      } else if (station->cutting->isCutting()) {
-        player.showInteractionMessage("Still cutting!");
-      } else if (!station->cutting->food()->isCut()) {
-        player.showInteractionMessage("Cut first!");
-      } else if (heldPlate->size() >= kitchen::Plate::MaxFoodCount) {
-        player.showInteractionMessage("Plate full!");
-      } else {
-        player.showInteractionMessage("Cannot plate!");
-      }
-      return;
-    }
-
-    const kitchen::Food *food = station->cutting->food();
-
-    // ÒÑÇĞºÃµÄÊ³²Ä¿ÉÒÔÄÃ»Ø
-    if (food != nullptr && food->isCut()) {
-
-      if (station->cutting->tryTake(heldFood)) {
-        player.refreshHeldItemView();
-        player.showInteractionMessage("Food Ready!");
-      }
-
-      return;
-    }
-
-    // ¿ÕÊÖÊ±¿ªÊ¼ÇĞÅä
-    const bool resuming = station->cutting->isPaused();
-    if (station->cutting->tryStartCutting(playerId, player.isHandsEmpty())) {
-      player.showInteractionMessage(resuming ? "Resuming..." : "Cutting...");
-    } else if (station->cutting->isCutting()) {
-      player.showInteractionMessage("Cutting...");
-    } else {
-      player.showInteractionMessage("No Food to Cut!");
-    }
-
-    return;
-  }
-
-  // ================================
-  // 7. ÔîÌ¨
-  // ================================
-  if (station->stove) {
-      if (station->stove->isOnFire()) {
-          player.showInteractionMessage("Stove on fire!");
-          return;
-      }
-    // ÊÖ³ÖÊ³²Ä£º·ÅÈëÔîÌ¨
-    if (heldFood) {
-
-      if (station->stove->tryPlace(heldFood)) {
-        player.refreshHeldItemView();
-        player.showInteractionMessage("Cooking...");
-      } else {
-        player.showInteractionMessage("Cannot Cook This!");
-      }
-
-      return;
-    }
-
-    // A plate can supply an empty pot or collect its contents.
-    if (heldPlate) {
-      const auto* food = station->stove->food();
-      if (!food) {
-        if (station->stove->tryPlaceFromPlate(heldPlate)) {
-          player.refreshHeldItemView();
-          player.showInteractionMessage("Cooking...");
-        } else if (heldPlate->size() == 0) {
-          player.showInteractionMessage("Pot is empty!");
-        } else {
-          player.showInteractionMessage("Nothing to cook!");
-        }
-        return;
-      }
-
-      const auto heat = food->heatState();
-      if (heat == kitchen::HeatState::Unheated) {
-        player.showInteractionMessage("Still cooking!");
-      } else if (station->stove->tryPlate(heldPlate)) {
-        player.refreshHeldItemView();
-        player.showInteractionMessage(heat == kitchen::HeatState::Burnt
-                                          ? "Take to trash!" : "Food Plated!");
-      } else if (heat == kitchen::HeatState::Burnt) {
-        player.showInteractionMessage("Use empty plate!");
-      } else {
-        player.showInteractionMessage("Cannot plate!");
-      }
-      return;
-    }
-
-    if (station->stove->tryTakeBurnt(heldFood)) {
-      player.refreshHeldItemView();
-      player.showInteractionMessage("Take to trash!");
-    } else {
-      player.showInteractionMessage("Nothing to Collect!");
-    }
-
-    return;
-  }
-
-  // ================================
-  // 8. À¬»øÍ°
-  // ================================
-  if (station->trash) {
-
-    if (station->trash->tryDiscard(heldFood, heldPlate)) {
-
-      player.refreshHeldItemView();
-      player.showInteractionMessage("Discarded!");
-    } else {
-      player.showInteractionMessage("Nothing to Discard!");
-    }
-
-    return;
-  }
-
-  player.showInteractionMessage("Nothing to interact!");
-}
-
-// ================================
-// Ã¿Ö¡¸üĞÂ³ø·¿¼Ó¹¤
-// ================================
-
-void GameScene::update(float dt) {
-  if (!hasRoundStarted() || _gamePaused) {
-    return;
-  }
-  // »ØºÏ½áÊøºó¶³½áÇĞ²Ë¡¢Åëâ¿ºÍÉèÊ©×´Ì¬¡£
-  // ¹Ø¿¨ÇĞ»»ÓÉ¶ÀÁ¢¼üÅÌ¼àÌı´¦Àí£¬²»ÊÜ´ËÏŞÖÆ¡£
-  if (_roundFinished) {
-    return;
-  }
-
-  // ================================
-  // 1. ¸üĞÂÇĞ²ËºÍÅëâ¿Âß¼­
-  // ================================
-
-  if (_players.empty() || !_plates) return;
-
-  // Each player moves once. Collision queries use the other player's
-  // current position, so sequential moves cannot overlap or swap boxes.
-  for (auto *player : _players) player->update(dt);
-
-  const auto canContinue = [](Player *player, const StationSlot &slot) {
-    if (!player || !player->isHandsEmpty()) return false;
-    int row, col;
-    playerCell(*player, row, col);
-    return std::abs(slot.row - row) + std::abs(slot.col - col) == 1;
-  };
-
-  //ÈËÎïÀë¿ª¹¤Î»»òÊÖÀïÄÃÁË¶«Î÷Ê±ÔİÍ££¬»ØÀ´ºó°´½»»¥¼ü¼ÌĞø
-  const auto checkOperator = [this, &canContinue](kitchen::ManualStation& work,
-                                                  const StationSlot* slot,
-                                                  const char* message) -> Player* {
-    if (!work.isWorking()) return nullptr;
-
-    const int id = work.operatorId();
-    Player* player = findPlayer(id);
-    if (slot) {
-      if (canContinue(player, *slot)) return player;
-    } else {
-      //Ï´Íë³ØÓÉ³¡¾°¹²ÓÃ£¬¿¿½üÈÎÒâÒ»¸öË®³Ø¶¼¿ÉÒÔ¼ÌĞøÏ´
-      for (const auto& sink : _stations) {
-        if (sink.type == 'W' && canContinue(player, sink)) return player;
-      }
-    }
-
-
-    work.pause(id);
-    if (player) player->showInteractionMessage(message);
     return nullptr;
-  };
-
-  for (auto& slot : _stations) {
-    if (!slot.packing) continue;
-
-    Player* packer = checkOperator(*slot.packing, &slot, "Packing paused");
-    if (packer && slot.packing->update(dt, _plates->clean)) {
-      packer->showInteractionMessage(packer->playerId() == 1 ? "E: Take box" : "K: Take box");
-    }
-  }
-
-  //Á½ÃûÍæ¼Ò¹²ÓÃÏ´Íë³Ø£¬Ã¿Ö¡Ö»ÍÆ½øÒ»´ÎÏ´ÍëºÍ»¹ÅÌÊ±¼ä
-  Player* washer = checkOperator(_plates->sink, nullptr, "Wash paused");
-  const bool washing = _plates->sink.washing();
-  _plates->update(dt);
-  if (washing && !_plates->sink.washing() && washer &&
-      _plates->sink.waiting() == 0) {
-    washer->showInteractionMessage("Clean plates back on rack");
-  }
-
-  for (auto &station : _stations) {
-    if (station.cutting) {
-      checkOperator(*station.cutting, &station, "Cutting paused");
-      station.cutting->update(dt);
-      if (station.progressBar) station.progressBar->refresh(*station.cutting);
-    }
-
-    if (station.stove) {
-      const auto* foodBeforeUpdate = station.stove->food();
-      const bool wasBurnt =
-          foodBeforeUpdate && foodBeforeUpdate->heatState() == kitchen::HeatState::Burnt;
-
-      const bool wasOnFire = station.stove->isOnFire();
-      station.stove->update(dt, _map && _map->getCurrentLevel() == 2);
-
-      const auto* foodAfterUpdate = station.stove->food();
-
-      //Ö»ÔÚÊ³²Ä¸ÕÉÕ½¹µÄÕâÒ»Ö¡¿Û·Ö£¬·ÖÊı×îµÍÎª0
-      if (!wasBurnt && foodAfterUpdate &&
-          foodAfterUpdate->heatState() == kitchen::HeatState::Burnt) {
-        const int deduction = _score < 10 ? _score : 10;
-        _score -= deduction;
-        _burntPointsLost += deduction;
-        showScoreChange(-deduction, "Food burnt!");
-        _deliveryFeedback =
-            deduction ? "Food burnt | Score -" + std::to_string(deduction) : "Food burnt!";
-        refreshOrderLabel();
-      }
-      if (!wasOnFire && station.stove->isOnFire()) {
-        _deliveryFeedback = "Stove on fire!";
-        refreshOrderLabel();
-      }
-
-      //ÅçÉä½áÊøºó»Ö¸´ÊÖ³Ö×ËÊÆ£¬²ĞÑÌ¼ÌĞøÏûÉ¢
-      station.effectTime = std::fmod(station.effectTime + dt, 60.f);
-      station.mist = std::max(0.f, station.mist - dt);
-      if (station.spraying && station.mist <= .56f) {
-        if (auto p = findPlayer(station.spraying))
-          p->sprayPose(false);
-        station.spraying = 0;
-      }
-    }
-  }
-
-  // ================================
-  // 2. ¸ù¾İ×îĞÂ×´Ì¬Ë¢ĞÂÉèÊ©ÌùÍ¼
-  // ================================
-
-  updateStationVisuals();
 }
 
-// ================================
-// ÇĞ»»¹Ø¿¨
-// ================================
+//å¤„ç†ä¸¤åç©å®¶çš„å·¥ä½äº¤äº’
+static void playerCell(const Player& player, int& playerRow, int& playerCol) {
+    const Vec2 pos = player.getPosition();
 
+    playerCol = static_cast<int>(std::floor(pos.x / KitchenMap::kTileSize));
+
+    playerRow = KitchenMap::kRows - 1 - static_cast<int>(std::floor(pos.y / KitchenMap::kTileSize));
+}
+
+void GameScene::interactPlayer(Player& player) {
+    if (!hasRoundStarted() || gamePaused_) {
+        return;
+    }
+    //å›åˆç»“æŸåç¦æ­¢ç»§ç»­ä½¿ç”¨å¨æˆ¿è®¾æ–½æˆ–å‡ºé¤ã€‚
+    if (roundFinished_) {
+        player.showInteractionMessage("Round Finished!");
+        return;
+    }
+
+    if (!map_ || !plates_ || findPlayer(player.playerId()) != &player) {
+        return;
+    }
+    const int playerId = player.playerId();
+
+    //ç©å®¶åæ ‡
+    int playerRow, playerCol;
+    playerCell(player, playerRow, playerCol);
+
+    //é¢å‰æ ¼å­
+    int targetRow = playerRow;
+    int targetCol = playerCol;
+
+    switch (player.getFacing()) {
+        case Player::Facing::Up:
+            --targetRow;
+            break;
+
+        case Player::Facing::Down:
+            ++targetRow;
+            break;
+
+        case Player::Facing::Left:
+            --targetCol;
+            break;
+
+        case Player::Facing::Right:
+            ++targetCol;
+            break;
+    }
+
+    //èµ°åˆ°ç“¶è¾¹æ—¶äººç‰©ä¸­å¿ƒå¯èƒ½å·²ç»è¿›äº†åŒä¸€æ ¼ï¼Œæœå‘ç“¶å­ä»ç„¶å¯ä»¥æ¡èµ·
+    if (looseBottle_ && playerRow == bottleRow_ && playerCol == bottleCol_) {
+        const Vec2 delta = bottleCenter(*map_, playerRow, playerCol) - player.getPosition();
+        const Vec2 facing(static_cast<float>(targetCol - playerCol),
+                          static_cast<float>(playerRow - targetRow));
+        if (delta.dot(facing) >= std::abs(delta.cross(facing))) {
+            targetRow = playerRow;
+            targetCol = playerCol;
+        }
+    }
+    const char tile = map_->getTile(targetRow, targetCol);
+    StationSlot* station = findStation(targetRow, targetCol);
+    for (auto& slot : stations_) {
+        if (!station || station == &slot) {
+            continue;
+        }
+
+        if (slot.packing) {
+            slot.packing->pause(playerId);
+        }
+        if (slot.cutting) {
+            slot.cutting->pause(playerId);
+        }
+    }
+
+    auto& heldFood = player.heldFoodRef();
+    auto& heldPlate = player.heldPlateRef();
+    if (station && tile != 'W') {
+        plates_->sink.pause(playerId);
+    }
+    auto& stack = player.dirtyStack();
+    auto& box = player.heldBox();
+    auto report = [&](const char* text) {
+        player.refreshHeldItemView();
+        player.showInteractionMessage(text);
+        updateStationVisuals();
+    };
+    //åœ°ä¸Šå’Œå°ä¸Šçš„ç­ç«å™¨å…±ç”¨ä¸€ä»½ä½ç½®ï¼Œæ¡èµ°åæ‰è…¾å‡ºè¿™ä¸€æ ¼
+    if (looseBottle_ && targetRow == bottleRow_ && targetCol == bottleCol_) {
+        if (!player.isHandsEmpty()) {
+            report("Empty your hands first");
+            return;
+        }
+
+        looseBottle_->removeFromParent();
+        looseBottle_ = nullptr;
+        bottleRow_ = bottleCol_ = -1;
+        player.setExtinguisher(true);
+        report("Extinguisher picked up");
+        return;
+    }
+
+    if (station && tile == 'E') {
+        if (player.hasExtinguisher()) {
+            player.setExtinguisher(false);
+            if (station->extinguisherIcon) {
+                station->extinguisherIcon->setTextureRect(fireart::region(fireart::Loaded));
+            }
+            report("Extinguisher returned");
+        } else {
+            //åœ°ä¸Šã€å°ä¸Šå’Œä¸¤åç©å®¶æ‰‹é‡Œå…±ç”¨ä¸€ä¸ªç­ç«å™¨
+            bool available = !looseBottle_;
+            for (const auto* other : players_) {
+                if (other->hasExtinguisher()) {
+                    available = false;
+                }
+            }
+            if (!available) {
+                report(looseBottle_ ? "Rack empty" : "Extinguisher in use");
+            } else if (!player.isHandsEmpty()) {
+                report("Empty your hands first");
+            } else {
+                player.setExtinguisher(true);
+                if (station->extinguisherIcon) {
+                    station->extinguisherIcon->setTextureRect(fireart::region(fireart::Rack));
+                }
+                report("Extinguisher picked up");
+            }
+        }
+        return;
+    }
+
+    if (player.hasExtinguisher()) {
+        if (station && station->stove && station->stove->tryExtinguish()) {
+            station->mist = 1;
+            station->spraying = playerId;
+            player.sprayPose(true);
+
+            //æ ¹æ®æ‰‹æŒä½ç½®å’Œç¶å°ä½ç½®ç¡®å®šæ³¡æ²«çš„æ–¹å‘å’Œé•¿åº¦
+            if (auto jet = station->jet) {
+                Vec2 start = player.getPosition() + Vec2(0, 37);
+                Vec2 delta = map_->tileToPosition(station->row, station->col) + Vec2(0, 12) - start;
+                jet->setPosition(start);
+                jet->setRotation(-CC_RADIANS_TO_DEGREES(delta.getAngle()));
+                jet->setScaleX(delta.length() / 280.f);
+                jet->setScaleY(.14f);
+            }
+            report("Fire extinguished");
+        } else {
+            const bool floor = map_->isWalkable(targetRow, targetCol);
+            const auto* table = station ? station->worktop.get() : nullptr;
+            if (!floor && !table) {
+                report("Face an empty tile or counter");
+                return;
+            }
+            if (table && (table->food() || table->plate() || table->stacked() || station->box)) {
+                report("Counter occupied");
+                return;
+            }
+
+            //æ”¾ä¸‹å‰æ£€æŸ¥ä¸¤åç©å®¶çš„ç¢°æ’èŒƒå›´ï¼Œé¿å…æŠŠäººå¡ä½
+            const auto bottlePos = bottleCenter(*map_, targetRow, targetCol);
+            if (floor) {
+                for (auto* other : players_) {
+                    if (overlapsBottle(*other, other->getPosition(), bottlePos)) {
+                        report("Tile occupied");
+                        return;
+                    }
+                }
+            }
+
+            auto* bottle = fireart::make(fireart::Bottle, .15f);
+            if (!bottle || looseBottle_) {
+                report("Cannot place here");
+                return;
+            }
+
+            looseBottle_ = bottle;
+            bottleRow_ = targetRow;
+            bottleCol_ = targetCol;
+
+            if (floor) {
+                bottle->setAnchorPoint(Vec2(.5f, .5f));
+                bottle->setPosition(bottlePos);
+
+                //é˜´å½±è·Ÿç€ç“¶å­ä¸€èµ·ç§»é™¤
+                auto* shadow = DrawNode::create();
+                shadow->drawSolidCircle(Vec2::ZERO, 12.f, 0.f, 32, Color4F(.14f, .09f, .18f, .32f));
+                shadow->setScale(1.f / bottle->getScale(), .38f / bottle->getScale());
+                shadow->setPosition(bottle->getContentSize().width * .5f, 0);
+                bottle->addChild(shadow, -1);
+            } else {
+                const float lift = hideCabinet(*map_, targetRow, targetCol) ? 0.f : 14.f;
+                bottle->setPosition(map_->tileToPosition(targetRow, targetCol) + Vec2(0, lift));
+            }
+
+            world_->addChild(bottle, floor ? 4 : 8);
+            player.setExtinguisher(false);
+            report("Extinguisher placed");
+        }
+        return;
+    }
+
+    if (tile == 'X') {
+        if (!box) {
+            report("Pack at PACK first");
+            return;
+        }
+        if (applyDelivery(orders_.submitPlate(box->contents, true))) {
+            box.reset();
+            report("To go served!");
+        } else {
+            report("No to-go order");
+        }
+        return;
+    }
+    if (station && station->worktop && (box || station->box)) {
+        auto& top = *station->worktop;
+        if (station->box && player.isHandsEmpty()) {
+            box = std::move(station->box);
+            report("Take to TO GO");
+        } else if (box && !station->box && !top.food() && !top.plate() && !top.stacked()) {
+            station->box = std::move(box);
+            report("Box placed");
+        } else {
+            report("No space");
+        }
+        return;
+    }
+    if (box) {
+        if (tile == 'G') {
+            box.reset();
+            report("Box discarded");
+        } else {
+            report("Use TO GO");
+        }
+        return;
+    }
+    if (station && station->packing) {
+        auto& pack = *station->packing;
+        if (pack.ready()) {
+            if (player.isHandsEmpty() && pack.take(box)) {
+                report("Take to TO GO");
+            } else {
+                report("Empty hands first");
+            }
+        } else if (pack.plate()) {
+            if (pack.operatorId() == playerId) {
+                report("Packing...");
+            } else if (pack.operatorId()) {
+                report("Pack station busy");
+            } else if (pack.start(playerId, player.isHandsEmpty())) {
+                report("Packing...");
+            } else {
+                report("Empty hands first");
+            }
+        } else if (pack.place(heldPlate)) {
+            report(playerId == 1 ? "E: Start packing" : "K: Start packing");
+        } else {
+            report("Need plated dish");
+        }
+        return;
+    }
+    if (!stack.empty() && tile != 'D' && tile != 'W' && !(station && station->worktop)) {
+        player.showInteractionMessage("Take to sink");
+        return;
+    }
+    if (tile == 'W' || tile == 'D' || tile == 'P') {
+        const char* feedback;
+        if (tile == 'W') {
+            if (heldFood || heldPlate) {
+                feedback = "Hands full";
+            } else if (!stack.empty()) {
+                plates_->sink.load(stack);
+                feedback = playerId == 2 ? "K: Wash plates" : "E: Wash plates";
+            } else {
+                if (plates_->sink.start(playerId, player.isHandsEmpty())) {
+                    feedback = "Washing...";
+                } else if (plates_->sink.washing()) {
+                    feedback =
+                        plates_->sink.operatorId() == playerId ? "Washing..." : "Sink occupied!";
+                } else {
+                    feedback = "Bring dirty plates";
+                }
+            }
+        } else if (tile == 'D') {
+            feedback = (heldFood || heldPlate)           ? "Hands full"
+                       : plates_->returns.collect(stack) ? "Take to sink"
+                       : plates_->dining.pending()       ? "Still dining"
+                                                         : "No dirty plates";
+        } else if (heldPlate) {
+            feedback = heldPlate->dirty()                  ? "Wash plate first"
+                       : plates_->clean.putBack(heldPlate) ? "Plate returned"
+                                                           : "Empty plates only";
+        } else {
+            feedback = !plates_->clean.available()                   ? "No clean plates"
+                       : plates_->clean.tryTake(heldFood, heldPlate) ? "Picked up plate"
+                                                                     : "Cannot plate";
+        }
+        player.refreshHeldItemView();
+        player.showInteractionMessage(feedback);
+        updateStationVisuals();
+        return;
+    }
+    if (heldPlate && heldPlate->dirty() && station && !station->worktop) {
+        player.showInteractionMessage("Wash plate first");
+        return;
+    }
+
+    //1. å‡ºé¤å£
+    if (tile == 'O') {
+        if (!heldPlate) {
+            player.showInteractionMessage("Need a Plate!");
+            return;
+        }
+
+        if (servePlate(*heldPlate)) {
+            plates_->dining.served(heldPlate);
+            player.refreshHeldItemView();
+            player.showInteractionMessage("Order Served!");
+        } else {
+            player.showInteractionMessage("Delivery Failed!");
+        }
+
+        return;
+    }
+
+    //2. æŸ¥æ‰¾å¨æˆ¿è®¾æ–½
+    if (station == nullptr) {
+        player.showInteractionMessage("Nothing to interact!");
+        return;
+    }
+
+    //3. é£Ÿæå–æ–™å°
+    if (station->source) {
+        if (station->source->tryTake(heldFood, heldPlate)) {
+            player.refreshHeldItemView();
+            player.showInteractionMessage("Picked up Ingredient!");
+        } else {
+            player.showInteractionMessage("Hands Full!");
+        }
+
+        return;
+    }
+
+    //4. é¤ç›˜æ¶
+    if (station->worktop) {
+        bool movingStack = !stack.empty() || station->worktop->stacked();
+        if (movingStack ? (!heldFood && !heldPlate && station->worktop->transferStack(stack))
+                        : station->worktop->tryInteract(heldFood, heldPlate)) {
+            player.refreshHeldItemView();
+            player.showInteractionMessage("Worktop Updated!");
+        } else {
+            player.showInteractionMessage("Cannot Use Worktop!");
+        }
+
+        return;
+    }
+
+    //6. åˆ‡é…å°
+    if (station->cutting) {
+        const int operatorId = station->cutting->operatorId();
+        if (operatorId != 0 && operatorId != playerId) {
+            player.showInteractionMessage("Board occupied!");
+            return;
+        }
+
+        //æ‰‹é‡Œæ‹¿ç€é£Ÿæï¼šæ”¾åˆ°åˆ‡é…å°
+        if (heldFood) {
+            if (station->cutting->tryPlace(heldFood)) {
+                player.refreshHeldItemView();
+                player.showInteractionMessage("Food Placed!");
+            } else {
+                player.showInteractionMessage("Cannot Place Food!");
+            }
+
+            return;
+        }
+
+        //æ‰‹é‡Œæ‹¿ç€é¤ç›˜
+        if (heldPlate) {
+            if (station->cutting->tryPlate(heldPlate)) {
+                player.refreshHeldItemView();
+                player.showInteractionMessage("Food Plated!");
+            } else if (!station->cutting->food()) {
+                player.showInteractionMessage("Board empty!");
+            } else if (station->cutting->isCutting()) {
+                player.showInteractionMessage("Still cutting!");
+            } else if (!station->cutting->food()->isCut()) {
+                player.showInteractionMessage("Cut first!");
+            } else if (heldPlate->size() >= kitchen::Plate::kMaxFoodCount) {
+                player.showInteractionMessage("Plate full!");
+            } else {
+                player.showInteractionMessage("Cannot plate!");
+            }
+            return;
+        }
+
+        const kitchen::Food* food = station->cutting->food();
+
+        //å·²åˆ‡å¥½çš„é£Ÿæå¯ä»¥æ‹¿å›
+        if (food != nullptr && food->isCut()) {
+            if (station->cutting->tryTake(heldFood)) {
+                player.refreshHeldItemView();
+                player.showInteractionMessage("Food Ready!");
+            }
+
+            return;
+        }
+
+        //ç©ºæ‰‹æ—¶å¼€å§‹åˆ‡é…
+        const bool resuming = station->cutting->isPaused();
+        if (station->cutting->tryStartCutting(playerId, player.isHandsEmpty())) {
+            player.showInteractionMessage(resuming ? "Resuming..." : "Cutting...");
+        } else if (station->cutting->isCutting()) {
+            player.showInteractionMessage("Cutting...");
+        } else {
+            player.showInteractionMessage("No Food to Cut!");
+        }
+
+        return;
+    }
+
+    //7. ç¶å°
+    if (station->stove) {
+        if (station->stove->isOnFire()) {
+            player.showInteractionMessage("Stove on fire!");
+            return;
+        }
+        //æ‰‹æŒé£Ÿæï¼šæ”¾å…¥ç¶å°
+        if (heldFood) {
+            if (station->stove->tryPlace(heldFood)) {
+                player.refreshHeldItemView();
+                player.showInteractionMessage("Cooking...");
+            } else {
+                player.showInteractionMessage("Cannot Cook This!");
+            }
+
+            return;
+        }
+
+        //A plate can supply an empty pot or collect its contents.
+        if (heldPlate) {
+            const auto* food = station->stove->food();
+            if (!food) {
+                if (station->stove->tryPlaceFromPlate(heldPlate)) {
+                    player.refreshHeldItemView();
+                    player.showInteractionMessage("Cooking...");
+                } else if (heldPlate->size() == 0) {
+                    player.showInteractionMessage("Pot is empty!");
+                } else {
+                    player.showInteractionMessage("Nothing to cook!");
+                }
+                return;
+            }
+
+            const auto heat = food->heatState();
+            if (heat == kitchen::HeatState::Unheated) {
+                player.showInteractionMessage("Still cooking!");
+            } else if (station->stove->tryPlate(heldPlate)) {
+                player.refreshHeldItemView();
+                player.showInteractionMessage(heat == kitchen::HeatState::Burnt ? "Take to trash!"
+                                                                                : "Food Plated!");
+            } else if (heat == kitchen::HeatState::Burnt) {
+                player.showInteractionMessage("Use empty plate!");
+            } else {
+                player.showInteractionMessage("Cannot plate!");
+            }
+            return;
+        }
+
+        if (station->stove->tryTakeBurnt(heldFood)) {
+            player.refreshHeldItemView();
+            player.showInteractionMessage("Take to trash!");
+        } else {
+            player.showInteractionMessage("Nothing to Collect!");
+        }
+
+        return;
+    }
+
+    //8. åƒåœ¾æ¡¶
+    if (station->trash) {
+        if (station->trash->tryDiscard(heldFood, heldPlate)) {
+            player.refreshHeldItemView();
+            player.showInteractionMessage("Discarded!");
+        } else {
+            player.showInteractionMessage("Nothing to Discard!");
+        }
+
+        return;
+    }
+
+    player.showInteractionMessage("Nothing to interact!");
+}
+
+//æ¯å¸§æ›´æ–°å¨æˆ¿åŠ å·¥
+void GameScene::update(float dt) {
+    if (!hasRoundStarted() || gamePaused_) {
+        return;
+    }
+    //å›åˆç»“æŸåå†»ç»“åˆ‡èœã€çƒ¹é¥ªå’Œè®¾æ–½çŠ¶æ€ã€‚
+    //å…³å¡åˆ‡æ¢ç”±ç‹¬ç«‹é”®ç›˜ç›‘å¬å¤„ç†ï¼Œä¸å—æ­¤é™åˆ¶ã€‚
+    if (roundFinished_) {
+        return;
+    }
+
+    //1. æ›´æ–°åˆ‡èœå’Œçƒ¹é¥ªé€»è¾‘
+    if (players_.empty() || !plates_) {
+        return;
+    }
+
+    //ä¾æ¬¡æ›´æ–°ä¸¤åç©å®¶çš„ä½ç½®ï¼Œé˜²æ­¢åŒä¸€å¸§å†…é‡å æˆ–äº’ç©¿
+    for (auto* player : players_) {
+        player->update(dt);
+    }
+
+    const auto canContinue = [](Player* player, const StationSlot& slot) {
+        if (!player || !player->isHandsEmpty()) {
+            return false;
+        }
+        int row, col;
+        playerCell(*player, row, col);
+        return std::abs(slot.row - row) + std::abs(slot.col - col) == 1;
+    };
+
+    //äººç‰©ç¦»å¼€å·¥ä½æˆ–æ‰‹é‡Œæ‹¿äº†ä¸œè¥¿æ—¶æš‚åœï¼Œå›æ¥åæŒ‰äº¤äº’é”®ç»§ç»­
+    const auto checkOperator = [this, &canContinue](kitchen::ManualStation& work,
+                                                    const StationSlot* slot,
+                                                    const char* message) -> Player* {
+        if (!work.isWorking()) {
+            return nullptr;
+        }
+
+        const int id = work.operatorId();
+        Player* player = findPlayer(id);
+        if (slot) {
+            if (canContinue(player, *slot)) {
+                return player;
+            }
+        } else {
+            //æ´—ç¢—æ± ç”±åœºæ™¯å…±ç”¨ï¼Œé è¿‘ä»»æ„ä¸€ä¸ªæ°´æ± éƒ½å¯ä»¥ç»§ç»­æ´—
+            for (const auto& sink : stations_) {
+                if (sink.type == 'W' && canContinue(player, sink)) {
+                    return player;
+                }
+            }
+        }
+
+        work.pause(id);
+        if (player) {
+            player->showInteractionMessage(message);
+        }
+        return nullptr;
+    };
+
+    for (auto& slot : stations_) {
+        if (!slot.packing) {
+            continue;
+        }
+
+        Player* packer = checkOperator(*slot.packing, &slot, "Packing paused");
+        if (packer && slot.packing->update(dt, plates_->clean)) {
+            packer->showInteractionMessage(packer->playerId() == 1 ? "E: Take box" : "K: Take box");
+        }
+    }
+
+    //ä¸¤åç©å®¶å…±ç”¨æ´—ç¢—æ± ï¼Œæ¯å¸§åªæ¨è¿›ä¸€æ¬¡æ´—ç¢—å’Œè¿˜ç›˜æ—¶é—´
+    Player* washer = checkOperator(plates_->sink, nullptr, "Wash paused");
+    const bool washing = plates_->sink.washing();
+    plates_->update(dt);
+    if (washing && !plates_->sink.washing() && washer && plates_->sink.waiting() == 0) {
+        washer->showInteractionMessage("Clean plates back on rack");
+    }
+
+    for (auto& station : stations_) {
+        if (station.cutting) {
+            checkOperator(*station.cutting, &station, "Cutting paused");
+            station.cutting->update(dt);
+            if (station.progressBar) {
+                station.progressBar->refresh(*station.cutting);
+            }
+        }
+
+        if (station.stove) {
+            const auto* foodBeforeUpdate = station.stove->food();
+            const bool wasBurnt =
+                foodBeforeUpdate && foodBeforeUpdate->heatState() == kitchen::HeatState::Burnt;
+
+            const bool wasOnFire = station.stove->isOnFire();
+            station.stove->update(dt, map_ && map_->getCurrentLevel() == 2);
+
+            const auto* foodAfterUpdate = station.stove->food();
+
+            //åªåœ¨é£Ÿæåˆšçƒ§ç„¦çš„è¿™ä¸€å¸§æ‰£åˆ†ï¼Œåˆ†æ•°æœ€ä½ä¸º0
+            if (!wasBurnt && foodAfterUpdate &&
+                foodAfterUpdate->heatState() == kitchen::HeatState::Burnt) {
+                const int deduction = score_ < 10 ? score_ : 10;
+                score_ -= deduction;
+                burntPointsLost_ += deduction;
+                showScoreChange(-deduction, "Food burnt!");
+                deliveryFeedback_ =
+                    deduction ? "Food burnt | Score -" + std::to_string(deduction) : "Food burnt!";
+                refreshOrderLabel();
+            }
+            if (!wasOnFire && station.stove->isOnFire()) {
+                deliveryFeedback_ = "Stove on fire!";
+                refreshOrderLabel();
+            }
+
+            //å–·å°„ç»“æŸåæ¢å¤æ‰‹æŒå§¿åŠ¿ï¼Œæ®‹çƒŸç»§ç»­æ¶ˆæ•£
+            station.effectTime = std::fmod(station.effectTime + dt, 60.f);
+            station.mist = std::max(0.f, station.mist - dt);
+            if (station.spraying && station.mist <= .56f) {
+                if (auto p = findPlayer(station.spraying)) {
+                    p->sprayPose(false);
+                }
+                station.spraying = 0;
+            }
+        }
+    }
+
+    //2. æ ¹æ®æœ€æ–°çŠ¶æ€åˆ·æ–°è®¾æ–½è´´å›¾
+    updateStationVisuals();
+}
+
+//åˆ‡æ¢å…³å¡
 void GameScene::switchLevel(int level) {
-
-  if (_map == nullptr || _players.empty()) {
-    return;
-  }
-
-  if (level == _map->getCurrentLevel()) {
-    return;
-  }
-
-  if (!_map->loadLevel(level)) {
-    CCLOG("Failed to load level %d", level);
-    return;
-  }
-
-  // ĞÂ¹Ø¿¨Ö»ÖØ½¨ÉèÊ©Ò»´Î
-  _gamePaused = false;
-  if (_pauseBackground) _pauseBackground->setVisible(false);
-  if (_pauseLabel) _pauseLabel->setVisible(false);
-  resetPlayers();
-  rebuildStations();
-
-  // ÖØÖÃ¶©µ¥
-  resetOrders(level);
-
-  // ¸üĞÂ¹Ø¿¨±êÌâ
-  if (_levelLabel) {
-    if (level == 1) {
-      _levelLabel->setString("Level 1 - Beginner Kitchen");
-    } else {
-      _levelLabel->setString(level == 2 ? "Level 2 - Divided Kitchen" : "Level 3 - Takeaway Rush");
+    if (map_ == nullptr || players_.empty()) {
+        return;
     }
-  }
 
-  CCLOG("Successfully switched to level %d", level);
+    if (level == map_->getCurrentLevel()) {
+        return;
+    }
+
+    if (!map_->loadLevel(level)) {
+        CCLOG("Failed to load level %d", level);
+        return;
+    }
+
+    //æ–°å…³å¡åªé‡å»ºè®¾æ–½ä¸€æ¬¡
+    gamePaused_ = false;
+    if (pauseBackground_) {
+        pauseBackground_->setVisible(false);
+    }
+    if (pauseLabel_) {
+        pauseLabel_->setVisible(false);
+    }
+    resetPlayers();
+    rebuildStations();
+
+    //é‡ç½®è®¢å•
+    resetOrders(level);
+
+    //æ›´æ–°å…³å¡æ ‡é¢˜
+    if (levelLabel_) {
+        if (level == 1) {
+            levelLabel_->setString("Level 1 - Beginner Kitchen");
+        } else {
+            levelLabel_->setString(level == 2 ? "Level 2 - Divided Kitchen"
+                                              : "Level 3 - Takeaway Rush");
+        }
+    }
+
+    CCLOG("Successfully switched to level %d", level);
 }
 
-// ================================
-// ¶©µ¥³õÊ¼»¯
-// ================================
+//è®¢å•åˆå§‹åŒ–
 void GameScene::resetOrders(int level) {
-  unschedule("order-countdown");
-  _roundStarted = false;
-  refreshStartPrompt();
-  if (_startBackground) {
-      _startBackground->setVisible(true);
-  }
-  if (_startLabel) {
-      _startLabel->setVisible(true);
-  }
-  _orders = restaurant::OrderQueue{};
+    unschedule("order-countdown");
+    roundStarted_ = false;
+    refreshStartPrompt();
+    if (startBackground_) {
+        startBackground_->setVisible(true);
+    }
+    if (startLabel_) {
+        startLabel_->setVisible(true);
+    }
+    orders_ = restaurant::OrderQueue{};
 
-  if (_scoreEffects) _scoreEffects->removeAllChildren();
-  _score = 0;
-  _deliveredCount = 0;
-  _expiredCount = 0;
-  _totalTips = 0;
-  _timeoutPointsLost = 0;
-  _burntPointsLost = 0;
+    if (scoreEffects_) {
+        scoreEffects_->removeAllChildren();
+    }
+    score_ = 0;
+    deliveredCount_ = 0;
+    expiredCount_ = 0;
+    totalTips_ = 0;
+    timeoutPointsLost_ = 0;
+    burntPointsLost_ = 0;
 
-  _targetScore = level == 3 ? 550 : level == 2 ? 450 : 300;
+    targetScore_ = level == 3 ? 550 : level == 2 ? 450 : 300;
 
-  _roundFinished = false;
-  _gamePaused = false;
-  if (_resultOverlay) _resultOverlay->setVisible(false);
-  if (_pauseBackground) _pauseBackground->setVisible(false);
-  if (_pauseLabel) _pauseLabel->setVisible(false);
-  _roundSecondsLeft = 180;
-  
+    roundFinished_ = false;
+    gamePaused_ = false;
+    if (resultOverlay_) {
+        resultOverlay_->setVisible(false);
+    }
+    if (pauseBackground_) {
+        pauseBackground_->setVisible(false);
+    }
+    if (pauseLabel_) {
+        pauseLabel_->setVisible(false);
+    }
+    roundSecondsLeft_ = 180;
 
-  _deliveryFeedback.clear();
+    deliveryFeedback_.clear();
 
-  _orders.addOrder(60, restaurant::Dish::Salad);
-  _orders.addOrder(level == 3 ? 75 : 60, restaurant::Dish::PanFriedMeat, level == 3);
+    orders_.addOrder(60, restaurant::Dish::Salad);
+    orders_.addOrder(level == 3 ? 75 : 60, restaurant::Dish::PanFriedMeat, level == 3);
 
-  if (level >= 2) {
-    _orders.addOrder(60, restaurant::Dish::TomatoMeatPlatter);
-  }
+    if (level >= 2) {
+        orders_.addOrder(60, restaurant::Dish::TomatoMeatPlatter);
+    }
 
-  refreshOrderLabel();
-
+    refreshOrderLabel();
 }
 
 void GameScene::refreshStartPrompt() {
-    if (_controlsLabel) {
-      _controlsLabel->setString(_playerCount == 2
-          ? "P1: WASD Move / E Use / Q Pass    P2: Arrows / K Use / L Pass\n"
-            "Enter: Start    Space: Pause    R: Restart    F1/7: L1    F2/8: L2    F3/9: L3"
-          : "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
-            "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3");
+    if (controlsLabel_) {
+        controlsLabel_->setString(
+            playerCount_ == 2
+                ? "P1: WASD Move / E Use / Q Pass    P2: Arrows / K Use / L Pass\n"
+                  "Enter: Start    Space: Pause    R: Restart    F1/7: L1    F2/8: L2    F3/9: L3"
+                : "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
+                  "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3");
     }
-    if (!_startLabel) {
+    if (!startLabel_) {
         return;
     }
 
-    const char* text = _playerCount == 2
-        ? "SELECT GAME MODE\n"
-        "1: Single Player   |   2: Two Players\n"
-        "Selected: Two Players\n"
-        "Press Enter to start"
-        : "SELECT GAME MODE\n"
-        "1: Single Player   |   2: Two Players\n"
-        "Selected: Single Player\n"
-        "Press Enter to start";
-    _startLabel->setString(text);
+    const char* text = playerCount_ == 2 ? "SELECT GAME MODE\n"
+                                           "1: Single Player   |   2: Two Players\n"
+                                           "Selected: Two Players\n"
+                                           "Press Enter to start"
+                                         : "SELECT GAME MODE\n"
+                                           "1: Single Player   |   2: Two Players\n"
+                                           "Selected: Single Player\n"
+                                           "Press Enter to start";
+    startLabel_->setString(text);
 }
 
 void GameScene::startRound() {
-  if (!_map || _roundStarted || _roundFinished) {
-      return;
-  }
-
-  // Confirm mode before starting the one shared timer.
-  if (_players.size() != static_cast<std::size_t>(_playerCount)) {
-    if (!rebuildPlayers()) {
-      CCLOG("Failed to create selected players");
-      return;
-    }
-  }
-  stopAllPlayers();
-  _roundStarted = true;
-  if (_startBackground) {
-      _startBackground->setVisible(false);
-  }
-  if (_startLabel) {
-      _startLabel->setVisible(false);
-  }
-  const int level = _map->getCurrentLevel();
-
-  const int spawnInterval = level >= 2 ? 15 : 20;
-
-  const std::size_t maxActiveOrders = level >= 2 ? 3 : 2;
-
-  int elapsedSeconds = 0;
-
-  std::size_t nextDish = level >= 2 ? 0 : 2;
-
-  unschedule("order-countdown");
-
-  schedule(
-      [this, spawnInterval, maxActiveOrders, elapsedSeconds,
-       nextDish, level, nextType = 0](float) mutable {
-        if (_gamePaused || _roundFinished) {
-          return;
-        }
-        const restaurant::Dish rotation[] = {
-            restaurant::Dish::Salad, restaurant::Dish::PanFriedMeat,
-            restaurant::Dish::TomatoMeatPlatter};
-
-        const int newlyExpired = _orders.tickOneSecond();
-
-        _expiredCount += newlyExpired;
-
-        if (newlyExpired > 0) {
-            const int penalty = 20 * newlyExpired;
-            const int deduction = penalty < _score ? penalty : _score;
-            _score -= deduction;
-            _timeoutPointsLost += deduction;
-            showScoreChange(-deduction, "Time out!");
-
-            _deliveryFeedback =
-                "Orders timed out: " + std::to_string(newlyExpired) +
-                (deduction ? " | Score -" + std::to_string(deduction) : "");
-        }
-
-        ++elapsedSeconds;
-
-        _roundSecondsLeft = 180 - elapsedSeconds;
-        
-
-        if (elapsedSeconds >= 180) {
-
-          _roundFinished = true;
-          refreshOrderLabel();
-
-          int unfinishedCount = 0;
-
-          for (const auto &order : _orders.orders()) {
-            if (order.isActive()) {
-              ++unfinishedCount;
-            }
-          }
-
-          if (_orderLabel) {
-            _orderLabel->setString(
-                "Time's up | Score: " + std::to_string(_score) + " / " +
-                std::to_string(_targetScore) +
-                (_score >= _targetScore ? " | Passed" : " | Not passed") +
-                "\nDelivered: " + std::to_string(_deliveredCount) +
-                " | Timed out: " + std::to_string(_expiredCount) +
-                " | Unfinished: " + std::to_string(unfinishedCount));
-          }
-
-          showRoundResult(_score >= _targetScore);
-          unschedule("order-countdown");
-          return;
-        }
-
-        const bool takeaway = level == 3 && (nextType == 0 || nextType == 3);
-        if (elapsedSeconds % spawnInterval == 0 &&
-            _orders.tryAddOrder(maxActiveOrders, takeaway ? 75 : 60, rotation[nextDish], takeaway)) {
-          nextType = (nextType + 1) % 5;
-          nextDish = (nextDish + 1) % 3;
-        }
-
-        refreshOrderLabel();
-      },
-      1.0f, "order-countdown");
-}
-
-// ================================
-// ³ö²ÍÓë¼Æ·Ö
-// ================================
-bool GameScene::servePlate(kitchen::Plate &plate) {
-
-  if (!_roundStarted || _gamePaused || _roundFinished) {
-    return false;
-  }
-
-  return applyDelivery(restaurant::submitKitchenPlate(_orders, plate));
-}
-
-bool GameScene::applyDelivery(const restaurant::DeliveryResult& result) {
-
-  switch (result.status) {
-
-  case restaurant::DeliveryStatus::Served:
-      _score += result.points + result.tip;
-      showScoreChange(result.points + result.tip);
-      _totalTips += result.tip;
-
-    ++_deliveredCount;
-
-    _deliveryFeedback = "Served: +" + std::to_string(result.points) +
-        " | Tip: +" + std::to_string(result.tip);
-    break;
-
-  case restaurant::DeliveryStatus::BurntFood:
-    _deliveryFeedback = "Cannot serve burnt food";
-    break;
-
-  case restaurant::DeliveryStatus::InvalidRecipe:
-    _deliveryFeedback = "Plate does not match a recipe";
-    break;
-
-  case restaurant::DeliveryStatus::NoActiveOrder:
-    _deliveryFeedback = "No matching active order";
-    break;
-  }
-
-  refreshOrderLabel();
-
-  // Only the round countdown decides the final result.
-
-
-  return result.status == restaurant::DeliveryStatus::Served;
-}
-
-// ================================
-// Ë¢ĞÂ¶©µ¥ÎÄ×Ö
-// ================================
-// Result overlay: cover only the kitchen map, leaving all side UI visible.
-void GameScene::showRoundResult(bool success) {
-  _roundFinished = true;
-  _gamePaused = false;
-  unschedule("order-countdown");
-
-  if (_pauseBackground) _pauseBackground->setVisible(false);
-  if (_pauseLabel) _pauseLabel->setVisible(false);
-  stopAllPlayers();
-
-  const char *imagePath = success
-      ? "KitchenArt/UI/result_success.png"
-      : "KitchenArt/UI/result_failure.png";
-
-  if (_world == nullptr || _map == nullptr) {
-    CCLOG("Cannot show result screen: world or map is null.");
-    return;
-  }
-
-  if (_resultOverlay == nullptr) {
-    _resultOverlay = Sprite::create(imagePath);
-    if (_resultOverlay == nullptr) {
-      CCLOG("Cannot load result image: %s", imagePath);
-      return;
-    }
-    _resultOverlay->setAnchorPoint(Vec2::ZERO);
-    _resultOverlay->getTexture()->setAliasTexParameters();
-    addChild(_resultOverlay, 2000);
-  } else {
-    // Reuse the same sprite after a restart or level switch.
-    if (!setSpriteImage(_resultOverlay, imagePath)) {
-      CCLOG("Cannot switch result image: %s", imagePath);
-      return;
-    }
-  }
-
-  // KitchenMap is 13 x 9 tiles: 832 x 576 pixels.
-  const float mapWidth = KitchenMap::COLS * KitchenMap::TILE_SIZE;
-  const float mapHeight = KitchenMap::ROWS * KitchenMap::TILE_SIZE;
-  const Size imageSize = _resultOverlay->getContentSize();
-  if (imageSize.width <= 0.0f || imageSize.height <= 0.0f) {
-    CCLOG("Invalid result image size: %s", imagePath);
-    return;
-  }
-
-  _resultOverlay->setAnchorPoint(Vec2::ZERO);
-  _resultOverlay->setPosition(_world->getPosition());
-  _resultOverlay->setScaleX(mapWidth / imageSize.width);
-  _resultOverlay->setScaleY(mapHeight / imageSize.height);
-  _resultOverlay->setLocalZOrder(2000);
-  _resultOverlay->setVisible(true);
-}
-
-void GameScene::refreshRoundTimeBar() {
-    if (!_roundTimeBar) {
+    if (!map_ || roundStarted_ || roundFinished_) {
         return;
     }
 
-    _roundTimeBar->clear();
-    _roundTimeBar->removeAllChildren();
+    //ç¡®è®¤äººæ•°åå†å¯åŠ¨å…±ç”¨çš„å…³å¡è®¡æ—¶å™¨
+    if (players_.size() != static_cast<std::size_t>(playerCount_)) {
+        if (!rebuildPlayers()) {
+            CCLOG("Failed to create selected players");
+            return;
+        }
+    }
+    stopAllPlayers();
+    roundStarted_ = true;
+    if (startBackground_) {
+        startBackground_->setVisible(false);
+    }
+    if (startLabel_) {
+        startLabel_->setVisible(false);
+    }
+    const int level = map_->getCurrentLevel();
 
-    if (_roundFinished) {
+    const int spawnInterval = level >= 2 ? 15 : 20;
+
+    const std::size_t maxActiveOrders = level >= 2 ? 3 : 2;
+
+    int elapsedSeconds = 0;
+
+    std::size_t nextDish = level >= 2 ? 0 : 2;
+
+    unschedule("order-countdown");
+
+    schedule(
+        [this, spawnInterval, maxActiveOrders, elapsedSeconds, nextDish, level,
+         nextType = 0](float) mutable {
+            if (gamePaused_ || roundFinished_) {
+                return;
+            }
+            const restaurant::Dish rotation[] = {restaurant::Dish::Salad,
+                                                 restaurant::Dish::PanFriedMeat,
+                                                 restaurant::Dish::TomatoMeatPlatter};
+
+            const int newlyExpired = orders_.tickOneSecond();
+
+            expiredCount_ += newlyExpired;
+
+            if (newlyExpired > 0) {
+                const int penalty = 20 * newlyExpired;
+                const int deduction = penalty < score_ ? penalty : score_;
+                score_ -= deduction;
+                timeoutPointsLost_ += deduction;
+                showScoreChange(-deduction, "Time out!");
+
+                deliveryFeedback_ = "Orders timed out: " + std::to_string(newlyExpired) +
+                                    (deduction ? " | Score -" + std::to_string(deduction) : "");
+            }
+
+            ++elapsedSeconds;
+
+            roundSecondsLeft_ = 180 - elapsedSeconds;
+
+            if (elapsedSeconds >= 180) {
+                roundFinished_ = true;
+                refreshOrderLabel();
+
+                int unfinishedCount = 0;
+
+                for (const auto& order : orders_.orders()) {
+                    if (order.isActive()) {
+                        ++unfinishedCount;
+                    }
+                }
+
+                if (orderLabel_) {
+                    orderLabel_->setString(
+                        "Time's up | Score: " + std::to_string(score_) + " / " +
+                        std::to_string(targetScore_) +
+                        (score_ >= targetScore_ ? " | Passed" : " | Not passed") +
+                        "\nDelivered: " + std::to_string(deliveredCount_) +
+                        " | Timed out: " + std::to_string(expiredCount_) +
+                        " | Unfinished: " + std::to_string(unfinishedCount));
+                }
+
+                showRoundResult(score_ >= targetScore_);
+                unschedule("order-countdown");
+                return;
+            }
+
+            const bool takeaway = level == 3 && (nextType == 0 || nextType == 3);
+            if (elapsedSeconds % spawnInterval == 0 &&
+                orders_.tryAddOrder(maxActiveOrders, takeaway ? 75 : 60, rotation[nextDish],
+                                    takeaway)) {
+                nextType = (nextType + 1) % 5;
+                nextDish = (nextDish + 1) % 3;
+            }
+
+            refreshOrderLabel();
+        },
+        1.0f, "order-countdown");
+}
+
+//å‡ºé¤ä¸è®¡åˆ†
+bool GameScene::servePlate(kitchen::Plate& plate) {
+    if (!roundStarted_ || gamePaused_ || roundFinished_) {
+        return false;
+    }
+
+    return applyDelivery(restaurant::submitKitchenPlate(orders_, plate));
+}
+
+bool GameScene::applyDelivery(const restaurant::DeliveryResult& result) {
+    switch (result.status) {
+        case restaurant::DeliveryStatus::Served:
+            score_ += result.points + result.tip;
+            showScoreChange(result.points + result.tip);
+            totalTips_ += result.tip;
+
+            ++deliveredCount_;
+
+            deliveryFeedback_ = "Served: +" + std::to_string(result.points) + " | Tip: +" +
+                                std::to_string(result.tip);
+            break;
+
+        case restaurant::DeliveryStatus::BurntFood:
+            deliveryFeedback_ = "Cannot serve burnt food";
+            break;
+
+        case restaurant::DeliveryStatus::InvalidRecipe:
+            deliveryFeedback_ = "Plate does not match a recipe";
+            break;
+
+        case restaurant::DeliveryStatus::NoActiveOrder:
+            deliveryFeedback_ = "No matching active order";
+            break;
+    }
+
+    refreshOrderLabel();
+
+    //å…³å¡å€’è®¡æ—¶ç»“æŸåå†åˆ¤æ–­æ˜¯å¦è¿‡å…³
+    return result.status == restaurant::DeliveryStatus::Served;
+}
+
+//åˆ·æ–°è®¢å•æ–‡å­—
+//ç»“ç®—æ—¶ä¿ç•™ä¸¤ä¾§çš„è®¢å•å’Œåˆ†æ•°
+void GameScene::showRoundResult(bool success) {
+    roundFinished_ = true;
+    gamePaused_ = false;
+    unschedule("order-countdown");
+
+    if (pauseBackground_) {
+        pauseBackground_->setVisible(false);
+    }
+    if (pauseLabel_) {
+        pauseLabel_->setVisible(false);
+    }
+    stopAllPlayers();
+
+    const char* imagePath =
+        success ? "KitchenArt/UI/result_success.png" : "KitchenArt/UI/result_failure.png";
+
+    if (world_ == nullptr || map_ == nullptr) {
+        CCLOG("Cannot show result screen: world or map is null.");
+        return;
+    }
+
+    if (resultOverlay_ == nullptr) {
+        resultOverlay_ = Sprite::create(imagePath);
+        if (resultOverlay_ == nullptr) {
+            CCLOG("Cannot load result image: %s", imagePath);
+            return;
+        }
+        resultOverlay_->setAnchorPoint(Vec2::ZERO);
+        resultOverlay_->getTexture()->setAliasTexParameters();
+        addChild(resultOverlay_, 2000);
+    } else {
+        //é‡å¼€æˆ–åˆ‡å…³æ—¶å¤ç”¨ç»“ç®—å›¾
+        if (!setSpriteImage(resultOverlay_, imagePath)) {
+            CCLOG("Cannot switch result image: %s", imagePath);
+            return;
+        }
+    }
+
+    const float mapWidth = KitchenMap::kCols * KitchenMap::kTileSize;
+    const float mapHeight = KitchenMap::kRows * KitchenMap::kTileSize;
+    const Size imageSize = resultOverlay_->getContentSize();
+    if (imageSize.width <= 0.0f || imageSize.height <= 0.0f) {
+        CCLOG("Invalid result image size: %s", imagePath);
+        return;
+    }
+
+    resultOverlay_->setAnchorPoint(Vec2::ZERO);
+    resultOverlay_->setPosition(world_->getPosition());
+    resultOverlay_->setScaleX(mapWidth / imageSize.width);
+    resultOverlay_->setScaleY(mapHeight / imageSize.height);
+    resultOverlay_->setLocalZOrder(2000);
+    resultOverlay_->setVisible(true);
+}
+
+void GameScene::refreshRoundTimeBar() {
+    if (!roundTimeBar_) {
+        return;
+    }
+
+    roundTimeBar_->clear();
+    roundTimeBar_->removeAllChildren();
+
+    if (roundFinished_) {
         return;
     }
 
     auto* director = Director::getInstance();
     const auto size = director->getVisibleSize();
-    _roundTimeBar->setPosition(director->getVisibleOrigin());
+    roundTimeBar_->setPosition(director->getVisibleOrigin());
 
     const cocos2d::Color4F green(0.30f, 0.82f, 0.55f, 1.0f);
 
-    // ¶¥²¿ÏÔÊ¾Õû¾ÖÊ£ÓàÊ±¼äºÍ½ø¶ÈÌõ¡£
+    //é¡¶éƒ¨æ˜¾ç¤ºæ•´å±€å‰©ä½™æ—¶é—´å’Œè¿›åº¦æ¡ã€‚
     auto* timeLabel = Label::createWithSystemFont(
-        "Time: " + std::to_string(_roundSecondsLeft) + "s", "Arial", 16);
+        "Time: " + std::to_string(roundSecondsLeft_) + "s", "Arial", 16);
     const float timeY = size.height - 72.0f;
     const float barWidth = 100.0f;
     const float textWidth = timeLabel->getContentSize().width;
@@ -1790,20 +1802,18 @@ void GameScene::refreshRoundTimeBar() {
 
     timeLabel->setAnchorPoint(Vec2(0.0f, 0.5f));
     timeLabel->setPosition(timeX, timeY);
-    _roundTimeBar->addChild(timeLabel);
+    roundTimeBar_->addChild(timeLabel);
 
-    _roundTimeBar->drawSolidRect(
-        Vec2(barX, timeY - 4.0f), Vec2(barX + barWidth, timeY + 4.0f),
-        cocos2d::Color4F(0.25f, 0.29f, 0.34f, 1.0f));
-    _roundTimeBar->drawSolidRect(
-        Vec2(barX, timeY - 4.0f),
-        Vec2(barX + barWidth * (_roundSecondsLeft / 180.0f), timeY + 4.0f),
-        green);
+    roundTimeBar_->drawSolidRect(Vec2(barX, timeY - 4.0f), Vec2(barX + barWidth, timeY + 4.0f),
+                                 cocos2d::Color4F(0.25f, 0.29f, 0.34f, 1.0f));
+    roundTimeBar_->drawSolidRect(Vec2(barX, timeY - 4.0f),
+                                 Vec2(barX + barWidth * (roundSecondsLeft_ / 180.0f), timeY + 4.0f),
+                                 green);
 
-    // ×ó²àÏÔÊ¾ÈÔÓĞĞ§µÄ¶©µ¥£¬Ã¿ÕÅ¿¨Ê¹ÓÃ×Ô¼ºµÄÊ£ÓàÊ±¼ä¡£
-    const bool mixed = _map->getCurrentLevel() == 3;
+    //å·¦ä¾§æ˜¾ç¤ºä»æœ‰æ•ˆçš„è®¢å•ï¼Œæ¯å¼ å¡ä½¿ç”¨è‡ªå·±çš„å‰©ä½™æ—¶é—´ã€‚
+    const bool mixed = map_->getCurrentLevel() == 3;
     float cardTop = size.height - (mixed ? 136.0f : 112.0f);
-    for (const auto& order : _orders.orders()) {
+    for (const auto& order : orders_.orders()) {
         if (!order.isActive()) {
             continue;
         }
@@ -1834,22 +1844,21 @@ void GameScene::refreshRoundTimeBar() {
         card->setPosition(12.0f, cardTop);
         card->setScale(0.5f);
         card->getTexture()->setAliasTexParameters();
-        _roundTimeBar->addChild(card);
+        roundTimeBar_->addChild(card);
 
         auto* fill = DrawNode::create();
-        const float remaining = float(order.remainingSeconds()) / order.duration();
+        const float remaining = static_cast<float>(order.remainingSeconds()) / order.duration();
         if (mixed) {
             const bool go = order.takeaway();
-            const auto ink = go ? Color4F(0.65f,0.24f,0.04f,1) : Color4F(0.10f,0.29f,0.48f,1);
-            fill->drawSolidRect(Vec2(4,300),Vec2(396,344),ink);
-            fill->drawSolidRect(Vec2(4,16),Vec2(10,300),ink);
+            const auto ink = go ? Color4F(0.65f, 0.24f, 0.04f, 1) : Color4F(0.10f, 0.29f, 0.48f, 1);
+            fill->drawSolidRect(Vec2(4, 300), Vec2(396, 344), ink);
+            fill->drawSolidRect(Vec2(4, 16), Vec2(10, 300), ink);
             auto text = Label::createWithTTF(go ? "TO GO   /   PACK +20" : "DINE IN   /   PLATE",
-                                             "fonts/arial.ttf",28);
-            text->setPosition(200,322);
-            card->addChild(text,2);
+                                             "fonts/arial.ttf", 28);
+            text->setPosition(200, 322);
+            card->addChild(text, 2);
         }
-        fill->drawSolidRect(
-            Vec2(26.0f, 35.0f), Vec2(26.0f + 348.0f * remaining, 54.0f), green);
+        fill->drawSolidRect(Vec2(26.0f, 35.0f), Vec2(26.0f + 348.0f * remaining, 54.0f), green);
         card->addChild(fill, 1);
 
         cardTop -= mixed ? 183.0f : 166.0f;
@@ -1857,135 +1866,145 @@ void GameScene::refreshRoundTimeBar() {
 }
 
 void GameScene::showScoreChange(int amount, const char* zeroMessage) {
-  if (!_scoreEffects)
-    return;
+    if (!scoreEffects_) {
+        return;
+    }
 
-  //·ÖÊıÎª0Ê±ÏÔÊ¾Ô­Òò£¬±ÜÃâ³öÏÖ¿Û0·ÖµÄÌáÊ¾
-  const std::string text =
-      amount == 0 ? std::string(zeroMessage) : (amount > 0 ? "+" : "") + std::to_string(amount);
-  if (text.empty())
-    return;
+    //åˆ†æ•°ä¸º0æ—¶æ˜¾ç¤ºåŸå› ï¼Œé¿å…å‡ºç°æ‰£0åˆ†çš„æç¤º
+    const std::string text =
+        amount == 0 ? std::string(zeroMessage) : (amount > 0 ? "+" : "") + std::to_string(amount);
+    if (text.empty()) {
+        return;
+    }
 
-  auto* label = Label::createWithSystemFont(text, "Arial", amount ? 23 : 17);
-  if (!label)
-    return;
-  label->setTextColor(amount > 0 ? Color4B(18, 133, 61, 255) : Color4B(202, 36, 38, 255));
-  label->enableBold();
-  label->enableShadow(Color4B(255, 251, 226, 220), Size(1, -1), 0);
+    auto* label = Label::createWithSystemFont(text, "Arial", amount ? 23 : 17);
+    if (!label) {
+        return;
+    }
+    label->setTextColor(amount > 0 ? Color4B(18, 133, 61, 255) : Color4B(202, 36, 38, 255));
+    label->enableBold();
+    label->enableShadow(Color4B(255, 251, 226, 220), Size(1, -1), 0);
 
-  // ¶ÌÊ±¼äÄÚÁ¬ĞøµÃ·Ö»ò¿Û·ÖÊ±£¬ÏÈ°ÑÉÏÒ»ÌõÍùÉÏÒÆ¿ª
-  for (auto* old : _scoreEffects->getChildren()) {
-    if (old->getPositionY() < -76)
-      old->setPositionY(-76);
-  }
-  label->setPosition(amount ? 159.f : 100.f, amount ? -86.f : -102.f);
-  _scoreEffects->addChild(label);
+    //çŸ­æ—¶é—´å†…è¿ç»­å¾—åˆ†æˆ–æ‰£åˆ†æ—¶ï¼Œå…ˆæŠŠä¸Šä¸€æ¡å¾€ä¸Šç§»å¼€
+    for (auto* old : scoreEffects_->getChildren()) {
+        if (old->getPositionY() < -76) {
+            old->setPositionY(-76);
+        }
+    }
+    label->setPosition(amount ? 159.f : 100.f, amount ? -86.f : -102.f);
+    scoreEffects_->addChild(label);
 
-  //Êı×ÖÉÏ¸¡1.5Ãë£¬×îºó0.65Ãëµ­³ö
-  label->runAction(Sequence::create(
-      Spawn::create(MoveBy::create(1.5f, Vec2(0, amount ? 39.f : 13.f)),
-                    Sequence::create(DelayTime::create(.85f), FadeOut::create(.65f), nullptr),
-                    nullptr),
-      RemoveSelf::create(), nullptr));
+    //æ•°å­—ä¸Šæµ®1.5ç§’ï¼Œæœ€å0.65ç§’æ·¡å‡º
+    label->runAction(Sequence::create(
+        Spawn::create(MoveBy::create(1.5f, Vec2(0, amount ? 39.f : 13.f)),
+                      Sequence::create(DelayTime::create(.85f), FadeOut::create(.65f), nullptr),
+                      nullptr),
+        RemoveSelf::create(), nullptr));
 }
 
 void GameScene::refreshOrderLabel() {
     refreshRoundTimeBar();
 
-    if (_currentScoreLabel) {
-        _currentScoreLabel->setString("Current score\n" + std::to_string(_score));
+    if (currentScoreLabel_) {
+        currentScoreLabel_->setString("Current score\n" + std::to_string(score_));
     }
 
-    if (_targetScoreLabel) {
-        _targetScoreLabel->setString("Target score\n" + std::to_string(_targetScore));
+    if (targetScoreLabel_) {
+        targetScoreLabel_->setString("Target score\n" + std::to_string(targetScore_));
     }
 
-    if (_orderStatsLabel) {
-        _orderStatsLabel->setString(
-            "Delivered: " + std::to_string(_deliveredCount) +
-            "\nTips: +" + std::to_string(_totalTips) +
-            "\nTimed out: " + std::to_string(_expiredCount) +
-            " (-" + std::to_string(_timeoutPointsLost) + ")" +
-            "\nBurnt penalty: -" + std::to_string(_burntPointsLost));
+    if (orderStatsLabel_) {
+        orderStatsLabel_->setString("Delivered: " + std::to_string(deliveredCount_) + "\nTips: +" +
+                                    std::to_string(totalTips_) +
+                                    "\nTimed out: " + std::to_string(expiredCount_) + " (-" +
+                                    std::to_string(timeoutPointsLost_) + ")" +
+                                    "\nBurnt penalty: -" + std::to_string(burntPointsLost_));
     }
 
-    if (_orderLabel) {
-        _orderLabel->setString(_deliveryFeedback);
+    if (orderLabel_) {
+        orderLabel_->setString(deliveryFeedback_);
     }
 }
 
-// ================================
-// ¹Ø¿¨ÇĞ»»¼üÅÌ
-// ================================
-
+//å…³å¡åˆ‡æ¢é”®ç›˜
 void GameScene::togglePause() {
-  if (!_roundStarted || _roundFinished) return;
-  _gamePaused = !_gamePaused;
-  if (_pauseBackground) _pauseBackground->setVisible(_gamePaused);
-  if (_pauseLabel) _pauseLabel->setVisible(_gamePaused);
-  if (_gamePaused) stopAllPlayers();
+    if (!roundStarted_ || roundFinished_) {
+        return;
+    }
+    gamePaused_ = !gamePaused_;
+    if (pauseBackground_) {
+        pauseBackground_->setVisible(gamePaused_);
+    }
+    if (pauseLabel_) {
+        pauseLabel_->setVisible(gamePaused_);
+    }
+    if (gamePaused_) {
+        stopAllPlayers();
+    }
 }
 
 void GameScene::restartCurrentLevel() {
-  if (!_map || _players.empty()) return;
-  const int level = _map->getCurrentLevel();
-  _gamePaused = false;
-  if (_pauseBackground) _pauseBackground->setVisible(false);
-  if (_pauseLabel) _pauseLabel->setVisible(false);
-  resetPlayers();
-  rebuildStations();
-  resetOrders(level);
-  CCLOG("Restarted level %d", level);
+    if (!map_ || players_.empty()) {
+        return;
+    }
+    const int level = map_->getCurrentLevel();
+    gamePaused_ = false;
+    if (pauseBackground_) {
+        pauseBackground_->setVisible(false);
+    }
+    if (pauseLabel_) {
+        pauseLabel_->setVisible(false);
+    }
+    resetPlayers();
+    rebuildStations();
+    resetOrders(level);
+    CCLOG("Restarted level %d", level);
 }
 
 void GameScene::setupKeyboard() {
+    auto listener = EventListenerKeyboard::create();
 
-  auto listener = EventListenerKeyboard::create();
+    listener->onKeyPressed = [this](EventKeyboard::KeyCode keyCode, Event* event) {
+        switch (keyCode) {
+            case EventKeyboard::KeyCode::KEY_1:
+            case EventKeyboard::KeyCode::KEY_2:
+                if (!roundStarted_ && !roundFinished_) {
+                    playerCount_ = keyCode == EventKeyboard::KeyCode::KEY_2 ? 2 : 1;
+                    refreshStartPrompt();
+                }
+                break;
+            case EventKeyboard::KeyCode::KEY_ENTER:
+            case EventKeyboard::KeyCode::KEY_KP_ENTER:
+                startRound();
+                break;
+            case EventKeyboard::KeyCode::KEY_SPACE:
+                togglePause();
+                break;
 
-  listener->onKeyPressed = [this](EventKeyboard::KeyCode keyCode,
-                                  Event *event) {
-    switch (keyCode) {
-        case EventKeyboard::KeyCode::KEY_1:
-        case EventKeyboard::KeyCode::KEY_2:
-            if (!_roundStarted && !_roundFinished) {
-                _playerCount = keyCode == EventKeyboard::KeyCode::KEY_2 ? 2 : 1;
-                refreshStartPrompt();
-            }
-            break;
-        case EventKeyboard::KeyCode::KEY_ENTER:
-        case EventKeyboard::KeyCode::KEY_KP_ENTER:
-            startRound();
-            break;
-        case EventKeyboard::KeyCode::KEY_SPACE:
-            togglePause();
-            break;
+            case EventKeyboard::KeyCode::KEY_R:
+                restartCurrentLevel();
+                break;
 
-        case EventKeyboard::KeyCode::KEY_R:
-            restartCurrentLevel();
-            break;
+                //F1 æˆ–æ•°å­—é”® 7ï¼šåˆ‡æ¢ç¬¬ä¸€å…³
+            case EventKeyboard::KeyCode::KEY_F1:
+            case EventKeyboard::KeyCode::KEY_7:
+                switchLevel(1);
+                break;
 
-            // F1 »òÊı×Ö¼ü 7£ºÇĞ»»µÚÒ»¹Ø
-        case EventKeyboard::KeyCode::KEY_F1:
-        case EventKeyboard::KeyCode::KEY_7:
-            switchLevel(1);
-            break;
+                //F2 æˆ–æ•°å­—é”® 8ï¼šåˆ‡æ¢ç¬¬äºŒå…³
+            case EventKeyboard::KeyCode::KEY_F2:
+            case EventKeyboard::KeyCode::KEY_8:
+                switchLevel(2);
+                break;
+            case EventKeyboard::KeyCode::KEY_F3:
+            case EventKeyboard::KeyCode::KEY_9:
+                switchLevel(3);
+                break;
 
-            // F2 »òÊı×Ö¼ü 8£ºÇĞ»»µÚ¶ş¹Ø
-        case EventKeyboard::KeyCode::KEY_F2:
-        case EventKeyboard::KeyCode::KEY_8:
-            switchLevel(2);
-            break;
-        case EventKeyboard::KeyCode::KEY_F3:
-        case EventKeyboard::KeyCode::KEY_9:
-            switchLevel(3);
-            break;
+            default:
+                break;
+        }
+    };
 
-        default:
-            break;
-       
-    
-    }
-  };
-
-  _eventDispatcher->addEventListenerWithSceneGraphPriority(listener, this);
+    _eventDispatcher->addEventListenerWithSceneGraphPriority(listener, this);
 }

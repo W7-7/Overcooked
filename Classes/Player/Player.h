@@ -1,4 +1,4 @@
-
+ï»¿
 #ifndef __PLAYER_H__
 #define __PLAYER_H__
 
@@ -16,123 +16,139 @@ class GameScene;
 
 class Player : public cocos2d::Sprite {
 public:
-  enum class Facing { Down, Left, Right, Up };
+    enum class Facing { Down, Left, Right, Up };
 
-  CREATE_FUNC(Player);
+    CREATE_FUNC(Player);
 
-  bool init() override;
-  void update(float dt) override;
+    bool init() override;
+    void update(float dt) override;
 
-  // µØÍ¼ºÍ³¡¾°¹ØÁª
-  void setKitchenMap(KitchenMap *map);
-  void setGameScene(GameScene *scene);
-  void configurePlayer(int playerId, bool twoPlayers);
-  int playerId() const { return _playerId; }
-  float collisionHalfWidth() const { return _collisionHalfWidth; }
-  float collisionHalfHeight() const { return _collisionHalfHeight; }
+    //åœ°å›¾å’Œåœºæ™¯å…³è”
+    void setKitchenMap(KitchenMap* map);
+    void setGameScene(GameScene* scene);
+    void configurePlayer(int playerId, bool twoPlayers);
 
-  // ÊÖ³ÖÎï×´Ì¬
-  kitchen::Box& heldBox() { return _box; }
-  kitchen::DirtyStack& dirtyStack() { return _dirty; }
-  bool isHandsEmpty() const;
+    int playerId() const {
+        return playerId_;
+    }
 
-  //ÄÃÆğºÍ·ÅÏÂÊ±¸üĞÂÊÖ³Ö×´Ì¬£¬ÅçÉäÊ±Ö»ÇĞ»»×ËÊÆ
-  bool hasExtinguisher() const { return _hasExtinguisher; }
-  void setExtinguisher(bool held);
-  void sprayPose(bool spraying);
-  static cocos2d::Sprite* createExtinguisherIcon();
+    float collisionHalfWidth() const {
+        return collisionHalfWidth_;
+    }
 
-  bool hasFood() const;
-  bool hasPlate() const;
+    float collisionHalfHeight() const {
+        return collisionHalfHeight_;
+    }
 
-  // ÄÃÈ¡ÎïÆ·
-  bool tryTakeFood(std::unique_ptr<kitchen::Food> &food);
-  bool tryTakePlate(std::unique_ptr<kitchen::Plate> &plate);
+    //æ‰‹æŒç‰©çŠ¶æ€
+    kitchen::Box& heldBox() {
+        return box_;
+    }
 
-  // ×ªÒÆÊÖ³ÖÎïËùÓĞÈ¨
-  std::unique_ptr<kitchen::Food> takeHeldFood();
-  std::unique_ptr<kitchen::Plate> takeHeldPlate();
+    kitchen::DirtyStack& dirtyStack() {
+        return dirty_;
+    }
 
-  // ¶ÁÈ¡ÊÖ³ÖÎï
-  kitchen::Food *getHeldFood() const;
-  kitchen::Plate *getHeldPlate() const;
+    bool isHandsEmpty() const;
 
-  // ¹© GameScene ºÍ³ø·¿ÉèÊ©Ö±½Ó²Ù×÷
-  std::unique_ptr<kitchen::Food> &heldFoodRef();
-  std::unique_ptr<kitchen::Plate> &heldPlateRef();
+    //æ‹¿èµ·å’Œæ”¾ä¸‹æ—¶æ›´æ–°æ‰‹æŒçŠ¶æ€ï¼Œå–·å°„æ—¶åªåˆ‡æ¢å§¿åŠ¿
+    bool hasExtinguisher() const {
+        return hasExtinguisher_;
+    }
 
-  // Çå¿ÕÊÖ³ÖÎï
-  void clearHeldItem();
+    void setExtinguisher(bool held);
+    void sprayPose(bool spraying);
+    static cocos2d::Sprite* createExtinguisherIcon();
 
-  // Ë¢ĞÂÊÖ³ÖÎïÏÔÊ¾
-  void refreshHeldItemView();
-  bool transferHeldItemTo(Player& receiver);
+    bool hasFood() const;
+    bool hasPlate() const;
 
-  // Clear movement flags for pause/restart.
-  void resetMovementState();
+    //æ‹¿å–ç‰©å“
+    bool tryTakeFood(std::unique_ptr<kitchen::Food>& food);
+    bool tryTakePlate(std::unique_ptr<kitchen::Plate>& plate);
 
-  // ÏÔÊ¾½»»¥ÌáÊ¾
-  void showInteractionMessage(const std::string &message);
+    //è½¬ç§»æ‰‹æŒç‰©æ‰€æœ‰æƒ
+    std::unique_ptr<kitchen::Food> takeHeldFood();
+    std::unique_ptr<kitchen::Plate> takeHeldPlate();
 
-  Facing getFacing() const;
+    //è¯»å–æ‰‹æŒç‰©
+    kitchen::Food* getHeldFood() const;
+    kitchen::Plate* getHeldPlate() const;
+
+    //ä¾› GameScene å’Œå¨æˆ¿è®¾æ–½ç›´æ¥æ“ä½œ
+    std::unique_ptr<kitchen::Food>& heldFoodRef();
+    std::unique_ptr<kitchen::Plate>& heldPlateRef();
+
+    //æ¸…ç©ºæ‰‹æŒç‰©
+    void clearHeldItem();
+
+    //åˆ·æ–°æ‰‹æŒç‰©æ˜¾ç¤º
+    void refreshHeldItemView();
+    bool transferHeldItemTo(Player& receiver);
+
+    //æš‚åœæˆ–é‡å¼€æ—¶æ¸…ç©ºç§»åŠ¨çŠ¶æ€
+    void resetMovementState();
+
+    //æ˜¾ç¤ºäº¤äº’æç¤º
+    void showInteractionMessage(const std::string& message);
+
+    Facing getFacing() const;
 
 private:
-  // ÒÆ¶¯×´Ì¬
-  using KeyCode = cocos2d::EventKeyboard::KeyCode;
-  std::set<KeyCode> _movementKeys;
-  int _playerId = 1;
-  bool _twoPlayers = false;
-  bool _interactionPressed = false;
-  bool acceptsMovementKey(KeyCode key) const;
-  bool isInteractionKey(KeyCode key) const;
-  bool isTransferKey(KeyCode key) const;
-  bool _transferPressed = false;
-  cocos2d::Label *_playerIdLabel = nullptr;
-  void refreshPlayerIdPosition();
+    //ç§»åŠ¨çŠ¶æ€
+    using KeyCode = cocos2d::EventKeyboard::KeyCode;
+    std::set<KeyCode> movementKeys_;
+    int playerId_ = 1;
+    bool twoPlayers_ = false;
+    bool interactionPressed_ = false;
+    bool acceptsMovementKey(KeyCode key) const;
+    bool isInteractionKey(KeyCode key) const;
+    bool isTransferKey(KeyCode key) const;
+    bool transferPressed_ = false;
+    cocos2d::Label* playerIdLabel_ = nullptr;
+    void refreshPlayerIdPosition();
 
-  float _moveSpeed = 180.0f;
+    float moveSpeed_ = 180.0f;
 
-  Facing _facing = Facing::Down;
-  bool _isMoving = false;
+    Facing facing_ = Facing::Down;
+    bool isMoving_ = false;
 
-  cocos2d::Action *_currentAction = nullptr;
+    cocos2d::Action* currentAction_ = nullptr;
 
-  void playWalkAnimation(Facing facing);
-  void playIdleAnimation();
+    void playWalkAnimation(Facing facing);
+    void playIdleAnimation();
 
-  // µØÍ¼ºÍ³¡¾°
-  KitchenMap *_kitchenMap = nullptr;
-  GameScene *_gameScene = nullptr;
+    //åœ°å›¾å’Œåœºæ™¯
+    KitchenMap* kitchenMap_ = nullptr;
+    GameScene* gameScene_ = nullptr;
 
-  float _collisionHalfWidth = 14.0f;
-  float _collisionHalfHeight = 14.0f;
+    float collisionHalfWidth_ = 14.0f;
+    float collisionHalfHeight_ = 14.0f;
 
-  // ÊÖ³ÖÎï
-  std::unique_ptr<kitchen::Food> _heldFood;
-  kitchen::Box _box;
-  kitchen::BoxView* _boxView = nullptr;
-  kitchen::DirtyStack _dirty;
-  std::unique_ptr<kitchen::Plate> _heldPlate;
+    //æ‰‹æŒç‰©
+    std::unique_ptr<kitchen::Food> heldFood_;
+    kitchen::Box box_;
+    kitchen::BoxView* boxView_ = nullptr;
+    kitchen::DirtyStack dirty_;
+    std::unique_ptr<kitchen::Plate> heldPlate_;
 
-  // E ¼ü½»»¥
-  void handleInteraction();
+    //ä¸¤åç©å®¶åˆ†åˆ«ç”¨ E å’Œ K äº¤äº’
+    void handleInteraction();
 
-  // ÊÖ³ÖÎïµ×Í¼
-  cocos2d::Sprite *_heldItemSprite = nullptr;
-  bool _hasExtinguisher = false;
-  cocos2d::Sprite* _extinguisherIcon = nullptr;
+    //æ‰‹æŒç‰©åº•å›¾
+    cocos2d::Sprite* heldItemSprite_ = nullptr;
+    bool hasExtinguisher_ = false;
+    cocos2d::Sprite* extinguisherIcon_ = nullptr;
 
-  // ²ÍÅÌÉÏµÄÊ³²Äµş¼ÓÍ¼
-  kitchen::PlateView *_heldPlateView = nullptr;
+    //é¤ç›˜ä¸Šçš„é£Ÿæå åŠ å›¾
+    kitchen::PlateView* heldPlateView_ = nullptr;
 
-  // ¸ù¾İÊÖ³ÖÎï×´Ì¬Ë¢ĞÂÍ¼Æ¬
-  void refreshHeldItemDisplay();
+    //æ ¹æ®æ‰‹æŒç‰©çŠ¶æ€åˆ·æ–°å›¾ç‰‡
+    void refreshHeldItemDisplay();
 
-  // ×´Ì¬ÌáÊ¾
-  // Interaction status text (no background).
-  cocos2d::Label *_interactionLabel = nullptr;
-  void setInteractionLabelText(const std::string &message);
-  // ×´Ì¬ÌáÊ¾µÄ°ëÍ¸Ã÷ÉîÉ«±³¾°
+    //çŠ¶æ€æç¤º
+    cocos2d::Label* interactionLabel_ = nullptr;
+    void setInteractionLabelText(const std::string& message);
 };
 
 #endif

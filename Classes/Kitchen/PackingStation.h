@@ -1,66 +1,79 @@
 ﻿#pragma once
 #include "PlateDelivery.h"
+#include <utility>
 #include "PlateRack.h"
 #include "ManualStation.h"
 
 namespace kitchen {
-	//餐盒只保存菜品信息，原来的盘子洗碗和打包时共用同一套库存
-	struct TakeawayBox {
-		restaurant::Dish dish;
-		std::vector<restaurant::Ingredient> contents;
-	};
-	using Box = std::unique_ptr<TakeawayBox>;
+    //餐盒只保存菜品信息，原来的盘子洗碗和打包时共用同一套库存
+    struct TakeawayBox {
+        restaurant::Dish dish;
+        std::vector<restaurant::Ingredient> contents;
+    };
 
-	class PackingStation : public ManualStation {
-		std::unique_ptr<Plate> plate_;
-		Box ready_;
-		static constexpr double packingSeconds() { return 3.0; }
+    using Box = std::unique_ptr<TakeawayBox>;
 
-	public:
-		const Plate* plate() const { return plate_.get(); }
-		const TakeawayBox* ready() const { return ready_.get(); }
+    class PackingStation : public ManualStation {
+        std::unique_ptr<Plate> plate_;
+        Box ready_;
 
-		double progress() const override {
-			return showProgress() ? elapsedSeconds_ / packingSeconds() : -1.0;
-		}
+        static constexpr double packingSeconds() {
+            return 3.0;
+        }
 
-		//只有装好盘的成品菜才能放上打包台，失败时仍留在手里
-		bool place(std::unique_ptr<Plate>& hand) {
-			restaurant::Dish dish;
-			if (!hand || plate_ || ready_ || hand->dirty() ||
-			    !restaurant::tryIdentifyKitchenDish(*hand, dish))
-				return false;
-			plate_ = std::move(hand);
-			return true;
-		}
+    public:
+        const Plate* plate() const {
+            return plate_.get();
+        }
 
-		bool start(int playerId, bool handsEmpty) {
-			return plate_ && beginWork(playerId, handsEmpty);
-		}
+        const TakeawayBox* ready() const {
+            return ready_.get();
+        }
 
-		bool update(double dt, PlateRack& rack) {
-			if (!plate_ || !advanceTime(dt) || elapsedSeconds_ < packingSeconds()) {
-				return false;
-			}
+        double progress() const override {
+            return showProgress() ? elapsedSeconds_ / packingSeconds() : -1.0;
+        }
 
-			auto box = std::make_unique<TakeawayBox>();
-			box->contents = restaurant::readPlateIngredients(*plate_);
-			if (!restaurant::tryIdentifyDish(box->contents, box->dish))
-				return false;
+        //只有装好盘的成品菜才能放上打包台，失败时仍留在手里
+        bool place(std::unique_ptr<Plate>& hand) {
+            restaurant::Dish dish;
+            if (!hand || plate_ || ready_ || hand->dirty() ||
+                !restaurant::tryIdentifyKitchenDish(*hand, dish)) {
+                return false;
+            }
+            plate_ = std::move(hand);
+            return true;
+        }
 
-			//先把菜装进盒子，再将空盘直接放回盘架
-			plate_->clear();
-			rack.putBack(plate_);
-			ready_ = std::move(box);
-			finishWork();
-			return true;
-		}
+        bool start(int playerId, bool handsEmpty) {
+            return plate_ && beginWork(playerId, handsEmpty);
+        }
 
-		bool take(Box& hand) {
-			if (!ready_ || hand)
-				return false;
-			hand = std::move(ready_);
-			return true;
-		}
-	};
+        bool update(double dt, PlateRack& rack) {
+            if (!plate_ || !advanceTime(dt) || elapsedSeconds_ < packingSeconds()) {
+                return false;
+            }
+
+            auto box = std::make_unique<TakeawayBox>();
+            box->contents = restaurant::readPlateIngredients(*plate_);
+            if (!restaurant::tryIdentifyDish(box->contents, box->dish)) {
+                return false;
+            }
+
+            //先把菜装进盒子，再将空盘直接放回盘架
+            plate_->clear();
+            rack.putBack(plate_);
+            ready_ = std::move(box);
+            finishWork();
+            return true;
+        }
+
+        bool take(Box& hand) {
+            if (!ready_ || hand) {
+                return false;
+            }
+            hand = std::move(ready_);
+            return true;
+        }
+    };
 }

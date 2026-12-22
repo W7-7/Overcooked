@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include <vector>
 
@@ -13,8 +13,7 @@ namespace restaurant {
         HeatState heat;
     };
 
-    inline bool isVegetableSalad(const std::vector<Ingredient>& plate)
-    {
+    inline bool isVegetableSalad(const std::vector<Ingredient>& plate) {
         if (plate.size() != 2) {
             return false;
         }
@@ -26,30 +25,27 @@ namespace restaurant {
         }
 
         return (plate[0].type == IngredientType::Lettuce &&
-            plate[1].type == IngredientType::Tomato) ||
-            (plate[0].type == IngredientType::Tomato &&
+                plate[1].type == IngredientType::Tomato) ||
+               (plate[0].type == IngredientType::Tomato &&
                 plate[1].type == IngredientType::Lettuce);
     }
 
-    inline bool isPanFriedMeat(const std::vector<Ingredient>& plate)
-    {
-        return plate.size() == 1 &&
-            plate[0].type == IngredientType::Meat &&
-            plate[0].heat == HeatState::Cooked;
+    inline bool isPanFriedMeat(const std::vector<Ingredient>& plate) {
+        return plate.size() == 1 && plate[0].type == IngredientType::Meat &&
+               plate[0].heat == HeatState::Cooked;
     }
-    inline bool isTomatoMeatPlatter(const std::vector<Ingredient>& plate)
-    {
+
+    inline bool isTomatoMeatPlatter(const std::vector<Ingredient>& plate) {
         if (plate.size() != 2) {
             return false;
         }
 
         const auto isCookedChoppedTomato = [](const Ingredient& ingredient) {
-            return ingredient.type == IngredientType::Tomato &&
-                ingredient.chopped &&
-                ingredient.heat == HeatState::Cooked;
-            };
+            return ingredient.type == IngredientType::Tomato && ingredient.chopped &&
+                   ingredient.heat == HeatState::Cooked;
+        };
 
-        return (isCookedChoppedTomato(plate[0]) && isPanFriedMeat({ plate[1] })) ||
-            (isCookedChoppedTomato(plate[1]) && isPanFriedMeat({ plate[0] }));
+        return (isCookedChoppedTomato(plate[0]) && isPanFriedMeat({plate[1]})) ||
+               (isCookedChoppedTomato(plate[1]) && isPanFriedMeat({plate[0]}));
     }
 }

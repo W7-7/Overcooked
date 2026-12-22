@@ -1,4 +1,4 @@
-#ifndef OVERCOOKED_KITCHEN_PLATE_H
+ï»¿#ifndef OVERCOOKED_KITCHEN_PLATE_H
 #define OVERCOOKED_KITCHEN_PLATE_H
 
 #include "Food.h"
@@ -8,42 +8,40 @@
 #include <vector>
 
 namespace kitchen {
-	using namespace std;
 
-	class Plate {
-	private:
-		vector<unique_ptr<Food>> foods_;//ÅÌÀïµÄÊ³²Ä
+    class Plate {
+    private:
+        std::vector<std::unique_ptr<Food>> foods_;  //ç›˜é‡Œçš„é£Ÿæ
 
-	public:
-		static constexpr int MaxFoodCount = 4;//Ã¿ÅÌ×î¶àËÄ·İÊ³²Ä
+    public:
+        static constexpr int kMaxFoodCount = 4;  //æ¯ç›˜æœ€å¤šå››ä»½é£Ÿæ
 
-		Plate() {
-		}
+        Plate() {}
 
-		//ÕûÅÌ¿ÉÒÔ×ªÒÆ£¬ÅÌÀïµÄÊ³²Ä»áÒ»ÆğÒÆ¶¯
-		Plate(const Plate& other) = delete;//½ûÖ¹ÓÃÒÑÓĞµÄÅÌ¸´ÖÆÒ»¸öĞÂÅÌ
+        //æ•´ç›˜å¯ä»¥è½¬ç§»ï¼Œç›˜é‡Œçš„é£Ÿæä¼šä¸€èµ·ç§»åŠ¨
+        Plate(const Plate& other) = delete;  //ç¦æ­¢ç”¨å·²æœ‰çš„ç›˜å¤åˆ¶ä¸€ä¸ªæ–°ç›˜
 
-		Plate& operator=(const Plate& other) = delete;//½ûÖ¹°ÑÒ»¸öÅÌ¸´ÖÆ¸øÁíÒ»¸öÒÑÓĞµÄÅÌ
+        Plate& operator=(const Plate& other) = delete;  //ç¦æ­¢æŠŠä¸€ä¸ªç›˜å¤åˆ¶ç»™å¦ä¸€ä¸ªå·²æœ‰çš„ç›˜
 
-		Plate(Plate&& other) = default;//°ÑÒÑÓĞµÄÅÌµÄÄÚÈİ×ªÒÆµ½Ò»¸öĞÂÅÌ
+        Plate(Plate&& other) = default;  //æŠŠå·²æœ‰çš„ç›˜çš„å†…å®¹è½¬ç§»åˆ°ä¸€ä¸ªæ–°ç›˜
 
-		Plate& operator=(Plate&& other) = default;//°ÑÄÚÈİ×ªÒÆµ½Ò»¸öÒÑÓĞµÄÅÌ
+        Plate& operator=(Plate&& other) = default;  //æŠŠå†…å®¹è½¬ç§»åˆ°ä¸€ä¸ªå·²æœ‰çš„ç›˜
 
-		int size() const {
-			return foods_.size();
-		}
+        int size() const {
+            return static_cast<int>(foods_.size());
+        }
 
-		//ÏÂ±ê´Ó0¿ªÊ¼£¬±ØĞëĞ¡ÓÚÅÌÄÚ·İÊı
-		//Çå¿Õ²ÍÅÌºó£¬Ö®Ç°È¡µ½µÄÒıÓÃ¾Í²»ÄÜÔÙÓÃ
-		//²é¿´ÅÌÄÚµÄµÚindex·İÊ³²Ä(ÈçÊÇÊ²Ã´¡¢ÇĞÃ»ÇĞ¡¢ÊìÃ»Êì)
-		const Food& foodAt(int index) const {
-			return *foods_.at(index);
-		}
+        //ä¸‹æ ‡ä»0å¼€å§‹ï¼Œå¿…é¡»å°äºç›˜å†…ä»½æ•°
+        //æ¸…ç©ºé¤ç›˜åï¼Œä¹‹å‰å–åˆ°çš„å¼•ç”¨å°±ä¸èƒ½å†ç”¨
+        //æŸ¥çœ‹ç›˜å†…çš„ç¬¬indexä»½é£Ÿæ(å¦‚æ˜¯ä»€ä¹ˆã€åˆ‡æ²¡åˆ‡ã€ç†Ÿæ²¡ç†Ÿ)
+        const Food& foodAt(int index) const {
+            return *foods_.at(index);
+        }
 
-		//×°ÅÌ³É¹¦ºóÔ­Î»ÖÃ±ä¿Õ£¬Ê§°ÜÊ±Ê³²ÄÁôÔÚÔ­´¦
-		bool tryAdd(unique_ptr<Food>& food);
-		void clear();//Çå¿ÕÅÌÀïµÄÊ³²Ä
-	};
+        //è£…ç›˜æˆåŠŸååŸä½ç½®å˜ç©ºï¼Œå¤±è´¥æ—¶é£Ÿæç•™åœ¨åŸå¤„
+        bool tryAdd(std::unique_ptr<Food>& food);
+        void clear();  //æ¸…ç©ºç›˜é‡Œçš„é£Ÿæ
+    };
 }
 
 #endif

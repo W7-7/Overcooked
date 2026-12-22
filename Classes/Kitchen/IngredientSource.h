@@ -1,4 +1,4 @@
-#ifndef OVERCOOKED_KITCHEN_INGREDIENT_SOURCE_H
+ï»¿#ifndef OVERCOOKED_KITCHEN_INGREDIENT_SOURCE_H
 #define OVERCOOKED_KITCHEN_INGREDIENT_SOURCE_H
 
 #include "Food.h"
@@ -7,21 +7,21 @@
 #include <memory>
 
 namespace kitchen {
-	using namespace std;
 
-	//È¡ÁÏÌ¨
-	class IngredientSource {
-	private:
-		FoodType type_;//Õâ¸öÈ¡ÁÏµã¹©Ó¦µÄÊ³²ÄÖÖÀà
+    //å–æ–™å°
+    class IngredientSource {
+    private:
+        FoodType type_;  //è¿™ä¸ªå–æ–™ç‚¹ä¾›åº”çš„é£Ÿæç§ç±»
 
-	public:
-		IngredientSource(FoodType type) {
-			type_ = type;
-		}
+    public:
+        IngredientSource(FoodType type) {
+            type_ = type;
+        }
 
-		//¿ÕÊÖ²ÅÄÜÈ¡ÁÏ¡£³É¹¦ºó£¬ÊÖÀï»á¶àÒ»·İÕâÖÖÊ³²Ä
-		bool tryTake(unique_ptr<Food>& heldFood, const unique_ptr<Plate>& heldPlate) const;
-	};
+        //ç©ºæ‰‹æ‰èƒ½å–æ–™ã€‚æˆåŠŸåï¼Œæ‰‹é‡Œä¼šå¤šä¸€ä»½è¿™ç§é£Ÿæ
+        bool tryTake(std::unique_ptr<Food>& heldFood,
+                     const std::unique_ptr<Plate>& heldPlate) const;
+    };
 }
 
 #endif

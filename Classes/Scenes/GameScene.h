@@ -1,4 +1,4 @@
-
+ï»¿
 #pragma once
 
 #include "cocos2d.h"
@@ -7,7 +7,7 @@
 #include "PlateDelivery.h"
 #include "Player/Player.h"
 
-// ³ø·¿ÉèÊ©
+//å¨æˆ¿è®¾æ–½
 #include "Kitchen/CuttingStation.h"
 #include "Kitchen/Food.h"
 #include "Kitchen/IngredientSource.h"
@@ -25,159 +25,156 @@
 
 class GameScene : public cocos2d::Scene {
 public:
-  CREATE_FUNC(GameScene);
+    CREATE_FUNC(GameScene);
 
-  bool init() override;
+    bool init() override;
 
-  void switchLevel(int level);
+    void switchLevel(int level);
 
-  bool servePlate(kitchen::Plate &plate);
-  void startRound();
-  bool hasRoundStarted() const { return _roundStarted; }
-  int playerCount() const { return _playerCount; }
+    bool servePlate(kitchen::Plate& plate);
+    void startRound();
 
-  void interactPlayer(Player &player);
-  bool transferPlayerItem(Player& sender);
-  bool canPlayerOccupy(const Player &player, const cocos2d::Vec2 &position) const;
+    bool hasRoundStarted() const {
+        return roundStarted_;
+    }
 
-  // µ±Ç°»ØºÏÊÇ·ñÒÑ¾­½áÊø£»¹© Player ½ûÖ¹ÒÆ¶¯ºÍ½»»¥
-  bool isRoundFinished() const { return _roundFinished; }
-  bool isGamePaused() const { return _gamePaused; }
+    int playerCount() const {
+        return playerCount_;
+    }
+
+    void interactPlayer(Player& player);
+    bool transferPlayerItem(Player& sender);
+    bool canPlayerOccupy(const Player& player, const cocos2d::Vec2& position) const;
+
+    //å½“å‰å›åˆæ˜¯å¦å·²ç»ç»“æŸï¼›ä¾› Player ç¦æ­¢ç§»åŠ¨å’Œäº¤äº’
+    bool isRoundFinished() const {
+        return roundFinished_;
+    }
+
+    bool isGamePaused() const {
+        return gamePaused_;
+    }
 
 private:
-  // ================================
-  // ³ø·¿ÉèÊ©
-  // ================================
+    //å¨æˆ¿è®¾æ–½
+    bool applyDelivery(const restaurant::DeliveryResult& result);
 
-  bool applyDelivery(const restaurant::DeliveryResult& result);
-  struct StationSlot {
-    std::unique_ptr<kitchen::PackingStation> packing;
-    kitchen::Box box;
-    kitchen::BoxView* boxView = nullptr;
-    kitchen::StationProgressBar *progressBar = nullptr;
+    struct StationSlot {
+        std::unique_ptr<kitchen::PackingStation> packing;
+        kitchen::Box box;
+        kitchen::BoxView* boxView = nullptr;
+        kitchen::StationProgressBar* progressBar = nullptr;
 
-    int row = 0;
-    int col = 0;
+        int row = 0;
+        int col = 0;
 
-    char type = '\0';
+        char type = '\0';
 
-    std::unique_ptr<kitchen::IngredientSource> source;
-    cocos2d::Label *caption = nullptr;
+        std::unique_ptr<kitchen::IngredientSource> source;
+        cocos2d::Label* caption = nullptr;
 
-    //Ã¿¸öÔîÌ¨µ¥¶À¼ÇÂ¼¶¯»­Ê±¼ä£¬Ãğ»ğºó»¹ÒªµÈ²ĞÑÌÉ¢È¥
-    float effectTime = 0, mist = 0;
-    int spraying = 0; //ÕıÔÚÅçÉäµÄÍæ¼Ò±àºÅ£¬0±íÊ¾ÎŞÈËÅçÉä
+        //æ¯ä¸ªç¶å°å•ç‹¬è®°å½•åŠ¨ç”»æ—¶é—´ï¼Œç­ç«åè¿˜è¦ç­‰æ®‹çƒŸæ•£å»
+        float effectTime = 0, mist = 0;
+        int spraying = 0;  //æ­£åœ¨å–·å°„çš„ç©å®¶ç¼–å·ï¼Œ0è¡¨ç¤ºæ— äººå–·å°„
 
-    cocos2d::Sprite *smoke = nullptr, *jet = nullptr;
-    cocos2d::Sprite* fireIcon = nullptr;
-    cocos2d::Sprite* extinguisherIcon = nullptr;
+        cocos2d::Sprite *smoke = nullptr, *jet = nullptr;
+        cocos2d::Sprite* fireIcon = nullptr;
+        cocos2d::Sprite* extinguisherIcon = nullptr;
 
-    std::unique_ptr<kitchen::CuttingStation> cutting;
-    std::unique_ptr<kitchen::Stove> stove;
-    std::unique_ptr<kitchen::Worktop> worktop;
-    std::unique_ptr<kitchen::TrashBin> trash;
-    std::string currentBasePath;
-    std::string currentItemPath;
-    // ÉèÊ©µ×Í¼
-    cocos2d::Sprite *baseSprite = nullptr;
+        std::unique_ptr<kitchen::CuttingStation> cutting;
+        std::unique_ptr<kitchen::Stove> stove;
+        std::unique_ptr<kitchen::Worktop> worktop;
+        std::unique_ptr<kitchen::TrashBin> trash;
+        std::string currentBasePath;
+        std::string currentItemPath;
+        //è®¾æ–½åº•å›¾
+        cocos2d::Sprite* baseSprite = nullptr;
 
-    // Ì¨ÃæÎïÆ·»òÊ³²ÄÍ¼
-    cocos2d::Sprite *itemSprite = nullptr;
+        //å°é¢ç‰©å“æˆ–é£Ÿæå›¾
+        cocos2d::Sprite* itemSprite = nullptr;
 
-    // ²ÍÅÌÄÚµÄÊ³²Äµş¼ÓÍ¼
-    kitchen::PlateView *plateView = nullptr;
-  };
+        //é¤ç›˜å†…çš„é£Ÿæå åŠ å›¾
+        kitchen::PlateView* plateView = nullptr;
+    };
 
-  // ================================
-  // ³¡¾°ÓëµØÍ¼
-  // ================================
+    //åœºæ™¯ä¸åœ°å›¾
+    cocos2d::Node* world_ = nullptr;
+    KitchenMap* map_ = nullptr;
+    std::vector<Player*> players_;
 
-  cocos2d::Node *_world = nullptr;
+    bool rebuildPlayers();
+    Player* findPlayer(int playerId) const;
+    void stopAllPlayers();
+    void resetPlayers();
 
-  KitchenMap *_map = nullptr;
+    cocos2d::Label* controlsLabel_ = nullptr;
+    std::unique_ptr<kitchen::PlateCycle> plates_;
 
-  std::vector<Player *> _players;
-  bool rebuildPlayers();
-  Player *findPlayer(int playerId) const;
-  void stopAllPlayers();
-  void resetPlayers();
-  cocos2d::Label *_controlsLabel = nullptr;
-  std::unique_ptr<kitchen::PlateCycle> _plates;
+    cocos2d::Label* levelLabel_ = nullptr;
 
-  cocos2d::Label *_levelLabel = nullptr;
-  // Result image overlay, covering only the kitchen map.
-  cocos2d::Sprite *_resultOverlay = nullptr;
-  cocos2d::LayerColor *_pauseBackground = nullptr;
-  cocos2d::Label *_pauseLabel = nullptr;
-  cocos2d::LayerColor* _startBackground = nullptr;
-  cocos2d::Label* _startLabel = nullptr;
-  bool _gamePaused = false;
+    //ç»“ç®—å›¾åªè¦†ç›–å¨æˆ¿åŒºåŸŸ
+    cocos2d::Sprite* resultOverlay_ = nullptr;
+    cocos2d::LayerColor* pauseBackground_ = nullptr;
+    cocos2d::Label* pauseLabel_ = nullptr;
+    cocos2d::LayerColor* startBackground_ = nullptr;
+    cocos2d::Label* startLabel_ = nullptr;
+    bool gamePaused_ = false;
 
-  std::vector<StationSlot> _stations;
+    std::vector<StationSlot> stations_;
 
-  // ================================
-  // ¶©µ¥ºÍ½áËã
-  // ================================
+    //è®¢å•å’Œç»“ç®—
+    restaurant::OrderQueue orders_;
 
-  restaurant::OrderQueue _orders;
+    //ç­ç«å™¨æ”¾åœ¨åœ°ä¸Šæˆ–å°ä¸Šæ—¶ï¼Œè®°å½•å®ƒæ‰€åœ¨çš„æ ¼å­
+    cocos2d::Sprite* looseBottle_ = nullptr;
+    int bottleRow_ = -1, bottleCol_ = -1;
 
-  //Ãğ»ğÆ÷·ÅÔÚµØÉÏ»òÌ¨ÉÏÊ±£¬¼ÇÂ¼ËüËùÔÚµÄ¸ñ×Ó
-  cocos2d::Sprite* _looseBottle = nullptr;
-  int _bottleRow = -1, _bottleCol = -1;
+    //å¾—åˆ†æç¤ºå•ç‹¬æ”¾åœ¨ä¸€å±‚ï¼Œé‡å¼€æ—¶ä¸€èµ·æ¸…é™¤
+    cocos2d::Node* scoreEffects_ = nullptr;
+    void showScoreChange(int amount, const char* zeroMessage = "");
 
-  //µÃ·ÖÌáÊ¾µ¥¶À·ÅÔÚÒ»²ã£¬ÖØ¿ªÊ±Ò»ÆğÇå³ı
-  cocos2d::Node* _scoreEffects = nullptr;
-  void showScoreChange(int amount, const char* zeroMessage = "");
+    int score_ = 0;
+    int deliveredCount_ = 0;
+    int expiredCount_ = 0;
+    int totalTips_ = 0;
+    int timeoutPointsLost_ = 0;
+    int burntPointsLost_ = 0;
+    int targetScore_ = 300;
+    int roundSecondsLeft_ = 180;
+    cocos2d::DrawNode* roundTimeBar_ = nullptr;
 
-  int _score = 0;
-  int _deliveredCount = 0;
-  int _expiredCount = 0;
-  int _totalTips = 0;
-  int _timeoutPointsLost = 0;
-  int _burntPointsLost = 0;
-  int _targetScore = 300;
-  int _roundSecondsLeft = 180;
-  cocos2d::DrawNode* _roundTimeBar = nullptr;
- 
-  void refreshRoundTimeBar();
-  bool _roundFinished = false;
-  bool _roundStarted = false;
-  int _playerCount = 1;
-  void refreshStartPrompt();
+    void refreshRoundTimeBar();
 
-  std::string _deliveryFeedback;
+    bool roundFinished_ = false;
+    bool roundStarted_ = false;
+    int playerCount_ = 1;
 
-  cocos2d::Label *_orderLabel = nullptr;
-  cocos2d::Label* _currentScoreLabel = nullptr;
-  cocos2d::Label* _targetScoreLabel = nullptr;
-  cocos2d::Label* _orderStatsLabel = nullptr;
-  // ================================
-  // ÉèÊ©¹ÜÀí
-  // ================================
+    void refreshStartPrompt();
 
-  void rebuildStations();
+    std::string deliveryFeedback_;
 
-  StationSlot *findStation(int row, int col);
+    cocos2d::Label* orderLabel_ = nullptr;
+    cocos2d::Label* currentScoreLabel_ = nullptr;
+    cocos2d::Label* targetScoreLabel_ = nullptr;
+    cocos2d::Label* orderStatsLabel_ = nullptr;
+    //è®¾æ–½ç®¡ç†
+    void rebuildStations();
 
-  // Ë¢ĞÂËùÓĞÉèÊ©ÉÏµÄ¶¯Ì¬Í¼Æ¬
-  void updateStationVisuals();
+    StationSlot* findStation(int row, int col);
 
-  // ================================
-  // ¶©µ¥¹ÜÀí
-  // ================================
+    //åˆ·æ–°æ‰€æœ‰è®¾æ–½ä¸Šçš„åŠ¨æ€å›¾ç‰‡
+    void updateStationVisuals();
 
-  void resetOrders(int level);
+    //è®¢å•ç®¡ç†
+    void resetOrders(int level);
 
-  void refreshOrderLabel();
+    void refreshOrderLabel();
 
-  // ================================
-  // ÊäÈëÓë¸üĞÂ
-  // ================================
+    //è¾“å…¥ä¸æ›´æ–°
+    void setupKeyboard();
+    void togglePause();
+    void restartCurrentLevel();
+    void showRoundResult(bool success);
 
-  void setupKeyboard();
-  void togglePause();
-  void restartCurrentLevel();
-  void showRoundResult(bool success);
-
-  void update(float dt) override;
+    void update(float dt) override;
 };

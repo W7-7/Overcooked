@@ -5,27 +5,27 @@
 #include "base/CCRefPtr.h"
 
 namespace kitchen {
-	class ManualStation;
-	class Stove;
+    class ManualStation;
+    class Stove;
 
-	//场景统一推进工位时间。进度条只读工位状态，每次刷新时选择对应的贴图。
-	class StationProgressBar : public cocos2d::Sprite {
-	public:
-		CREATE_FUNC(StationProgressBar);
+    //场景统一推进工位时间。进度条只读工位状态，每次刷新时选择对应的贴图。
+    class StationProgressBar : public cocos2d::Sprite {
+    public:
+        CREATE_FUNC(StationProgressBar);
 
-		bool init() override;
-		void refresh(const ManualStation& station);
+        bool init() override;
+        void refresh(const ManualStation& station);
 
-		void refresh(const Stove& stove, bool fireEnabled = false);
+        void refresh(const Stove& stove, bool fireEnabled = false);
 
-	private:
-		int shownFrame_ = 0;
+    private:
+        int shownFrame_ = 0;
 
-		//灶台单独绘制进度条，其他工位沿用原来的进度贴图
-		cocos2d::DrawNode* heatBar_ = nullptr;
+        //灶台单独绘制进度条，其他工位沿用原来的进度贴图
+        cocos2d::DrawNode* heatBar_ = nullptr;
 
-		void showProgress(double progress);
-	};
+        void showProgress(double progress);
+    };
 }
 
 #endif

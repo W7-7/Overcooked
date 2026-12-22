@@ -1,16 +1,12 @@
-#pragma once
+﻿#pragma once
 
 #include "Recipe.h"
 
 namespace restaurant {
 
-    enum class Dish {
-        Salad,
-        PanFriedMeat,
-        TomatoMeatPlatter
-    };
-    inline bool tryIdentifyDish(const std::vector<Ingredient>& ingredients, Dish& dish)
-    {
+    enum class Dish { Salad, PanFriedMeat, TomatoMeatPlatter };
+
+    inline bool tryIdentifyDish(const std::vector<Ingredient>& ingredients, Dish& dish) {
         if (isVegetableSalad(ingredients)) {
             dish = Dish::Salad;
             return true;
@@ -25,22 +21,19 @@ namespace restaurant {
         }
         return false;
     }
+
     class Order {
     public:
         explicit Order(int seconds = 60, Dish dish = Dish::Salad, bool takeaway = false)
-            : remainingSeconds_(seconds), duration_(seconds), takeaway_(takeaway), dish_(dish)
-        {
-        }
+            : remainingSeconds_(seconds), duration_(seconds), takeaway_(takeaway), dish_(dish) {}
 
-        void tickOneSecond()
-        {
+        void tickOneSecond() {
             if (!completed_ && remainingSeconds_ > 0) {
                 --remainingSeconds_;
             }
         }
 
-        int deliver(const std::vector<Ingredient>& plate)
-        {
+        int deliver(const std::vector<Ingredient>& plate) {
             if (completed_ || remainingSeconds_ <= 0) {
                 return 0;
             }
@@ -63,21 +56,27 @@ namespace restaurant {
             }
             return points;
         }
-        bool takeaway() const { return takeaway_; }
-        int duration() const { return duration_; }
-        Dish dish() const
-        {
+
+        bool takeaway() const {
+            return takeaway_;
+        }
+
+        int duration() const {
+            return duration_;
+        }
+
+        Dish dish() const {
             return dish_;
         }
-        bool isActive() const
-        {
+
+        bool isActive() const {
             return !completed_ && remainingSeconds_ > 0;
         }
 
-        int remainingSeconds() const
-        {
+        int remainingSeconds() const {
             return remainingSeconds_;
         }
+
     private:
         int remainingSeconds_;
         int duration_;
@@ -85,27 +84,22 @@ namespace restaurant {
         Dish dish_;
         bool completed_ = false;
     };
-    enum class DeliveryStatus {
-        Served,
-        BurntFood,
-        InvalidRecipe,
-        NoActiveOrder
-    };
+    enum class DeliveryStatus { Served, BurntFood, InvalidRecipe, NoActiveOrder };
 
     struct DeliveryResult {
         DeliveryStatus status;
         int points;
         int tip = 0;
     };
+
     class OrderQueue {
     public:
-        void addOrder(int seconds = 60, Dish dish = Dish::Salad, bool takeaway = false)
-        {
+        void addOrder(int seconds = 60, Dish dish = Dish::Salad, bool takeaway = false) {
             orders_.emplace_back(seconds, dish, takeaway);
         }
 
-        bool tryAddOrder(std::size_t maxActiveOrders, int seconds, Dish dish, bool takeaway = false)
-        {
+        bool tryAddOrder(std::size_t maxActiveOrders, int seconds, Dish dish,
+                         bool takeaway = false) {
             std::size_t activeCount = 0;
 
             for (const auto& order : orders_) {
@@ -122,8 +116,7 @@ namespace restaurant {
             return true;
         }
 
-        int tickOneSecond()
-        {
+        int tickOneSecond() {
             int expiredCount = 0;
 
             for (auto& order : orders_) {
@@ -138,10 +131,12 @@ namespace restaurant {
             }
             return expiredCount;
         }
-        int deliver(const std::vector<Ingredient>& plate)
-        {
+
+        int deliver(const std::vector<Ingredient>& plate) {
             for (auto& order : orders_) {
-                if (order.takeaway()) continue;
+                if (order.takeaway()) {
+                    continue;
+                }
                 const int points = order.deliver(plate);
                 if (points > 0) {
                     return points;
@@ -149,17 +144,17 @@ namespace restaurant {
             }
             return 0;
         }
-        DeliveryResult submitPlate(const std::vector<Ingredient>& plate, bool takeaway = false)
-        {
+
+        DeliveryResult submitPlate(const std::vector<Ingredient>& plate, bool takeaway = false) {
             for (const auto& ingredient : plate) {
                 if (ingredient.heat == HeatState::Burnt) {
-                    return { DeliveryStatus::BurntFood, 0 };
+                    return {DeliveryStatus::BurntFood, 0};
                 }
             }
 
             Dish dish{};
             if (!tryIdentifyDish(plate, dish)) {
-                return { DeliveryStatus::InvalidRecipe, 0 };
+                return {DeliveryStatus::InvalidRecipe, 0};
             }
 
             bool isFirstActiveOrder = true;
@@ -177,32 +172,31 @@ namespace restaurant {
                 const int secondsLeft = order.remainingSeconds();
                 const int points = order.deliver(plate);
                 if (points == 0) {
-                    return { DeliveryStatus::NoActiveOrder, 0 };
+                    return {DeliveryStatus::NoActiveOrder, 0};
                 }
 
                 if (isFirstActiveOrder) {
                     ++orderedDeliveryStreak_;
-                }
-                else {
+                } else {
                     orderedDeliveryStreak_ = 0;
                 }
 
-                const int baseTip = secondsLeft >= 40 ? 15 :
-                    secondsLeft >= 20 ? 10 : 5;
+                const int baseTip = secondsLeft >= 40 ? 15 : secondsLeft >= 20 ? 10 : 5;
                 const int multiplier = orderedDeliveryStreak_ >= 3 ? 2 : 1;
-                return { DeliveryStatus::Served, points + (takeaway ? 20 : 0), baseTip * multiplier };
+                return {DeliveryStatus::Served, points + (takeaway ? 20 : 0), baseTip * multiplier};
             }
 
-            return { DeliveryStatus::NoActiveOrder, 0 };
+            return {DeliveryStatus::NoActiveOrder, 0};
         }
-        int remainingSeconds(std::size_t index) const
-        {
+
+        int remainingSeconds(std::size_t index) const {
             return orders_.at(index).remainingSeconds();
         }
-        const std::vector<Order>& orders() const
-        {
+
+        const std::vector<Order>& orders() const {
             return orders_;
         }
+
     private:
         std::vector<Order> orders_;
         int orderedDeliveryStreak_ = 0;

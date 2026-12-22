@@ -1,54 +1,46 @@
-#ifndef OVERCOOKED_KITCHEN_FOOD_H
+ï»¿#ifndef OVERCOOKED_KITCHEN_FOOD_H
 #define OVERCOOKED_KITCHEN_FOOD_H
 
-//°Ñ³ø·¿Ïà¹ØµÄÀà·ÅÈëÍ¬Ò»¸öÃüÃû¿Õ¼äÖĞ
+//æŠŠå¨æˆ¿ç›¸å…³çš„ç±»æ”¾å…¥åŒä¸€ä¸ªå‘½åç©ºé—´ä¸­
 namespace kitchen {
-	//Ê³²Ä
-	enum class FoodType {
-		Lettuce,
-		Tomato,
-		Meat
-	};
+    //é£Ÿæ
+    enum class FoodType { Lettuce, Tomato, Meat };
 
-	//¼ÓÈÈ×´Ì¬
-	enum class HeatState {
-		Unheated,
-		Cooked,
-		Burnt
-	};
+    //åŠ çƒ­çŠ¶æ€
+    enum class HeatState { Unheated, Cooked, Burnt };
 
-	class Food {
-	private:
-		FoodType type_;//Ê³ÎïÖÖÀà
-		bool isCut_ = false;//ÊÇ·ñÇĞ¹ı
-		HeatState heatState_ = HeatState::Unheated;//¼ÓÈÈ×´Ì¬
+    class Food {
+    private:
+        FoodType type_;  //é£Ÿç‰©ç§ç±»
+        bool isCut_ = false;  //æ˜¯å¦åˆ‡è¿‡
+        HeatState heatState_ = HeatState::Unheated;  //åŠ çƒ­çŠ¶æ€
 
-	public:
-		//¹¹Ôìº¯Êı
-		Food(FoodType type) {
-			type_ = type;
-		}
+    public:
+        //æ„é€ å‡½æ•°
+        Food(FoodType type) {
+            type_ = type;
+        }
 
-		FoodType type() const {
-			return type_;
-		}
+        FoodType type() const {
+            return type_;
+        }
 
-		bool isCut() const {
-			return isCut_;
-		}
+        bool isCut() const {
+            return isCut_;
+        }
 
-		HeatState heatState() const {
-			return heatState_;
-		}
+        HeatState heatState() const {
+            return heatState_;
+        }
 
-		bool canCut() const;//¼ì²éÊÇ·ñ¿ÉÇĞ
-		bool canStartHeating() const;//¼ì²éÊÇ·ñÄÜ¼ÓÈÈ
-		
-		//³¢ÊÔ¸Ä±ä×´Ì¬£¬Ìõ¼şÂú×ãÔò¸üĞÂÊı¾İ²¢·µ»Øtrue
-		bool tryCut();
-		bool tryCook();
-		bool tryBurn();
-	};
+        bool canCut() const;  //æ£€æŸ¥æ˜¯å¦å¯åˆ‡
+        bool canStartHeating() const;  //æ£€æŸ¥æ˜¯å¦èƒ½åŠ çƒ­
+
+        //å°è¯•æ”¹å˜çŠ¶æ€ï¼Œæ¡ä»¶æ»¡è¶³åˆ™æ›´æ–°æ•°æ®å¹¶è¿”å›true
+        bool tryCut();
+        bool tryCook();
+        bool tryBurn();
+    };
 }
 
 #endif

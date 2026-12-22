@@ -1,19 +1,16 @@
-#pragma once
+﻿#pragma once
 
 #include "Order.h"
 #include "Kitchen/Plate.h"
 
 namespace restaurant {
 
-    inline std::vector<Ingredient> readPlateIngredients(const kitchen::Plate& plate)
-    {
+    inline std::vector<Ingredient> readPlateIngredients(const kitchen::Plate& plate) {
         std::vector<Ingredient> ingredients;
 
         for (int i = 0; i < plate.size(); ++i) {
             const kitchen::Food& food = plate.foodAt(i);
-            Ingredient ingredient{
-                IngredientType::Lettuce, food.isCut(), HeatState::Unheated
-            };
+            Ingredient ingredient{IngredientType::Lettuce, food.isCut(), HeatState::Unheated};
 
             switch (food.type()) {
                 case kitchen::FoodType::Lettuce:
@@ -45,13 +42,11 @@ namespace restaurant {
         return ingredients;
     }
 
-    inline bool tryIdentifyKitchenDish(const kitchen::Plate& plate, Dish& dish)
-    {
+    inline bool tryIdentifyKitchenDish(const kitchen::Plate& plate, Dish& dish) {
         return tryIdentifyDish(readPlateIngredients(plate), dish);
     }
 
-    inline DeliveryResult submitKitchenPlate(OrderQueue& orders, kitchen::Plate& plate)
-    {
+    inline DeliveryResult submitKitchenPlate(OrderQueue& orders, kitchen::Plate& plate) {
         const DeliveryResult result = orders.submitPlate(readPlateIngredients(plate));
         if (result.status == DeliveryStatus::Served) {
             plate.clear();

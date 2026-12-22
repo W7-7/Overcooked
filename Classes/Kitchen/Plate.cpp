@@ -1,71 +1,75 @@
-#include "Plate.h"
+ï»¿#include "Plate.h"
 
 #include <utility>
 
 namespace kitchen {
-	constexpr int Plate::MaxFoodCount;
+    constexpr int Plate::kMaxFoodCount;
 
-	bool Plate::tryAdd(unique_ptr<Food>& food) {
-        //ÔàÅÌ¼´Ê¹ÊÇ¿ÕµÄÒ²²»ÄÜ×°²Ë
-        if (dirty_) return false;
-		//Ã»ÓĞÊ³²Ä»òÕßÅÌÀïÒÑÂú£¬¾Í²»ÄÜ×°ÅÌ
-		if (food==nullptr || size() >= MaxFoodCount) {
-			return false;
-		}
+    bool Plate::tryAdd(std::unique_ptr<Food>& food) {
+        //è„ç›˜å³ä½¿æ˜¯ç©ºçš„ä¹Ÿä¸èƒ½è£…èœ
+        if (dirty_) {
+            return false;
+        }
+        //æ²¡æœ‰é£Ÿææˆ–è€…ç›˜é‡Œå·²æ»¡ï¼Œå°±ä¸èƒ½è£…ç›˜
+        if (food == nullptr || size() >= kMaxFoodCount) {
+            return false;
+        }
 
-		//½¹Ê³Ö»ÄÜµ¥¶À·ÅÔÚ¿ÕÅÌÀï£¬²»ÄÜÓëÕı³£Ê³²Ä»ì×°¡£
-		if (!foods_.empty() && (foods_.front()->heatState() == HeatState::Burnt
-			|| food->heatState() == HeatState::Burnt)) {
-			return false;
-		}
-		if (food->heatState() == HeatState::Unheated && !food->isCut()) {
-			return false;
-		}
+        //ç„¦é£Ÿåªèƒ½å•ç‹¬æ”¾åœ¨ç©ºç›˜é‡Œï¼Œä¸èƒ½ä¸æ­£å¸¸é£Ÿææ··è£…ã€‚
+        if (!foods_.empty() && (foods_.front()->heatState() == HeatState::Burnt ||
+                                food->heatState() == HeatState::Burnt)) {
+            return false;
+        }
+        if (food->heatState() == HeatState::Unheated && !food->isCut()) {
+            return false;
+        }
 
-		foods_.push_back(move(food));
-		return true;
-	}
+        foods_.push_back(std::move(food));
+        return true;
+    }
 
-	bool Plate::tryMergeFrom(Plate& other) {
-        //ºÏÅÌÇ°ÏÈ¼ì²éÁ½Ö»ÅÌ×Ó£¬ÈÎºÎÒ»Ö»ÊÇÔàÅÌ¾Í±£ÁôÔ­Ñù
-        if (dirty_ || other.dirty_) return false;
-		if (this == &other || other.size() == 0 || size() + other.size() > MaxFoodCount) {
-			return false;
-		}
+    bool Plate::tryMergeFrom(Plate& other) {
+        //åˆç›˜å‰å…ˆæ£€æŸ¥ä¸¤åªç›˜å­ï¼Œä»»ä½•ä¸€åªæ˜¯è„ç›˜å°±ä¿ç•™åŸæ ·
+        if (dirty_ || other.dirty_) {
+            return false;
+        }
+        if (this == &other || other.size() == 0 || size() + other.size() > kMaxFoodCount) {
+            return false;
+        }
 
-		//½¹Ê³Ö»ÄÜµ¥¶ÀÊ¢·Å£¬ÓĞ½¹Ê³µÄÅÌ×Ó²»²ÎÓëºÏÅÌ¡£
-		if (other.foodAt(0).heatState() == HeatState::Burnt) {
-			return false;
-		}
-		if (size() > 0 && foodAt(0).heatState() == HeatState::Burnt) {
-			return false;
-		}
+        //ç„¦é£Ÿåªèƒ½å•ç‹¬ç››æ”¾ï¼Œæœ‰ç„¦é£Ÿçš„ç›˜å­ä¸å‚ä¸åˆç›˜ã€‚
+        if (other.foodAt(0).heatState() == HeatState::Burnt) {
+            return false;
+        }
+        if (size() > 0 && foodAt(0).heatState() == HeatState::Burnt) {
+            return false;
+        }
 
-		//ÏÈÁôºÃÈ«²¿¿Õ¼ä£¬ÔÙ°´Ô­Ë³Ğò×ªÒÆÊ³²Ä£¬Á½Ö»ÅÌ×Ó¶¼±£Áô¡£
-		foods_.reserve(size() + other.size());
-		for (auto& food : other.foods_) {
-			foods_.push_back(move(food));
-		}
-		other.clear();
-		return true;
-	}
+        //å…ˆç•™å¥½å…¨éƒ¨ç©ºé—´ï¼Œå†æŒ‰åŸé¡ºåºè½¬ç§»é£Ÿæï¼Œä¸¤åªç›˜å­éƒ½ä¿ç•™ã€‚
+        foods_.reserve(size() + other.size());
+        for (auto& food : other.foods_) {
+            foods_.push_back(std::move(food));
+        }
+        other.clear();
+        return true;
+    }
 
-	bool Plate::tryTakeForHeating(unique_ptr<Food>& pot) {
-		if (pot != nullptr) {
-			return false;
-		}
+    bool Plate::tryTakeForHeating(std::unique_ptr<Food>& pot) {
+        if (pot != nullptr) {
+            return false;
+        }
 
-		for (auto it = foods_.begin(); it != foods_.end(); ++it) {
-			if ((*it)->canStartHeating()) {
-				pot = move(*it);
-				foods_.erase(it);
-				return true;
-			}
-		}
-		return false;
-	}
+        for (auto it = foods_.begin(); it != foods_.end(); ++it) {
+            if ((*it)->canStartHeating()) {
+                pot = std::move(*it);
+                foods_.erase(it);
+                return true;
+            }
+        }
+        return false;
+    }
 
-	void Plate::clear() {
-		foods_.clear();
-	}
+    void Plate::clear() {
+        foods_.clear();
+    }
 }

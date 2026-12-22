@@ -1,68 +1,76 @@
-#ifndef OVERCOOKED_KITCHEN_PLATE_H
+ï»¿#ifndef OVERCOOKED_KITCHEN_PLATE_H
 #define OVERCOOKED_KITCHEN_PLATE_H
 
 #include "Food.h"
+#include <utility>
 
 #include <cstddef>
 #include <memory>
 #include <vector>
 
 namespace kitchen {
-	using namespace std;
 
-	class Plate {
-	private:
-		friend class WashingStation;
+    class Plate {
+    private:
+        friend class WashingStation;
         friend class PlateReturnManager;
-        bool dirty_ = false;//ÕâÖ»ÅÌ×ÓÊÇ·ñĞèÒªÇåÏ´
-        vector<unique_ptr<Food>> foods_;//ÅÌÀïµÄÊ³²Ä
+        bool dirty_ = false;  //è¿™åªç›˜å­æ˜¯å¦éœ€è¦æ¸…æ´—
+        std::vector<std::unique_ptr<Food>> foods_;  //ç›˜é‡Œçš„é£Ÿæ
 
-	public:
-		static constexpr int MaxFoodCount = 4;//Ã¿ÅÌ×î¶àËÄ·İÊ³²Ä
+    public:
+        static constexpr int kMaxFoodCount = 4;  //æ¯ç›˜æœ€å¤šå››ä»½é£Ÿæ
 
-		Plate() = default;//¹¹Ôìº¯Êı
+        Plate() = default;  //æ„é€ å‡½æ•°
 
-		//ÕûÅÌ¿ÉÒÔ×ªÒÆ£¬ÅÌÀïµÄÊ³²Ä»áÒ»ÆğÒÆ¶¯
-		Plate(const Plate& other) = delete;//½ûÖ¹ÓÃÒÑÓĞµÄÅÌ¸´ÖÆÒ»¸öĞÂÅÌ
+        //æ•´ç›˜å¯ä»¥è½¬ç§»ï¼Œç›˜é‡Œçš„é£Ÿæä¼šä¸€èµ·ç§»åŠ¨
+        Plate(const Plate& other) = delete;  //ç¦æ­¢ç”¨å·²æœ‰çš„ç›˜å¤åˆ¶ä¸€ä¸ªæ–°ç›˜
 
-		Plate& operator=(const Plate& other) = delete;//½ûÖ¹°ÑÒ»¸öÅÌ¸´ÖÆ¸øÁíÒ»¸öÒÑÓĞµÄÅÌ
+        Plate& operator=(const Plate& other) = delete;  //ç¦æ­¢æŠŠä¸€ä¸ªç›˜å¤åˆ¶ç»™å¦ä¸€ä¸ªå·²æœ‰çš„ç›˜
 
-		Plate(Plate&& other) = default;//°ÑÒÑÓĞµÄÅÌµÄÄÚÈİ×ªÒÆµ½Ò»¸öĞÂÅÌ
+        Plate(Plate&& other) = default;  //æŠŠå·²æœ‰çš„ç›˜çš„å†…å®¹è½¬ç§»åˆ°ä¸€ä¸ªæ–°ç›˜
 
-		Plate& operator=(Plate&& other) = default;//°ÑÄÚÈİ×ªÒÆµ½Ò»¸öÒÑÓĞµÄÅÌ
+        Plate& operator=(Plate&& other) = default;  //æŠŠå†…å®¹è½¬ç§»åˆ°ä¸€ä¸ªå·²æœ‰çš„ç›˜
 
-		bool dirty() const { return dirty_; }
+        bool dirty() const {
+            return dirty_;
+        }
+
         int size() const {
-			return foods_.size();
-		}
+            return static_cast<int>(foods_.size());
+        }
 
-		//ÏÂ±ê´Ó0¿ªÊ¼£¬±ØĞëĞ¡ÓÚÅÌÄÚ·İÊı
-		//Çå¿Õ²ÍÅÌºó£¬Ö®Ç°È¡µ½µÄÒıÓÃ¾Í²»ÄÜÔÙÓÃ
-		//²é¿´ÅÌÄÚµÄµÚindex·İÊ³²Ä(ÈçÊÇÊ²Ã´¡¢ÇĞÃ»ÇĞ¡¢ÊìÃ»Êì)
-		const Food& foodAt(int index) const {
-			return *foods_.at(index);
-		}
+        //ä¸‹æ ‡ä»0å¼€å§‹ï¼Œå¿…é¡»å°äºç›˜å†…ä»½æ•°
+        //æ¸…ç©ºé¤ç›˜åï¼Œä¹‹å‰å–åˆ°çš„å¼•ç”¨å°±ä¸èƒ½å†ç”¨
+        //æŸ¥çœ‹ç›˜å†…çš„ç¬¬indexä»½é£Ÿæ(å¦‚æ˜¯ä»€ä¹ˆã€åˆ‡æ²¡åˆ‡ã€ç†Ÿæ²¡ç†Ÿ)
+        const Food& foodAt(int index) const {
+            return *foods_.at(index);
+        }
 
-		//×°ÅÌ³É¹¦ºóÔ­Î»ÖÃ±ä¿Õ£¬Ê§°ÜÊ±Ê³²ÄÁôÔÚÔ­´¦
-		bool tryAdd(unique_ptr<Food>& food);
+        //è£…ç›˜æˆåŠŸååŸä½ç½®å˜ç©ºï¼Œå¤±è´¥æ—¶é£Ÿæç•™åœ¨åŸå¤„
+        bool tryAdd(std::unique_ptr<Food>& food);
 
-		//°ÑÁíÒ»Ö»ÅÌÀïµÄÊ³²ÄÈ«²¿ÒÆµ½±¾ÅÌ£¬Ê§°ÜÊ±Á½ÅÌ±£³ÖÔ­Ñù¡£
-		bool tryMergeFrom(Plate& other);
+        //æŠŠå¦ä¸€åªç›˜é‡Œçš„é£Ÿæå…¨éƒ¨ç§»åˆ°æœ¬ç›˜ï¼Œå¤±è´¥æ—¶ä¸¤ç›˜ä¿æŒåŸæ ·ã€‚
+        bool tryMergeFrom(Plate& other);
 
-		//Ïò¿Õ¹ø×ªÒÆµÚÒ»·İ¿É¼ÓÈÈÊ³²Ä£¬ÅÌÖĞÆäËûÊ³²ÄË³Ğò²»±ä¡£
-		bool tryTakeForHeating(unique_ptr<Food>& pot);
+        //å‘ç©ºé”…è½¬ç§»ç¬¬ä¸€ä»½å¯åŠ çƒ­é£Ÿæï¼Œç›˜ä¸­å…¶ä»–é£Ÿæé¡ºåºä¸å˜ã€‚
+        bool tryTakeForHeating(std::unique_ptr<Food>& pot);
 
-		void clear();//Çå¿ÕÅÌÀïµÄÊ³²Ä
-	};
+        void clear();  //æ¸…ç©ºç›˜é‡Œçš„é£Ÿæ
+    };
 }
 
 namespace kitchen {
-    //Ò»µşÔàÅÌÀï±£´æÃ¿Ò»Ö»Ô­ÅÌ£¬Ï´ÍêºóÖğ¸ö·Å»ØÅÌ¼Ü
+    //ä¸€å è„ç›˜é‡Œä¿å­˜æ¯ä¸€åªåŸç›˜ï¼Œæ´—å®Œåé€ä¸ªæ”¾å›ç›˜æ¶
     using DirtyStack = std::vector<std::unique_ptr<Plate>>;
-    //°ÑÔ­À´µÄÒ»ÕûµşÅÌ×ÓÒÆµ½ÁíÒ»µşÉÏ£¬ÒÆÍêºóÔ­Î»ÖÃÇå¿Õ
+
+    //æŠŠåŸæ¥çš„ä¸€æ•´å ç›˜å­ç§»åˆ°å¦ä¸€å ä¸Šï¼Œç§»å®ŒååŸä½ç½®æ¸…ç©º
     inline void stackAll(DirtyStack& dest, DirtyStack& src) {
-        if (&dest == &src) return;
-        for (auto& dish : src) dest.push_back(std::move(dish));
+        if (&dest == &src) {
+            return;
+        }
+        for (auto& dish : src) {
+            dest.push_back(std::move(dish));
+        }
         src.clear();
     }
 }

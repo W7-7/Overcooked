@@ -1,4 +1,4 @@
-#ifndef OVERCOOKED_KITCHEN_STOVE_H
+ï»¿#ifndef OVERCOOKED_KITCHEN_STOVE_H
 #define OVERCOOKED_KITCHEN_STOVE_H
 
 #include "Food.h"
@@ -7,52 +7,62 @@
 #include <memory>
 
 namespace kitchen {
-	using namespace std;
 
-	//ÔîÌ¨
-	class Stove {
-	private:
-		unique_ptr<Food> food_;//¹øÀïÕıÔÚ¼Ó¹¤µÄÒ»·İÊ³²Ä
-		double elapsedSeconds_ = 0.0;//´Ó·Å½ø¹ø¿ªÊ¼ÀÛ¼ÆµÄÊ±¼ä
-		double burntSeconds_ = 0.0;
-		bool onFire_ = false;
-		bool fireExtinguished_ = false;
-	public:
-		//¿Õ¹øÖ»½ÓÊÕÉúÈâºÍÒÑÇĞµÄÎ´¼ÓÈÈ·¬ÇÑ£¬·ÅÈëºó×Ô¶¯¿ªÊ¼¼ÓÈÈ
-		bool tryPlace(unique_ptr<Food>& heldFood);
+    //ç¶å°
+    class Stove {
+    private:
+        std::unique_ptr<Food> food_;  //é”…é‡Œæ­£åœ¨åŠ å·¥çš„ä¸€ä»½é£Ÿæ
+        double elapsedSeconds_ = 0.0;  //ä»æ”¾è¿›é”…å¼€å§‹ç´¯è®¡çš„æ—¶é—´
+        double burntSeconds_ = 0.0;
+        bool onFire_ = false;
+        bool fireExtinguished_ = false;
 
-		//¿Õ¹ø½ÓÊÕÅÌÖĞµÚÒ»·İ¿É¼ÓÈÈÊ³²Ä£¬Íæ¼ÒÈÔÄÃ×ÅÔ­ÅÌ¡£
-		bool tryPlaceFromPlate(const unique_ptr<Plate>& heldPlate);
+    public:
+        //ç©ºé”…åªæ¥æ”¶ç”Ÿè‚‰å’Œå·²åˆ‡çš„æœªåŠ çƒ­ç•ªèŒ„ï¼Œæ”¾å…¥åè‡ªåŠ¨å¼€å§‹åŠ çƒ­
+        bool tryPlace(std::unique_ptr<Food>& heldFood);
 
-		//ÊìÊ³¿É×°ÅÌ£¬½¹Ê³Ö»ÄÜÊ¢Èë¿ÕÅÌ¡£
-		bool tryPlate(const unique_ptr<Plate>& heldPlate);
+        //ç©ºé”…æ¥æ”¶ç›˜ä¸­ç¬¬ä¸€ä»½å¯åŠ çƒ­é£Ÿæï¼Œç©å®¶ä»æ‹¿ç€åŸç›˜ã€‚
+        bool tryPlaceFromPlate(const std::unique_ptr<Plate>& heldPlate);
 
-		//¿ÕÊÖÈ¡×ß½¹Ê³£¬Ö®ºó½»¸øÀ¬»øÍ°´¦Àí¡£
-		bool tryTakeBurnt(unique_ptr<Food>& heldFood);
+        //ç†Ÿé£Ÿå¯è£…ç›˜ï¼Œç„¦é£Ÿåªèƒ½ç››å…¥ç©ºç›˜ã€‚
+        bool tryPlate(const std::unique_ptr<Plate>& heldPlate);
 
-		//ÉÕ½¹ºóÔÙ¹ı5ÃëÆğ»ğ£¬ºìÉ«½ø¶ÈÌõÒ²ÓÃÕâ¸öÊ±³¤
-		static constexpr double FireDelay = 5.0;
-		bool extinguished() const { return fireExtinguished_; }
-		double fireTime() const { return burntSeconds_; }
+        //ç©ºæ‰‹å–èµ°ç„¦é£Ÿï¼Œä¹‹åäº¤ç»™åƒåœ¾æ¡¶å¤„ç†ã€‚
+        bool tryTakeBurnt(std::unique_ptr<Food>& heldFood);
 
-		//Ã¿Ö¡´«Èë¾­¹ıµÄÊ±¼ä£¬ÔİÍ£Ê±Í£Ö¹¼ÆÊ±
-		void update(double deltaSeconds, bool fireEnabled = false);
-		bool isOnFire() const { return onFire_; }
-		bool tryExtinguish();
+        //çƒ§ç„¦åå†è¿‡5ç§’èµ·ç«ï¼Œçº¢è‰²è¿›åº¦æ¡ä¹Ÿç”¨è¿™ä¸ªæ—¶é•¿
+        static constexpr double kFireDelay = 5.0;
 
-		//²é¿´¹øÀïµÄÊ³²Ä
-		const Food* food() const {
-			return food_.get();
-		}
+        bool extinguished() const {
+            return fireExtinguished_;
+        }
 
-		//µ±Ç°½×¶ÎµÄ½ø¶È£¬·¶Î§ÊÇ0µ½1¡£±äÊìÊ±ÖØĞÂ´Ó0¿ªÊ¼£¬ÏÔÊ¾ÉÕ½¹Ç°µÄ½ø¶È¡£
-		//¿Õ¹øÎª0£¬ÉÕ½¹Îª1¡£½çÃæ¿ÉÓÃ food() ºÍÊ³²ÄµÄ heatState() ¾ö¶¨ÊÇ·ñÏÔÊ¾½ø¶ÈÌõ¡£
-		double progress() const;
+        double fireTime() const {
+            return burntSeconds_;
+        }
 
-		double elapsedSeconds() const {
-			return elapsedSeconds_;
-		}
-	};
+        //æ¯å¸§ä¼ å…¥ç»è¿‡çš„æ—¶é—´ï¼Œæš‚åœæ—¶åœæ­¢è®¡æ—¶
+        void update(double deltaSeconds, bool fireEnabled = false);
+
+        bool isOnFire() const {
+            return onFire_;
+        }
+
+        bool tryExtinguish();
+
+        //æŸ¥çœ‹é”…é‡Œçš„é£Ÿæ
+        const Food* food() const {
+            return food_.get();
+        }
+
+        //å½“å‰é˜¶æ®µçš„è¿›åº¦ï¼ŒèŒƒå›´æ˜¯0åˆ°1ã€‚å˜ç†Ÿæ—¶é‡æ–°ä»0å¼€å§‹ï¼Œæ˜¾ç¤ºçƒ§ç„¦å‰çš„è¿›åº¦ã€‚
+        //ç©ºé”…ä¸º0ï¼Œçƒ§ç„¦ä¸º1ã€‚ç•Œé¢å¯ç”¨ food() å’Œé£Ÿæçš„ heatState() å†³å®šæ˜¯å¦æ˜¾ç¤ºè¿›åº¦æ¡ã€‚
+        double progress() const;
+
+        double elapsedSeconds() const {
+            return elapsedSeconds_;
+        }
+    };
 }
 
 #endif

@@ -1,4 +1,4 @@
-/****************************************************************************
+ï»¿/****************************************************************************
  Copyright (c) 2017-2018 Xiamen Yaji Software Co., Ltd.
  
  http://www.cocos2d-x.org
@@ -31,25 +31,22 @@
 #include <memory>
 USING_NS_CC;
 
-Scene* HelloWorld::createScene()
-{
+Scene* HelloWorld::createScene() {
     return HelloWorld::create();
 }
 
 // Print useful error message instead of segfaulting when files are not there.
-static void problemLoading(const char* filename)
-{
+static void problemLoading(const char* filename) {
     printf("Error while loading: %s\n", filename);
-    printf("Depending on how you compiled you might have to add 'Resources/' in front of filenames in HelloWorldScene.cpp\n");
+    printf(
+        "Depending on how you compiled you might have to add 'Resources/' in front of filenames in HelloWorldScene.cpp\n");
 }
 
 // on "init" you need to initialize your instance
-bool HelloWorld::init()
-{
+bool HelloWorld::init() {
     //////////////////////////////
     // 1. super init first
-    if ( !Scene::init() )
-    {
+    if (!Scene::init()) {
         return false;
     }
 
@@ -61,22 +58,16 @@ bool HelloWorld::init()
     //    you may modify it.
 
     // add a "close" icon to exit the progress. it's an autorelease object
-    auto closeItem = MenuItemImage::create(
-                                           "CloseNormal.png",
-                                           "CloseSelected.png",
+    auto closeItem = MenuItemImage::create("CloseNormal.png", "CloseSelected.png",
                                            CC_CALLBACK_1(HelloWorld::menuCloseCallback, this));
 
-    if (closeItem == nullptr ||
-        closeItem->getContentSize().width <= 0 ||
-        closeItem->getContentSize().height <= 0)
-    {
+    if (closeItem == nullptr || closeItem->getContentSize().width <= 0 ||
+        closeItem->getContentSize().height <= 0) {
         problemLoading("'CloseNormal.png' and 'CloseSelected.png'");
-    }
-    else
-    {
-        float x = origin.x + visibleSize.width - closeItem->getContentSize().width/2;
-        float y = origin.y + closeItem->getContentSize().height/2;
-        closeItem->setPosition(Vec2(x,y));
+    } else {
+        float x = origin.x + visibleSize.width - closeItem->getContentSize().width / 2;
+        float y = origin.y + closeItem->getContentSize().height / 2;
+        closeItem->setPosition(Vec2(x, y));
     }
 
     // create menu, it's an autorelease object
@@ -91,17 +82,13 @@ bool HelloWorld::init()
     // create and initialize a label
 
     auto label = Label::createWithTTF("Hello World", "fonts/Marker Felt.ttf", 24);
-    if (label == nullptr)
-    {
+    if (label == nullptr) {
         problemLoading("'fonts/Marker Felt.ttf'");
-    }
-    else
-    {
+    } else {
         // position the label on the center of the screen
         label->setAnchorPoint(cocos2d::Vec2(0.5f, 1.0f));
-        label->setPosition(cocos2d::Vec2(
-            origin.x + visibleSize.width / 2.0f,
-            origin.y + visibleSize.height - 12.0f));
+        label->setPosition(cocos2d::Vec2(origin.x + visibleSize.width / 2.0f,
+                                         origin.y + visibleSize.height - 12.0f));
 
         // add the label as a child to this layer
         this->addChild(label, 1);
@@ -109,14 +96,12 @@ bool HelloWorld::init()
 
     // add "HelloWorld" splash screen"
     auto sprite = Sprite::create("HelloWorld.png");
-    if (sprite == nullptr)
-    {
+    if (sprite == nullptr) {
         problemLoading("'HelloWorld.png'");
-    }
-    else
-    {
+    } else {
         // position the sprite on the center of the screen
-        sprite->setPosition(Vec2(visibleSize.width/2 + origin.x, visibleSize.height/2 + origin.y));
+        sprite->setPosition(
+            Vec2(visibleSize.width / 2 + origin.x, visibleSize.height / 2 + origin.y));
 
         // add the sprite as a child to this layer
         this->addChild(sprite, 0);
@@ -124,73 +109,65 @@ bool HelloWorld::init()
     }
     using namespace restaurant;
 
-    const Ingredient lettuce{ IngredientType::Lettuce, true, HeatState::Unheated };
-    const Ingredient tomato{ IngredientType::Tomato, true, HeatState::Unheated };
-    const Ingredient cookedTomato{ IngredientType::Tomato, true, HeatState::Cooked };
+    const Ingredient lettuce{IngredientType::Lettuce, true, HeatState::Unheated};
+    const Ingredient tomato{IngredientType::Tomato, true, HeatState::Unheated};
+    const Ingredient cookedTomato{IngredientType::Tomato, true, HeatState::Cooked};
 
-    const bool passed =
-        isVegetableSalad({ lettuce, tomato }) &&
-        isVegetableSalad({ tomato, lettuce }) &&
-        !isVegetableSalad({ lettuce }) &&
-        !isVegetableSalad({ lettuce, tomato, tomato }) &&
-        !isVegetableSalad({ lettuce, cookedTomato });
+    const bool passed = isVegetableSalad({lettuce, tomato}) &&
+                        isVegetableSalad({tomato, lettuce}) && !isVegetableSalad({lettuce}) &&
+                        !isVegetableSalad({lettuce, tomato, tomato}) &&
+                        !isVegetableSalad({lettuce, cookedTomato});
 
-    const Ingredient cookedMeat{ IngredientType::Meat, false, HeatState::Cooked };
-    const Ingredient rawMeat{ IngredientType::Meat, false, HeatState::Unheated };
-    const Ingredient burntMeat{ IngredientType::Meat, false, HeatState::Burnt };
+    const Ingredient cookedMeat{IngredientType::Meat, false, HeatState::Cooked};
+    const Ingredient rawMeat{IngredientType::Meat, false, HeatState::Unheated};
+    const Ingredient burntMeat{IngredientType::Meat, false, HeatState::Burnt};
 
     const bool meatTestsPassed =
-        isPanFriedMeat({ cookedMeat }) &&
-        !isPanFriedMeat({ rawMeat }) &&
-        !isPanFriedMeat({ burntMeat });
+        isPanFriedMeat({cookedMeat}) && !isPanFriedMeat({rawMeat}) && !isPanFriedMeat({burntMeat});
 
-    const Ingredient unchoppedCookedTomato{
-    IngredientType::Tomato, false, HeatState::Cooked
-    };
+    const Ingredient unchoppedCookedTomato{IngredientType::Tomato, false, HeatState::Cooked};
 
-    const bool platterTestsPassed =
-        isTomatoMeatPlatter({ cookedTomato, cookedMeat }) &&
-        isTomatoMeatPlatter({ cookedMeat, cookedTomato }) &&
-        !isTomatoMeatPlatter({ tomato, cookedMeat }) &&
-        !isTomatoMeatPlatter({ unchoppedCookedTomato, cookedMeat }) &&
-        !isTomatoMeatPlatter({ cookedTomato, burntMeat });
+    const bool platterTestsPassed = isTomatoMeatPlatter({cookedTomato, cookedMeat}) &&
+                                    isTomatoMeatPlatter({cookedMeat, cookedTomato}) &&
+                                    !isTomatoMeatPlatter({tomato, cookedMeat}) &&
+                                    !isTomatoMeatPlatter({unchoppedCookedTomato, cookedMeat}) &&
+                                    !isTomatoMeatPlatter({cookedTomato, burntMeat});
 
     restaurant::Order order;
-    const bool wrongPlateRejected = order.deliver({ lettuce }) == 0;
-    const bool correctPlateScored = order.deliver({ lettuce, tomato }) == 60;
-    const bool repeatDeliveryRejected = order.deliver({ lettuce, tomato }) == 0;
+    const bool wrongPlateRejected = order.deliver({lettuce}) == 0;
+    const bool correctPlateScored = order.deliver({lettuce, tomato}) == 60;
+    const bool repeatDeliveryRejected = order.deliver({lettuce, tomato}) == 0;
 
     restaurant::Order firstOrder(1);
     restaurant::Order secondOrder(2);
     firstOrder.tickOneSecond();
     secondOrder.tickOneSecond();
-    const bool expiredOrderRejected = firstOrder.deliver({ lettuce, tomato }) == 0;
-    const bool activeOrderScored = secondOrder.deliver({ lettuce, tomato }) == 60;
+    const bool expiredOrderRejected = firstOrder.deliver({lettuce, tomato}) == 0;
+    const bool activeOrderScored = secondOrder.deliver({lettuce, tomato}) == 60;
 
     restaurant::OrderQueue saladQueue;
     saladQueue.addOrder();
     saladQueue.addOrder();
-    const int firstSalad = saladQueue.deliver({ lettuce, tomato });
-    const int secondSalad = saladQueue.deliver({ lettuce, tomato });
-    const int thirdSalad = saladQueue.deliver({ lettuce, tomato });
+    const int firstSalad = saladQueue.deliver({lettuce, tomato});
+    const int secondSalad = saladQueue.deliver({lettuce, tomato});
+    const int thirdSalad = saladQueue.deliver({lettuce, tomato});
 
     restaurant::OrderQueue mixedQueue;
     mixedQueue.addOrder(60, restaurant::Dish::PanFriedMeat);
     mixedQueue.addOrder(60, restaurant::Dish::TomatoMeatPlatter);
-    const int unmatchedSalad = mixedQueue.deliver({ lettuce, tomato });
-    const int platter = mixedQueue.deliver({ cookedTomato, cookedMeat });
-    const int meat = mixedQueue.deliver({ cookedMeat });
-    const int repeatMeat = mixedQueue.deliver({ cookedMeat });
+    const int unmatchedSalad = mixedQueue.deliver({lettuce, tomato});
+    const int platter = mixedQueue.deliver({cookedTomato, cookedMeat});
+    const int meat = mixedQueue.deliver({cookedMeat});
+    const int repeatMeat = mixedQueue.deliver({cookedMeat});
 
     restaurant::OrderQueue timedQueue;
     timedQueue.addOrder(1);
     timedQueue.addOrder(2);
     timedQueue.tickOneSecond();
 
-    const int timedDelivery = timedQueue.deliver({ lettuce, tomato });
-    const int repeatTimedDelivery = timedQueue.deliver({ lettuce, tomato });
-    const bool queueTimeoutTestsPassed =
-        timedDelivery == 60 && repeatTimedDelivery == 0;
+    const int timedDelivery = timedQueue.deliver({lettuce, tomato});
+    const int repeatTimedDelivery = timedQueue.deliver({lettuce, tomato});
+    const bool queueTimeoutTestsPassed = timedDelivery == 60 && repeatTimedDelivery == 0;
 
     restaurant::OrderQueue limitedQueue;
     limitedQueue.addOrder(1);
@@ -227,25 +204,20 @@ bool HelloWorld::init()
     const bool plateTestPassed =
         lettuceAdded && failedPlateKept && tomatoAdded && successfulPlateCleared;
     const bool orderTestsPassed =
-        plateTestPassed &&
-        wrongPlateRejected && correctPlateScored && repeatDeliveryRejected &&
-        expiredOrderRejected && activeOrderScored &&
-        firstSalad == 60 && secondSalad == 60 && thirdSalad == 0 &&
-        unmatchedSalad == 0 && platter == 100 && meat == 50 && repeatMeat == 0 &&
+        plateTestPassed && wrongPlateRejected && correctPlateScored && repeatDeliveryRejected &&
+        expiredOrderRejected && activeOrderScored && firstSalad == 60 && secondSalad == 60 &&
+        thirdSalad == 0 && unmatchedSalad == 0 && platter == 100 && meat == 50 && repeatMeat == 0 &&
         queueTimeoutTestsPassed && orderLimitTestsPassed;
 
     if (label != nullptr) {
         if (!passed) {
             label->setString("Salad tests failed");
-        }
-        else if (!meatTestsPassed) {
+        } else if (!meatTestsPassed) {
             label->setString("Meat tests failed");
-        }
-        else {
+        } else {
             if (!platterTestsPassed) {
                 label->setString("Platter tests failed");
-            }
-            else {
+            } else {
                 if (orderTestsPassed) {
                     static int demoLevel = 1;
                     const bool isLevelTwo = demoLevel == 2;
@@ -262,9 +234,11 @@ bool HelloWorld::init()
                         demoQueue.addOrder(orderLifetime, restaurant::Dish::TomatoMeatPlatter);
                     }
 
-                    label->setString(isLevelTwo
-                        ? "Round: 180s | Score: 0 / 450\nSalad: 60s | Meat: 60s | Platter: 60s"
-                        : "Round: 180s | Score: 0 / 300\nSalad: 60s | Meat: 60s");
+                    label->setString(
+                        isLevelTwo
+                            ? "Round: 180s | Score: 0 / 450\nSalad: 60s | Meat: 60s | Platter: 60s"
+                            : "Round: 180s | Score: 0 / 300\nSalad: 60s | Meat: 60s");
+
                     struct RoundDemo {
                         restaurant::OrderQueue orders;
                         int score = 0;
@@ -281,175 +255,176 @@ bool HelloWorld::init()
                     int elapsedSeconds = 0;
                     std::size_t nextDish = isLevelTwo ? 0 : 2;
 
-                    this->schedule([this, label, round, elapsedSeconds, nextDish,
-                        roundDuration, targetScore, spawnInterval, maxActiveOrders, orderLifetime](float) mutable {
-                        if (round->paused) {
-                            label->setString("Paused\nPress P to resume");
-                            return;
-                        }
-                        auto& demoQueue = round->orders;
-                        const restaurant::Dish rotation[] = {
-                            restaurant::Dish::Salad,
-                            restaurant::Dish::PanFriedMeat,
-                            restaurant::Dish::TomatoMeatPlatter
-                        };
-
-                        const int newlyExpired = demoQueue.tickOneSecond();
-                        round->expiredCount += newlyExpired;
-                        if (newlyExpired > 0) {
-                            round->feedback = "Order timed out: " + std::to_string(newlyExpired);
-                        }
-                        ++elapsedSeconds;
-
-                        if (elapsedSeconds >= roundDuration) {
-                            round->finished = true;
-                            label->setString("Round over\nScore: " + std::to_string(round->score) +
-                                (round->score >= targetScore ? " | Passed" : " | Not passed") +
-                                "\nDelivered: " + std::to_string(round->deliveredCount) +
-                                " | Timed out: " + std::to_string(round->expiredCount) +
-                                "\nPress R to restart");
-                            this->unschedule("demo-order-countdown");
-                            return;
-                        }
-
-                        if (elapsedSeconds % spawnInterval == 0 &&
-                            demoQueue.tryAddOrder(maxActiveOrders, orderLifetime, rotation[nextDish])) {
-                            nextDish = (nextDish + 1) % 3;
-                        }
-
-                        std::string orderText;
-                        for (const auto& order : demoQueue.orders()) {
-                            if (!order.isActive()) {
-                                continue;
-                            }
-                            
-                            if (!orderText.empty()) {
-                                orderText += "\n";
-                            }
-
-                            switch (order.dish()) {
-                                case restaurant::Dish::Salad:
-                                    orderText += "Salad: cut lettuce + cut tomato, ";
-                                    break;
-                                case restaurant::Dish::PanFriedMeat:
-                                    orderText += "Meat: cook meat, ";
-                                    break;
-                                case restaurant::Dish::TomatoMeatPlatter:
-                                    orderText += "Platter: cut then cook tomato + cooked meat, ";
-                                    break;
-                            }
-
-                            orderText += std::to_string(order.remainingSeconds()) + "s";
-                        }
-
-                        const int roundSecondsLeft = roundDuration - elapsedSeconds;
-                        const std::string roundText = "Round: " + std::to_string(roundSecondsLeft) +
-                            "s | Score: " + std::to_string(round->score) + " / " +
-                            std::to_string(targetScore);
-
-                        label->setString(roundText + "\n" +
-                            (orderText.empty() ? "Waiting for orders" : orderText) +
-                            "\n" + round->feedback);
-                        }, 1.0f, "demo-order-countdown");
-                    auto keyboard = cocos2d::EventListenerKeyboard::create();
-                    keyboard->onKeyReleased = [round, lettuce, tomato, cookedTomato, cookedMeat, burntMeat](
-                        cocos2d::EventKeyboard::KeyCode key, cocos2d::Event*) {
-                            using KeyCode = cocos2d::EventKeyboard::KeyCode;
-
-                            if (key == KeyCode::KEY_7 || key == KeyCode::KEY_8) {
-                                demoLevel = key == KeyCode::KEY_8 ? 2 : 1;
-                                cocos2d::Director::getInstance()->replaceScene(HelloWorld::createScene());
-                                return;
-                            }
-
-                            if (key == KeyCode::KEY_R) {
-                                cocos2d::Director::getInstance()->replaceScene(HelloWorld::createScene());
-                                return;
-                            }
-                            if (round->finished) {
-                                return;
-                            }
-
-                            if (key == KeyCode::KEY_P) {
-                                round->paused = !round->paused;
-                                return;
-                            }
-
+                    this->schedule(
+                        [this, label, round, elapsedSeconds, nextDish, roundDuration, targetScore,
+                         spawnInterval, maxActiveOrders, orderLifetime](float) mutable {
                             if (round->paused) {
+                                label->setString("Paused\nPress P to resume");
+                                return;
+                            }
+                            auto& demoQueue = round->orders;
+                            const restaurant::Dish rotation[] = {
+                                restaurant::Dish::Salad, restaurant::Dish::PanFriedMeat,
+                                restaurant::Dish::TomatoMeatPlatter};
+
+                            const int newlyExpired = demoQueue.tickOneSecond();
+                            round->expiredCount += newlyExpired;
+                            if (newlyExpired > 0) {
+                                round->feedback =
+                                    "Order timed out: " + std::to_string(newlyExpired);
+                            }
+                            ++elapsedSeconds;
+
+                            if (elapsedSeconds >= roundDuration) {
+                                round->finished = true;
+                                label->setString(
+                                    "Round over\nScore: " + std::to_string(round->score) +
+                                    (round->score >= targetScore ? " | Passed" : " | Not passed") +
+                                    "\nDelivered: " + std::to_string(round->deliveredCount) +
+                                    " | Timed out: " + std::to_string(round->expiredCount) +
+                                    "\nPress R to restart");
+                                this->unschedule("demo-order-countdown");
                                 return;
                             }
 
-                            std::vector<restaurant::Ingredient> plate;
-                            switch (key) {
-                                case KeyCode::KEY_1:
-                                case KeyCode::KEY_SPACE:
-                                    plate = { lettuce, tomato };
-                                    break;
-                                case KeyCode::KEY_2:
-                                    plate = { cookedMeat };
-                                    break;
-                                case KeyCode::KEY_3:
-                                    plate = { cookedTomato, cookedMeat };
-                                    break;
-                                case KeyCode::KEY_4:
-                                    plate = { lettuce };  // Ä£ÄâÒ»ÅÌÈ±·¬ÇÑµÄÉ³À­
-                                    break;
-                                case KeyCode::KEY_5:
-                                    plate = { burntMeat };
-                                    break;
-                                default:
-                                    return;
+                            if (elapsedSeconds % spawnInterval == 0 &&
+                                demoQueue.tryAddOrder(maxActiveOrders, orderLifetime,
+                                                      rotation[nextDish])) {
+                                nextDish = (nextDish + 1) % 3;
                             }
 
-                            const auto result = round->orders.submitPlate(plate);
-                            switch (result.status) {
-                                case restaurant::DeliveryStatus::Served:
-                                    round->score += result.points;
-                                    ++round->deliveredCount;
-                                    round->feedback = "Served: +" + std::to_string(result.points);
-                                    break;
-                                case restaurant::DeliveryStatus::BurntFood:
-                                    round->feedback = "Cannot serve burnt food";
-                                    break;
-                                case restaurant::DeliveryStatus::InvalidRecipe:
-                                    round->feedback = "Plate does not match a recipe";
-                                    break;
-                                case restaurant::DeliveryStatus::NoActiveOrder:
-                                    round->feedback = "No matching active order";
-                                    break;
-                            }
-                        };
+                            std::string orderText;
+                            for (const auto& order : demoQueue.orders()) {
+                                if (!order.isActive()) {
+                                    continue;
+                                }
 
-                    this->getEventDispatcher()->addEventListenerWithSceneGraphPriority(keyboard, this);
+                                if (!orderText.empty()) {
+                                    orderText += "\n";
+                                }
+
+                                switch (order.dish()) {
+                                    case restaurant::Dish::Salad:
+                                        orderText += "Salad: cut lettuce + cut tomato, ";
+                                        break;
+                                    case restaurant::Dish::PanFriedMeat:
+                                        orderText += "Meat: cook meat, ";
+                                        break;
+                                    case restaurant::Dish::TomatoMeatPlatter:
+                                        orderText +=
+                                            "Platter: cut then cook tomato + cooked meat, ";
+                                        break;
+                                }
+
+                                orderText += std::to_string(order.remainingSeconds()) + "s";
+                            }
+
+                            const int roundSecondsLeft = roundDuration - elapsedSeconds;
+                            const std::string roundText =
+                                "Round: " + std::to_string(roundSecondsLeft) +
+                                "s | Score: " + std::to_string(round->score) + " / " +
+                                std::to_string(targetScore);
+
+                            label->setString(
+                                roundText + "\n" +
+                                (orderText.empty() ? "Waiting for orders" : orderText) + "\n" +
+                                round->feedback);
+                        },
+                        1.0f, "demo-order-countdown");
+                    auto keyboard = cocos2d::EventListenerKeyboard::create();
+                    keyboard->onKeyReleased = [round, lettuce, tomato, cookedTomato, cookedMeat,
+                                               burntMeat](cocos2d::EventKeyboard::KeyCode key,
+                                                          cocos2d::Event*) {
+                        using KeyCode = cocos2d::EventKeyboard::KeyCode;
+
+                        if (key == KeyCode::KEY_7 || key == KeyCode::KEY_8) {
+                            demoLevel = key == KeyCode::KEY_8 ? 2 : 1;
+                            cocos2d::Director::getInstance()->replaceScene(
+                                HelloWorld::createScene());
+                            return;
+                        }
+
+                        if (key == KeyCode::KEY_R) {
+                            cocos2d::Director::getInstance()->replaceScene(
+                                HelloWorld::createScene());
+                            return;
+                        }
+                        if (round->finished) {
+                            return;
+                        }
+
+                        if (key == KeyCode::KEY_P) {
+                            round->paused = !round->paused;
+                            return;
+                        }
+
+                        if (round->paused) {
+                            return;
+                        }
+
+                        std::vector<restaurant::Ingredient> plate;
+                        switch (key) {
+                            case KeyCode::KEY_1:
+                            case KeyCode::KEY_SPACE:
+                                plate = {lettuce, tomato};
+                                break;
+                            case KeyCode::KEY_2:
+                                plate = {cookedMeat};
+                                break;
+                            case KeyCode::KEY_3:
+                                plate = {cookedTomato, cookedMeat};
+                                break;
+                            case KeyCode::KEY_4:
+                                plate = {lettuce};  // æ¨¡æ‹Ÿä¸€ç›˜ç¼ºç•ªèŒ„çš„æ²™æ‹‰
+                                break;
+                            case KeyCode::KEY_5:
+                                plate = {burntMeat};
+                                break;
+                            default:
+                                return;
+                        }
+
+                        const auto result = round->orders.submitPlate(plate);
+                        switch (result.status) {
+                            case restaurant::DeliveryStatus::Served:
+                                round->score += result.points;
+                                ++round->deliveredCount;
+                                round->feedback = "Served: +" + std::to_string(result.points);
+                                break;
+                            case restaurant::DeliveryStatus::BurntFood:
+                                round->feedback = "Cannot serve burnt food";
+                                break;
+                            case restaurant::DeliveryStatus::InvalidRecipe:
+                                round->feedback = "Plate does not match a recipe";
+                                break;
+                            case restaurant::DeliveryStatus::NoActiveOrder:
+                                round->feedback = "No matching active order";
+                                break;
+                        }
+                    };
+
+                    this->getEventDispatcher()->addEventListenerWithSceneGraphPriority(keyboard,
+                                                                                       this);
                 }
             }
         }
     }
-    // ´´½¨Íæ¼Ò
-auto player = Player::create();
+    // åˆ›å»ºçŽ©å®¶
+    auto player = Player::create();
 
-if (player == nullptr)
-{
-    return false;
-}
+    if (player == nullptr) {
+        return false;
+    }
 
-// ÉèÖÃÍæ¼Ò³õÊ¼Î»ÖÃÎªÆÁÄ»ÖÐÐÄ
-player->setPosition(
-    Vec2(
-        origin.x + visibleSize.width / 2,
-        origin.y + visibleSize.height / 2
-    )
-);
+    // è®¾ç½®çŽ©å®¶åˆå§‹ä½ç½®ä¸ºå±å¹•ä¸­å¿ƒ
+    player->setPosition(Vec2(origin.x + visibleSize.width / 2, origin.y + visibleSize.height / 2));
 
-// °ÑÍæ¼Ò¼ÓÈëµ±Ç°³¡¾°
-this->addChild(player, 2);
+    // æŠŠçŽ©å®¶åŠ å…¥å½“å‰åœºæ™¯
+    this->addChild(player, 2);
     return true;
-
 }
 
-
-void HelloWorld::menuCloseCallback(Ref* pSender)
-{
+void HelloWorld::menuCloseCallback(Ref* pSender) {
     //Close the cocos2d-x game scene and quit the application
     Director::getInstance()->end();
 
@@ -457,6 +432,4 @@ void HelloWorld::menuCloseCallback(Ref* pSender)
 
     //EventCustom customEndEvent("game_scene_close_event");
     //_eventDispatcher->dispatchEvent(&customEndEvent);
-
-
 }
