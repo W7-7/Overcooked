@@ -79,9 +79,15 @@ list(APPEND GAME_SOURCE
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
      Classes/HelloWorldScene.h
+     Classes/Ingredient/Food.h
+     Classes/Ingredient/Plate.h
+     Classes/Kitchen/BoxView.h
      Classes/Kitchen/CuttingStation.h
+     Classes/Kitchen/FireArt.h
      Classes/Kitchen/Food.h
      Classes/Kitchen/IngredientSource.h
+     Classes/Kitchen/ManualStation.h
+     Classes/Kitchen/PackingStation.h
      Classes/Kitchen/Plate.h
      Classes/Kitchen/PlateView.h
      Classes/Kitchen/DirtyPlateRack.h
@@ -96,6 +102,8 @@ list(APPEND GAME_HEADER
      Classes/Player/Player.h
      Classes/Map/KitchenMap.h
      Classes/Scenes/GameScene.h
+     Classes/Order.h
+     Classes/Recipe.h
      Classes/PlateDelivery.h
 )
 
