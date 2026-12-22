@@ -66,6 +66,7 @@ public:
 
   // 刷新手持物显示
   void refreshHeldItemView();
+  bool transferHeldItemTo(Player& receiver);
 
   // Clear movement flags for pause/restart.
   void resetMovementState();
@@ -84,6 +85,8 @@ private:
   bool _interactionPressed = false;
   bool acceptsMovementKey(KeyCode key) const;
   bool isInteractionKey(KeyCode key) const;
+  bool isTransferKey(KeyCode key) const;
+  bool _transferPressed = false;
   cocos2d::Label *_playerIdLabel = nullptr;
   void refreshPlayerIdPosition();
 

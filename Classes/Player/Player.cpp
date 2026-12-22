@@ -76,6 +76,9 @@ bool Player::init() {
     } else if (isInteractionKey(keyCode) && !_interactionPressed) {
       _interactionPressed = true;
       handleInteraction();
+    } else if (isTransferKey(keyCode) && !_transferPressed) {
+      _transferPressed = true;
+      if (_gameScene) _gameScene->transferPlayerItem(*this);
     }
   };
 
@@ -83,6 +86,7 @@ bool Player::init() {
     // Release must also work while paused or waiting for Enter.
     if (acceptsMovementKey(keyCode)) _movementKeys.erase(keyCode);
     if (isInteractionKey(keyCode)) _interactionPressed = false;
+    if (isTransferKey(keyCode)) _transferPressed = false;
   };
   _eventDispatcher->addEventListenerWithSceneGraphPriority(listener, this);
 
@@ -131,6 +135,11 @@ bool Player::acceptsMovementKey(KeyCode key) const {
 
 bool Player::isInteractionKey(KeyCode key) const {
   return key == (_playerId == 2 && _twoPlayers ? KeyCode::KEY_K : KeyCode::KEY_E);
+}
+
+bool Player::isTransferKey(KeyCode key) const {
+  if (!_twoPlayers) return false;
+  return key == (_playerId == 1 ? KeyCode::KEY_Q : KeyCode::KEY_L);
 }
 
 // ================================
@@ -301,6 +310,7 @@ void Player::setGameScene(GameScene *scene) { _gameScene = scene; }
 void Player::resetMovementState() {
   _movementKeys.clear();
   _interactionPressed = false;
+  _transferPressed = false;
   playIdleAnimation();
 }
 
@@ -388,6 +398,34 @@ void Player::refreshHeldItemDisplay() {
 }
 
 void Player::refreshHeldItemView() { refreshHeldItemDisplay(); }
+
+bool Player::transferHeldItemTo(Player& receiver) {
+  if (&receiver == this || !receiver.isHandsEmpty() || isHandsEmpty()) {
+    return false;
+  }
+
+  // Transfer ownership; never clone an item.
+  if (_hasExtinguisher) {
+    setExtinguisher(false);
+    receiver.setExtinguisher(true);
+  } else if (_heldFood) {
+    receiver._heldFood = std::move(_heldFood);
+  } else if (_heldPlate) {
+    receiver._heldPlate = std::move(_heldPlate);
+  } else if (_box) {
+    receiver._box = std::move(_box);
+  } else if (!_dirty.empty()) {
+    kitchen::stackAll(receiver._dirty, _dirty);
+  } else {
+    return false;
+  }
+
+  refreshHeldItemDisplay();
+  receiver.refreshHeldItemDisplay();
+  showInteractionMessage("Item passed!");
+  receiver.showInteractionMessage("Item received!");
+  return true;
+}
 
 Sprite* Player::createExtinguisherIcon() {
   return fireart::make(fireart::Bottle, .096f);

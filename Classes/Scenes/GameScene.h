@@ -37,6 +37,7 @@ public:
   int playerCount() const { return _playerCount; }
 
   void interactPlayer(Player &player);
+  bool transferPlayerItem(Player& sender);
   bool canPlayerOccupy(const Player &player, const cocos2d::Vec2 &position) const;
 
   // 当前回合是否已经结束；供 Player 禁止移动和交互

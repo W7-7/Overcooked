@@ -254,6 +254,54 @@ static bool overlapsBottle(const Player& player, const Vec2& pos, const Vec2& bo
          std::abs(pos.y - bottlePos.y) < 12.f + player.collisionHalfHeight();
 }
 
+bool GameScene::transferPlayerItem(Player& sender) {
+  if (_playerCount != 2 || !hasRoundStarted() || _gamePaused ||
+      _roundFinished || !_map || _players.size() != 2) {
+    return false;
+  }
+
+  if (findPlayer(sender.playerId()) != &sender) return false;
+  Player* receiver = findPlayer(sender.playerId() == 1 ? 2 : 1);
+  if (!receiver) return false;
+
+  if (sender.isHandsEmpty()) {
+    sender.showInteractionMessage("Nothing to pass");
+    return false;
+  }
+  if (!receiver->isHandsEmpty()) {
+    sender.showInteractionMessage("Other player hands full");
+    return false;
+  }
+
+  const Vec2 from = sender.getPosition();
+  const Vec2 to = receiver->getPosition();
+  const Vec2 delta = to - from;
+  const float distanceSquared = delta.lengthSquared();
+  constexpr float maxPassDistance = 56.0f;
+  if (distanceSquared > maxPassDistance * maxPassDistance) {
+    sender.showInteractionMessage("Move closer to pass");
+    return false;
+  }
+
+  // Sample the segment to prevent passing through walls or workstations.
+  const float distance = std::sqrt(distanceSquared);
+  const int samples = std::max(1, static_cast<int>(std::ceil(distance / 8.0f)));
+  for (int i = 1; i < samples; ++i) {
+    const float t = static_cast<float>(i) / samples;
+    const Vec2 point = from + delta * t;
+    if (!_map->canOccupy(point, 1.0f, 1.0f)) {
+      sender.showInteractionMessage("Path blocked");
+      return false;
+    }
+  }
+
+  if (!sender.transferHeldItemTo(*receiver)) {
+    sender.showInteractionMessage("Cannot pass item");
+    return false;
+  }
+  return true;
+}
+
 bool GameScene::canPlayerOccupy(const Player& player, const Vec2& position) const {
 
   //只检查地上的灭火器，台上的沿用操作台碰撞范围
@@ -1481,8 +1529,8 @@ void GameScene::resetOrders(int level) {
 void GameScene::refreshStartPrompt() {
     if (_controlsLabel) {
       _controlsLabel->setString(_playerCount == 2
-          ? "P1: WASD + E    P2: Arrows + K    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
-            "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3"
+          ? "P1: WASD Move / E Use / Q Pass    P2: Arrows / K Use / L Pass\n"
+            "Enter: Start    Space: Pause    R: Restart    F1/7: L1    F2/8: L2    F3/9: L3"
           : "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
             "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3");
     }
