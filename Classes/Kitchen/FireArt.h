@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "ResourcePaths.h"
 #include "GameTexture.h"
 
 namespace fireart {
@@ -58,7 +59,7 @@ namespace fireart {
 
     inline cocos2d::Sprite* make(int index, float scale) {
         using namespace cocos2d;
-        auto texture = gameart::load("KitchenArt/fire_sheet.png", 1218, 1240);
+        auto texture = gameart::load(kitchenart::kFireSheet, 1218, 1240);
         if (texture) {
             texture->setAliasTexParameters();
             auto sprite = Sprite::createWithTexture(texture, region(index));

@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "ResourcePaths.h"
 #include "PackingStation.h"
 #include "cocos2d.h"
 
@@ -46,9 +47,9 @@ namespace kitchen {
             }
             shown_ = static_cast<int>(box->dish);
             icon_->setTexture(
-                box->dish == Dish::Salad          ? "KitchenArt/Dishes/dish_vegetable_salad.png"
-                : box->dish == Dish::PanFriedMeat ? "KitchenArt/Food/beef_cooked.png"
-                                                  : "KitchenArt/Dishes/dish_tomato_meat.png");
+                box->dish == Dish::Salad          ? kitchenart::kDishVegetableSalad
+                : box->dish == Dish::PanFriedMeat ? kitchenart::kBeefCooked
+                                                  : kitchenart::kDishTomatoMeat);
             icon_->setScale(22.f / icon_->getContentSize().width);
         }
     };

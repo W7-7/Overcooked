@@ -1,4 +1,5 @@
 ﻿#include "PlateView.h"
+#include "ResourcePaths.h"
 #include "PlateDelivery.h"
 
 namespace kitchen {
@@ -8,26 +9,26 @@ namespace kitchen {
     const char* foodImagePath(const Food& food) {
         switch (food.type()) {
             case FoodType::Lettuce:
-                return food.isCut() ? "KitchenArt/Food/lettuce_chopped.png"
-                                    : "KitchenArt/Food/lettuce_raw.png";
+                return food.isCut() ? kitchenart::kLettuceChopped
+                                    : kitchenart::kLettuceRaw;
             case FoodType::Tomato:
                 if (food.heatState() == HeatState::Burnt) {
-                    return "KitchenArt/Food/tomato_burnt.png";
+                    return kitchenart::kTomatoBurnt;
                 }
                 if (food.heatState() == HeatState::Cooked) {
-                    return "KitchenArt/Food/tomato_cooked.png";
+                    return kitchenart::kTomatoCooked;
                 }
-                return food.isCut() ? "KitchenArt/Food/tomato_chopped.png"
-                                    : "KitchenArt/Food/tomato_raw.png";
+                return food.isCut() ? kitchenart::kTomatoChopped
+                                    : kitchenart::kTomatoRaw;
             case FoodType::Meat:
                 if (food.heatState() == HeatState::Burnt) {
-                    return "KitchenArt/Food/beef_burnt.png";
+                    return kitchenart::kBeefBurnt;
                 }
                 if (food.heatState() == HeatState::Cooked) {
-                    return "KitchenArt/Food/beef_cooked.png";
+                    return kitchenart::kBeefCooked;
                 }
-                return food.isCut() ? "KitchenArt/Food/beef_chopped.png"
-                                    : "KitchenArt/Food/beef_raw.png";
+                return food.isCut() ? kitchenart::kBeefChopped
+                                    : kitchenart::kBeefRaw;
         }
         return "";
     }
@@ -36,7 +37,7 @@ namespace kitchen {
         if (!Node::init()) {
             return false;
         }
-        base_ = Sprite::create("KitchenArt/Items/plate.png");
+        base_ = Sprite::create(kitchenart::kPlate);
         if (!base_) {
             return false;
         }
@@ -63,7 +64,7 @@ namespace kitchen {
         }
         //每多一只盘子就向上错开5个像素，盘子变少时隐藏多余的贴图，留着下次用
         while (static_cast<int>(pile_.size()) < count) {
-            auto plate = Sprite::create("KitchenArt/Items/plate.png");
+            auto plate = Sprite::create(kitchenart::kPlate);
             plate->setScale(2.5f);
             plate->setPositionY(5.f * pile_.size());
             addChild(plate, static_cast<int>(pile_.size()) + 1);
@@ -121,15 +122,15 @@ namespace kitchen {
         previous_ = paths;
         setVisible(true);
 
-        const char* image = "KitchenArt/Items/plate.png";
+        const char* image = kitchenart::kPlate;
         int count = plate->size();
         restaurant::Dish dish{};
         if (restaurant::tryIdentifyKitchenDish(*plate, dish)) {
             if (dish == restaurant::Dish::Salad) {
-                image = "KitchenArt/Dishes/dish_vegetable_salad.png";
+                image = kitchenart::kDishVegetableSalad;
                 count = 0;
             } else if (dish == restaurant::Dish::TomatoMeatPlatter) {
-                image = "KitchenArt/Dishes/dish_tomato_meat.png";
+                image = kitchenart::kDishTomatoMeat;
                 count = 0;
             }
             //单份煎肉沿用空盘叠熟肉。

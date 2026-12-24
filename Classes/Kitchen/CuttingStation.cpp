@@ -3,8 +3,6 @@
 #include <utility>
 
 namespace kitchen {
-    const double kCuttingSeconds = 2.0;  //切完一份食材需要的秒数
-
     //把人物手里的一份食材放到切配台上
     bool CuttingStation::tryPlace(std::unique_ptr<Food>& food) {
         //切好的蔬菜也能放回空台，是否可以切由 tryStartCutting 判断。
@@ -47,7 +45,7 @@ namespace kitchen {
     }
 
     void CuttingStation::update(double deltaSeconds) {
-        if (!advanceTime(deltaSeconds) || elapsedSeconds_ < kCuttingSeconds) {
+        if (!advanceTime(deltaSeconds) || !unitComplete()) {
             return;
         }
 
@@ -62,6 +60,10 @@ namespace kitchen {
         }
 
         //切好的食材重新放回台上时也算已经完成
-        return food_->isCut() ? 1.0 : elapsedSeconds_ / kCuttingSeconds;
+        if (food_->isCut()) {
+            return 1.0;
+        }
+
+        return showProgress() ? ManualStation::progress() : 0.0;
     }
 }

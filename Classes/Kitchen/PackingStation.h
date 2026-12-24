@@ -17,7 +17,7 @@ namespace kitchen {
         std::unique_ptr<Plate> plate_;
         Box ready_;
 
-        static constexpr double packingSeconds() {
+        double workSeconds() const override {
             return 3.0;
         }
 
@@ -28,10 +28,6 @@ namespace kitchen {
 
         const TakeawayBox* ready() const {
             return ready_.get();
-        }
-
-        double progress() const override {
-            return showProgress() ? elapsedSeconds_ / packingSeconds() : -1.0;
         }
 
         //只有装好盘的成品菜才能放上打包台，失败时仍留在手里
@@ -50,7 +46,7 @@ namespace kitchen {
         }
 
         bool update(double dt, PlateRack& rack) {
-            if (!plate_ || !advanceTime(dt) || elapsedSeconds_ < packingSeconds()) {
+            if (!plate_ || !advanceTime(dt) || !unitComplete()) {
                 return false;
             }
 

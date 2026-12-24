@@ -7,6 +7,22 @@ namespace kitchen {
     const double kCookSeconds = 5.0;  //从放入开始计时，满5秒变熟
     const double kBurnSeconds = kCookSeconds + 10.0;  //变熟后再加热10秒才烧焦
 
+    //锅里没有食材时直接显示空锅，不用等下一帧清除灭火标记
+    StoveState Stove::state() const {
+        if (!food_) {
+            return StoveState::Empty;
+        }
+
+        if (hasBurntFood()) {
+            if (onFire_) {
+                return StoveState::OnFire;
+            }
+            return fireExtinguished_ ? StoveState::Extinguished : StoveState::Burnt;
+        }
+
+        return food_->heatState() == HeatState::Cooked ? StoveState::Cooked : StoveState::Heating;
+    }
+
     bool Stove::tryPlace(std::unique_ptr<Food>& heldFood) {
         //锅里已占用、手里没有食材，或者食材不符合加热条件
         if (food_ != nullptr || heldFood == nullptr || !heldFood->canStartHeating()) {

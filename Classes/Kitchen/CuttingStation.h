@@ -13,6 +13,10 @@ namespace kitchen {
     private:
         std::unique_ptr<Food> food_;  //台面上的食材
 
+        double workSeconds() const override {
+            return 2.0;
+        }
+
     public:
         //放入或取出成功时，同一份食材会转移到新位置
         bool tryPlace(std::unique_ptr<Food>& food);
@@ -34,7 +38,7 @@ namespace kitchen {
         }
 
         bool isPaused() const {
-            return food_ && !isCutting() && !food_->isCut() && elapsedSeconds_ > 0.0;
+            return food_ && !isCutting() && !food_->isCut() && showProgress();
         }
 
         //游戏场景每帧传入经过的秒数，暂停时停止调用
