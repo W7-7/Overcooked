@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include "cocos2d.h"
+#include "GameTexture.h"
 
 namespace fireart {
 
@@ -42,13 +42,48 @@ namespace fireart {
         return kFrames[index];
     }
 
-    //缩放时保留像素边缘
-    inline cocos2d::Sprite* make(int index, float scale) {
-        auto sprite = cocos2d::Sprite::create("KitchenArt/fire_sheet.png", region(index));
-        if (sprite) {
-            sprite->getTexture()->setAliasTexParameters();
-            sprite->setScale(scale);
+    //图集缺失时用文字标出火源和灭火器，空架和满架也要能区分
+    inline void setFrame(cocos2d::Sprite* sprite, int index) {
+        if (auto marker = sprite->getChildByName("fireMarker")) {
+            auto label = static_cast<cocos2d::Label*>(marker);
+            label->setString(index >= Flame ? "FIRE" : index == Rack ? "EMPTY" : "EXT");
+            const auto size = region(index).size;
+            sprite->setContentSize(size);
+            label->setPosition(size.width / 2, size.height / 2);
+            return;
         }
+
+        sprite->setTextureRect(region(index));
+    }
+
+    inline cocos2d::Sprite* make(int index, float scale) {
+        using namespace cocos2d;
+        auto texture = gameart::load("KitchenArt/fire_sheet.png", 1218, 1240);
+        if (texture) {
+            texture->setAliasTexParameters();
+            auto sprite = Sprite::createWithTexture(texture, region(index));
+            if (sprite) {
+                sprite->setScale(scale);
+            }
+            return sprite;
+        }
+
+        //烟雾和泡沫只起装饰作用，缺图时跳过这两组动画
+        if (index >= Light) {
+            return nullptr;
+        }
+
+        auto sprite = Sprite::create();
+        auto label = Label::createWithSystemFont("", "Arial", 16.f / scale);
+        if (!sprite || !label) {
+            return nullptr;
+        }
+
+        label->setTextColor(index >= Flame ? Color4B::RED : Color4B::WHITE);
+        label->enableShadow(Color4B::BLACK, Size(1 / scale, -1 / scale), 0);
+        sprite->addChild(label, 1, "fireMarker");
+        sprite->setScale(scale);
+        setFrame(sprite, index);
         return sprite;
     }
 }

@@ -96,7 +96,12 @@ bool AppDelegate::applicationDidFinishLaunching() {
     // create a scene. it's an autorelease object
     auto scene = GameScene::create();
 
-    // run
+    //场景没有创建成功时，不能继续进入游戏循环
+    if (!scene) {
+        cocos2d::log("Cannot initialize GameScene");
+        return false;
+    }
+
     director->runWithScene(scene);
 
     return true;

@@ -659,8 +659,8 @@ void GameScene::updateStationVisuals() {
             if (station.fireIcon) {
                 station.fireIcon->setVisible(burning);
                 if (burning) {
-                    station.fireIcon->setTextureRect(fireart::region(
-                        fireart::Flame + static_cast<int>(station.effectTime * 8) % 4));
+                    const int frame = static_cast<int>(station.effectTime * 8) % 4;
+                    fireart::setFrame(station.fireIcon, fireart::Flame + frame);
                 }
             }
 
@@ -939,7 +939,7 @@ void GameScene::interactPlayer(Player& player) {
         if (player.hasExtinguisher()) {
             player.setExtinguisher(false);
             if (station->extinguisherIcon) {
-                station->extinguisherIcon->setTextureRect(fireart::region(fireart::Loaded));
+                fireart::setFrame(station->extinguisherIcon, fireart::Loaded);
             }
             report("Extinguisher returned");
         } else {
@@ -957,7 +957,7 @@ void GameScene::interactPlayer(Player& player) {
             } else {
                 player.setExtinguisher(true);
                 if (station->extinguisherIcon) {
-                    station->extinguisherIcon->setTextureRect(fireart::region(fireart::Rack));
+                    fireart::setFrame(station->extinguisherIcon, fireart::Rack);
                 }
                 report("Extinguisher picked up");
             }
@@ -1819,31 +1819,50 @@ void GameScene::refreshRoundTimeBar() {
         }
 
         const char* path = nullptr;
+        const char* recipe = nullptr;
         switch (order.dish()) {
             case restaurant::Dish::Salad:
                 path = "KitchenArt/UI/order_vegetable_salad.png";
+                recipe = "Salad\nChop lettuce\nChop tomato";
                 break;
             case restaurant::Dish::PanFriedMeat:
                 path = "KitchenArt/UI/order_pan_fried_meat.png";
+                recipe = "Pan-fried meat\nCook meat";
                 break;
             case restaurant::Dish::TomatoMeatPlatter:
                 path = "KitchenArt/UI/order_tomato_meat.png";
+                recipe = "Tomato & meat\nChop + cook tomato\nCook meat";
                 break;
         }
 
         if (!path) {
             continue;
         }
-        auto* card = Sprite::create(path);
-        if (!card) {
-            CCLOG("Cannot load order card: %s", path);
-            continue;
+        //缺图时沿用原卡片的位置和倒计时，交单和超时仍由订单队列处理
+        auto texture = gameart::load(path, 400, 300);
+        auto card = texture ? Sprite::createWithTexture(texture) : nullptr;
+        if (card) {
+            texture->setAliasTexParameters();
+        } else {
+            card = Sprite::create();
+            card->setContentSize(Size(400, 300));
+
+            auto panel = DrawNode::create();
+            panel->drawSolidRect({0, 0}, {400, 300}, Color4F(.12f, .16f, .22f, 1));
+            panel->drawSolidRect({26, 35}, {374, 54}, Color4F(.4f, .42f, .46f, 1));
+            card->addChild(panel);
+
+            std::string lines = mixed ? "" : "DINE IN\n";
+            auto label = Label::createWithSystemFont(lines + recipe, "Arial", 30);
+            if (label) {
+                label->setPosition(200, 178);
+                card->addChild(label, 2);
+            }
         }
 
         card->setAnchorPoint(Vec2(0.0f, 1.0f));
         card->setPosition(12.0f, cardTop);
         card->setScale(0.5f);
-        card->getTexture()->setAliasTexParameters();
         roundTimeBar_->addChild(card);
 
         auto* fill = DrawNode::create();
@@ -1855,8 +1874,10 @@ void GameScene::refreshRoundTimeBar() {
             fill->drawSolidRect(Vec2(4, 16), Vec2(10, 300), ink);
             auto text = Label::createWithTTF(go ? "TO GO   /   PACK +20" : "DINE IN   /   PLATE",
                                              "fonts/arial.ttf", 28);
-            text->setPosition(200, 322);
-            card->addChild(text, 2);
+            if (text) {
+                text->setPosition(200, 322);
+                card->addChild(text, 2);
+            }
         }
         fill->drawSolidRect(Vec2(26.0f, 35.0f), Vec2(26.0f + 348.0f * remaining, 54.0f), green);
         card->addChild(fill, 1);

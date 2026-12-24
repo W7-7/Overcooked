@@ -21,7 +21,9 @@ namespace kitchen {
     private:
         int shownFrame_ = 0;
 
-        //灶台单独绘制进度条，其他工位沿用原来的进度贴图
+        //灶台和缺少贴图的手动工位共用这条色条
+        bool drawProgress_ = false;
+        void drawBar(double ratio, const cocos2d::Color4F& fill, bool red);
         cocos2d::DrawNode* heatBar_ = nullptr;
 
         void showProgress(double progress);
