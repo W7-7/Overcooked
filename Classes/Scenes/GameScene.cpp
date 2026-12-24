@@ -1,4 +1,4 @@
-ï»¿#include "Kitchen/FireArt.h"
+#include "Kitchen/FireArt.h"
 #include "Kitchen/ResourcePaths.h"
 
 #include "GameScene.h"
@@ -32,14 +32,14 @@ namespace {
         return true;
     }
 
-    //ä¸‹æ–¹è¿˜æœ‰ç›¸è¿çš„æŸœå°æ—¶ï¼Œå‰é¢çš„å°é¢ä¼šæŒ¡ä½è¿™ä¸€æ ¼çš„æŸœé—¨
+    //ÏÂ·½»¹ÓĞÏàÁ¬µÄ¹ñÌ¨Ê±£¬Ç°ÃæµÄÌ¨Ãæ»áµ²×¡ÕâÒ»¸ñµÄ¹ñÃÅ
     bool hideCabinet(const KitchenMap& map, int row, int col) {
         const std::string cabinets = "ABVCH";
         return cabinets.find(map.getTile(row, col)) != std::string::npos &&
                cabinets.find(map.getTile(row + 1, col)) != std::string::npos;
     }
 
-    //æ“ä½œå°ã€åˆ‡é…å°å’Œç¶å°çš„ä¸ŠåŠå¼ è´´å›¾æ˜¯å°é¢ï¼Œä¸‹åŠå¼ æ˜¯æŸœé—¨
+    //²Ù×÷Ì¨¡¢ÇĞÅäÌ¨ºÍÔîÌ¨µÄÉÏ°ëÕÅÌùÍ¼ÊÇÌ¨Ãæ£¬ÏÂ°ëÕÅÊÇ¹ñÃÅ
     void showTopOnly(Sprite* sprite) {
         const auto size = sprite->getTexture()->getContentSize();
         sprite->setTextureRect(Rect(0, 0, size.width, size.height / 2));
@@ -47,7 +47,7 @@ namespace {
 
 }  // namespace
 
-//åˆå§‹åŒ–åœºæ™¯
+//³õÊ¼»¯³¡¾°
 bool GameScene::init() {
     if (!Scene::init()) {
         return false;
@@ -56,14 +56,14 @@ bool GameScene::init() {
     auto visibleSize = Director::getInstance()->getVisibleSize();
     auto origin = Director::getInstance()->getVisibleOrigin();
 
-    //èƒŒæ™¯
+    //±³¾°
     auto background =
         LayerColor::create(Color4B(35, 40, 48, 255), visibleSize.width, visibleSize.height);
 
     background->setPosition(origin);
     addChild(background, -1);
 
-    //ä¸–ç•Œå®¹å™¨
+    //ÊÀ½çÈİÆ÷
     world_ = Node::create();
 
     const float mapWidth = KitchenMap::kCols * KitchenMap::kTileSize;
@@ -74,7 +74,7 @@ bool GameScene::init() {
 
     addChild(world_, 0);
 
-    //åœ°å›¾
+    //µØÍ¼
     map_ = KitchenMap::create();
 
     if (map_ == nullptr) {
@@ -84,12 +84,12 @@ bool GameScene::init() {
     map_->loadLevel(1);
     world_->addChild(map_, 0);
 
-    //å¼€å±€å…ˆåˆ›å»ºä¸€åç©å®¶ï¼ŒæŒ‰å›è½¦åæŒ‰æ‰€é€‰äººæ•°å¼€å§‹
+    //¿ª¾ÖÏÈ´´½¨Ò»ÃûÍæ¼Ò£¬°´»Ø³µºó°´ËùÑ¡ÈËÊı¿ªÊ¼
     if (!rebuildPlayers()) {
         return false;
     }
 
-    //å…³å¡æ ‡é¢˜
+    //¹Ø¿¨±êÌâ
     levelLabel_ = Label::createWithTTF("Level 1 - Beginner Kitchen", "fonts/arial.ttf", 28);
 
     if (levelLabel_) {
@@ -99,7 +99,7 @@ bool GameScene::init() {
         addChild(levelLabel_, 20);
     }
 
-    //æ“ä½œè¯´æ˜
+    //²Ù×÷ËµÃ÷
     controlsLabel_ = Label::createWithTTF(
         "WASD / Arrows: Move    E: Interact    Enter: Start    Space: Pause / Resume    R: Restart Level\n"
         "F1 / 7: Level 1    F2 / 8: Level 2    F3 / 9: Level 3",
@@ -110,7 +110,7 @@ bool GameScene::init() {
         addChild(controlsLabel_, 20);
     }
 
-    //æš‚åœæ—¶åœ¨æç¤ºæ–‡å­—ä¸‹é“ºä¸€å±‚åŠé€æ˜èƒŒæ™¯
+    //ÔİÍ£Ê±ÔÚÌáÊ¾ÎÄ×ÖÏÂÆÌÒ»²ã°ëÍ¸Ã÷±³¾°
     const Vec2 pauseCenter(origin.x + visibleSize.width / 2, origin.y + visibleSize.height / 2);
     pauseBackground_ = LayerColor::create(Color4B(0, 0, 0, 175), 380.0f, 132.0f);
     if (pauseBackground_) {
@@ -145,7 +145,7 @@ bool GameScene::init() {
         startLabel_->setTextColor(Color4B::WHITE);
         addChild(startLabel_, 1000);
     }
-    //è®¢å•ä¿¡æ¯
+    //¶©µ¥ĞÅÏ¢
     orderLabel_ = Label::createWithTTF("", "fonts/arial.ttf", 18);
 
     if (orderLabel_) {
@@ -184,7 +184,7 @@ bool GameScene::init() {
         targetScoreLabel_ = createStatLabel(-136.0f);
         orderStatsLabel_ = createStatLabel(-240.0f);
     }
-    //åˆå§‹åŒ–å¨æˆ¿è®¾æ–½
+    //³õÊ¼»¯³ø·¿ÉèÊ©
     rebuildStations();
     roundTimeBar_ = DrawNode::create();
     if (roundTimeBar_) {
@@ -193,24 +193,24 @@ bool GameScene::init() {
 
         addChild(roundTimeBar_, 20);
     }
-    //åˆå§‹åŒ–è®¢å•
+    //³õÊ¼»¯¶©µ¥
     resetOrders(map_->getCurrentLevel());
 
     setupKeyboard();
 
-    //å¼€å¯æ¯å¸§æ›´æ–°
+    //¿ªÆôÃ¿Ö¡¸üĞÂ
     scheduleUpdate();
 
     return true;
 }
 
-//åˆå§‹åŒ–å½“å‰å…³å¡çš„æ‰€æœ‰å¨æˆ¿è®¾æ–½
+//³õÊ¼»¯µ±Ç°¹Ø¿¨µÄËùÓĞ³ø·¿ÉèÊ©
 bool GameScene::rebuildPlayers() {
     if (!world_ || !map_) {
         return false;
     }
 
-    //å…ˆåˆ›å»ºæ–°è§’è‰²ï¼ŒåŠ è½½å¤±è´¥å°±ä¿ç•™åŸåœºæ™¯å¹¶æš‚ç¼“å€’è®¡æ—¶
+    //ÏÈ´´½¨ĞÂ½ÇÉ«£¬¼ÓÔØÊ§°Ü¾Í±£ÁôÔ­³¡¾°²¢Ôİ»ºµ¹¼ÆÊ±
     std::vector<Player*> nextPlayers;
     for (int id = 1; id <= playerCount_; ++id) {
         auto* player = Player::create();
@@ -242,7 +242,7 @@ Player* GameScene::findPlayer(int playerId) const {
     return nullptr;
 }
 
-//åœ°ä¸Šçš„ç­ç«å™¨ä»¥ç“¶èº«ä¸ºä¸­å¿ƒï¼Œæ”¾ä¸‹å’Œèµ°åŠ¨æ—¶éƒ½æŒ‰24Ã—24åˆ¤æ–­
+//µØÉÏµÄÃğ»ğÆ÷ÒÔÆ¿ÉíÎªÖĞĞÄ£¬·ÅÏÂºÍ×ß¶¯Ê±¶¼°´24¡Á24ÅĞ¶Ï
 static Vec2 bottleCenter(const KitchenMap& map, int row, int col) {
     return map.tileToPosition(row, col);
 }
@@ -285,7 +285,7 @@ bool GameScene::transferPlayerItem(Player& sender) {
         return false;
     }
 
-    //æ²¿ä¸¤äººä¹‹é—´çš„è¿çº¿æ£€æŸ¥éšœç¢ï¼Œé˜²æ­¢éš”å¢™æˆ–éš”å·¥ä½é€’ç‰©
+    //ÑØÁ½ÈËÖ®¼äµÄÁ¬Ïß¼ì²éÕÏ°­£¬·ÀÖ¹¸ôÇ½»ò¸ô¹¤Î»µİÎï
     const float distance = std::sqrt(distanceSquared);
     const int samples = std::max(1, static_cast<int>(std::ceil(distance / 8.0f)));
     for (int i = 1; i < samples; ++i) {
@@ -305,7 +305,7 @@ bool GameScene::transferPlayerItem(Player& sender) {
 }
 
 bool GameScene::canPlayerOccupy(const Player& player, const Vec2& position) const {
-    //åªæ£€æŸ¥åœ°ä¸Šçš„ç­ç«å™¨ï¼Œå°ä¸Šçš„æ²¿ç”¨æ“ä½œå°ç¢°æ’èŒƒå›´
+    //Ö»¼ì²éµØÉÏµÄÃğ»ğÆ÷£¬Ì¨ÉÏµÄÑØÓÃ²Ù×÷Ì¨Åö×²·¶Î§
     if (looseBottle_ && map_->isWalkable(bottleRow_, bottleCol_) &&
         overlapsBottle(player, position, bottleCenter(*map_, bottleRow_, bottleCol_))) {
         return false;
@@ -345,7 +345,7 @@ void GameScene::rebuildStations() {
     looseBottle_ = nullptr;
     bottleRow_ = bottleCol_ = -1;
 
-    //æ¸…ç†æ—§å›¾ç‰‡
+    //ÇåÀí¾ÉÍ¼Æ¬
     for (auto& station : stations_) {
         if (station.boxView) {
             station.boxView->removeFromParent();
@@ -409,7 +409,7 @@ void GameScene::rebuildStations() {
             std::string basePath;
             std::string initialItemPath;
 
-            //åˆ›å»ºåŸæœ‰é€»è¾‘å¯¹è±¡
+            //´´½¨Ô­ÓĞÂß¼­¶ÔÏó
             switch (tile) {
                 case 'L':
                     slot.source =
@@ -497,8 +497,8 @@ void GameScene::rebuildStations() {
 
             const Vec2 center = map_->tileToPosition(row, col);
 
-            //1. è®¾æ–½åº•å›¾
-            //æŒ‰è´´å›¾çš„å¯è§éƒ¨åˆ†å¯¹é½æ ¼å­
+            //1. ÉèÊ©µ×Í¼
+            //°´ÌùÍ¼µÄ¿É¼û²¿·Ö¶ÔÆë¸ñ×Ó
             const bool topOnly = hideCabinet(*map_, row, col);
             slot.baseSprite = Sprite::create(basePath);
             if (slot.baseSprite) {
@@ -516,7 +516,7 @@ void GameScene::rebuildStations() {
                 }
                 const Size size = slot.baseSprite->getContentSize();
 
-                //åªç¼©æ”¾å·¥ä½è´´å›¾ï¼Œç¢°æ’èŒƒå›´å’Œäººç‰©å¤§å°ä¿æŒä¸å˜
+                //Ö»Ëõ·Å¹¤Î»ÌùÍ¼£¬Åö×²·¶Î§ºÍÈËÎï´óĞ¡±£³Ö²»±ä
                 slot.baseSprite->setScaleX(KitchenMap::kTileSize / size.width);
                 slot.baseSprite->setScaleY(KitchenMap::kTileSize / size.height);
 
@@ -563,13 +563,13 @@ void GameScene::rebuildStations() {
                 CCLOG("Cannot create station: %s", basePath.c_str());
             }
 
-            //2. åˆ›å»ºå°é¢ç‰©å“å›¾ç‰‡
+            //2. ´´½¨Ì¨ÃæÎïÆ·Í¼Æ¬
             slot.itemSprite = Sprite::create(kitchenart::kPlate);
 
             if (slot.itemSprite) {
                 slot.itemSprite->setScale(2.0f);
 
-                //åªéœ²å‡ºå°é¢æ—¶ï¼Œé£Ÿæå’Œé¤ç›˜éƒ½æ”¾åœ¨æ ¼å­ä¸­é—´
+                //Ö»Â¶³öÌ¨ÃæÊ±£¬Ê³²ÄºÍ²ÍÅÌ¶¼·ÅÔÚ¸ñ×ÓÖĞ¼ä
                 slot.itemSprite->setPosition(center + Vec2(0, topOnly ? 0 : 9));
 
                 slot.itemSprite->setVisible(false);
@@ -597,7 +597,7 @@ void GameScene::rebuildStations() {
                 }
             }
 
-            //ä¿å­˜è®¾æ–½
+            //±£´æÉèÊ©
             if (slot.cutting || slot.stove || slot.packing || tile == 'W') {
                 slot.progressBar = kitchen::StationProgressBar::create();
                 if (slot.progressBar) {
@@ -617,7 +617,7 @@ void GameScene::rebuildStations() {
                     return icon;
                 };
 
-                //æ‰€æœ‰å…³å¡éƒ½èƒ½å†’çƒŸï¼Œåªæœ‰ç¬¬äºŒå…³ä¼šèµ·ç«
+                //ËùÓĞ¹Ø¿¨¶¼ÄÜÃ°ÑÌ£¬Ö»ÓĞµÚ¶ş¹Ø»áÆğ»ğ
                 slot.smoke = effect(fireart::Light, .16f, 9);
                 if (map_->getCurrentLevel() == 2) {
                     slot.fireIcon = effect(fireart::Flame, .21f, 11);
@@ -634,7 +634,7 @@ void GameScene::rebuildStations() {
         }
     }
 
-    //åˆå§‹åŒ–å›¾ç‰‡çŠ¶æ€
+    //³õÊ¼»¯Í¼Æ¬×´Ì¬
     updateStationVisuals();
 
     CCLOG("Kitchen stations initialized: %d", static_cast<int>(stations_.size()));
@@ -663,7 +663,7 @@ void GameScene::updateStationVisuals() {
                 }
             }
 
-            //çƒ§ç„¦å‰3ç§’å†’æµ…çƒŸï¼Œçƒ§ç„¦åæ”¹ä¸ºæµ“çƒŸ
+            //ÉÕ½¹Ç°3ÃëÃ°Ç³ÑÌ£¬ÉÕ½¹ºó¸ÄÎªÅ¨ÑÌ
             if (auto smoke = station.smoke) {
                 const bool heavy = burning || state == kitchen::StoveState::Burnt;
                 const bool light = state == kitchen::StoveState::Cooked && stove.elapsedSeconds() >= 12;
@@ -680,7 +680,7 @@ void GameScene::updateStationVisuals() {
                 }
             }
 
-            //ç­ç«åçš„ç¬¬ä¸€ç§’å…ˆå–·æ³¡æ²«ï¼Œå†è®©æ®‹çƒŸæ…¢æ…¢æ¶ˆæ•£
+            //Ãğ»ğºóµÄµÚÒ»ÃëÏÈÅçÅİÄ­£¬ÔÙÈÃ²ĞÑÌÂıÂıÏûÉ¢
             if (auto jet = station.jet) {
                 jet->setVisible(station.mist > .56f);
                 if (jet->isVisible()) {
@@ -707,7 +707,7 @@ void GameScene::updateStationVisuals() {
             }
         }
 
-        //1. ä¸‰ç§é£Ÿæç®±
+        //1. ÈıÖÖÊ³²ÄÏä
         if (station.type == 'L') {
             itemPath = kitchenart::kLettuceRaw;
         } else if (station.type == 'T') {
@@ -716,7 +716,7 @@ void GameScene::updateStationVisuals() {
             itemPath = kitchenart::kBeefRaw;
         }
 
-        //2. åˆ‡èœæ¿
+        //2. ÇĞ²Ë°å
         if (station.cutting) {
             const kitchen::Food* food = station.cutting->food();
 
@@ -732,7 +732,7 @@ void GameScene::updateStationVisuals() {
             }
         }
 
-        //3. ç¶å°
+        //3. ÔîÌ¨
         if (station.stove) {
             const kitchen::Food* food = station.stove->food();
 
@@ -742,7 +742,7 @@ void GameScene::updateStationVisuals() {
             } else {
                 const double elapsed = station.stove->elapsedSeconds();
 
-                //ç…®ç†Ÿåä¸€ç›´ä½¿ç”¨æœ€åä¸€å¸§ï¼Œç›´åˆ°é£Ÿæè¢«å–èµ°
+                //ÖóÊìºóÒ»Ö±Ê¹ÓÃ×îºóÒ»Ö¡£¬Ö±µ½Ê³²Ä±»È¡×ß
                 if (station.stove->state() != kitchen::StoveState::Heating) {
                     basePath = kitchenart::kStoveOn3;
                 } else if (elapsed < 2.0) {
@@ -759,7 +759,7 @@ void GameScene::updateStationVisuals() {
             }
         }
 
-        //4. æ“ä½œå°å’Œè£…é…å°
+        //4. ²Ù×÷Ì¨ºÍ×°ÅäÌ¨
         if (station.boxView) {
             station.boxView->refresh(station.packing ? station.packing->ready()
                                                      : station.box.get());
@@ -785,11 +785,11 @@ void GameScene::updateStationVisuals() {
             }
         }
 
-        //5. æ›´æ–°è®¾æ–½åº•å›¾
+        //5. ¸üĞÂÉèÊ©µ×Í¼
         if (!basePath.empty() && station.baseSprite != nullptr &&
             station.currentBasePath != basePath) {
             if (setSpriteImage(station.baseSprite, basePath)) {
-                //åˆ‡èœæˆ–åŠ çƒ­æ—¶ä¼šåˆ‡æ¢æ•´å¼ è´´å›¾ï¼Œæ¢å®Œåä»ç„¶åªæ˜¾ç¤ºå°é¢
+                //ÇĞ²Ë»ò¼ÓÈÈÊ±»áÇĞ»»ÕûÕÅÌùÍ¼£¬»»ÍêºóÈÔÈ»Ö»ÏÔÊ¾Ì¨Ãæ
                 if (hideCabinet(*map_, station.row, station.col)) {
                     showTopOnly(station.baseSprite);
                 }
@@ -797,7 +797,7 @@ void GameScene::updateStationVisuals() {
             }
         }
 
-        //6. æ›´æ–°å°é¢ç‰©å“
+        //6. ¸üĞÂÌ¨ÃæÎïÆ·
         if (station.itemSprite != nullptr) {
             if (!itemPath.empty()) {
                 if (station.currentItemPath != itemPath) {
@@ -817,7 +817,7 @@ void GameScene::updateStationVisuals() {
     }
 }
 
-//æŸ¥æ‰¾æŒ‡å®šåæ ‡çš„è®¾æ–½
+//²éÕÒÖ¸¶¨×ø±êµÄÉèÊ©
 GameScene::StationSlot* GameScene::findStation(int row, int col) {
     for (auto& station : stations_) {
         if (station.row == row && station.col == col) {
@@ -828,7 +828,7 @@ GameScene::StationSlot* GameScene::findStation(int row, int col) {
     return nullptr;
 }
 
-//å¤„ç†ä¸¤åç©å®¶çš„å·¥ä½äº¤äº’
+//´¦ÀíÁ½ÃûÍæ¼ÒµÄ¹¤Î»½»»¥
 static void playerCell(const Player& player, int& playerRow, int& playerCol) {
     const Vec2 pos = player.getPosition();
 
@@ -841,7 +841,7 @@ void GameScene::interactPlayer(Player& player) {
     if (!hasRoundStarted() || gamePaused_) {
         return;
     }
-    //å›åˆç»“æŸåç¦æ­¢ç»§ç»­ä½¿ç”¨å¨æˆ¿è®¾æ–½æˆ–å‡ºé¤ã€‚
+    //»ØºÏ½áÊøºó½ûÖ¹¼ÌĞøÊ¹ÓÃ³ø·¿ÉèÊ©»ò³ö²Í¡£
     if (roundFinished_) {
         player.showInteractionMessage("Round Finished!");
         return;
@@ -852,11 +852,11 @@ void GameScene::interactPlayer(Player& player) {
     }
     const int playerId = player.playerId();
 
-    //ç©å®¶åæ ‡
+    //Íæ¼Ò×ø±ê
     int playerRow, playerCol;
     playerCell(player, playerRow, playerCol);
 
-    //é¢å‰æ ¼å­
+    //ÃæÇ°¸ñ×Ó
     int targetRow = playerRow;
     int targetCol = playerCol;
 
@@ -878,7 +878,7 @@ void GameScene::interactPlayer(Player& player) {
             break;
     }
 
-    //èµ°åˆ°ç“¶è¾¹æ—¶äººç‰©ä¸­å¿ƒå¯èƒ½å·²ç»è¿›äº†åŒä¸€æ ¼ï¼Œæœå‘ç“¶å­ä»ç„¶å¯ä»¥æ¡èµ·
+    //×ßµ½Æ¿±ßÊ±ÈËÎïÖĞĞÄ¿ÉÄÜÒÑ¾­½øÁËÍ¬Ò»¸ñ£¬³¯ÏòÆ¿×ÓÈÔÈ»¿ÉÒÔ¼ñÆğ
     if (looseBottle_ && playerRow == bottleRow_ && playerCol == bottleCol_) {
         const Vec2 delta = bottleCenter(*map_, playerRow, playerCol) - player.getPosition();
         const Vec2 facing(static_cast<float>(targetCol - playerCol),
@@ -915,7 +915,7 @@ void GameScene::interactPlayer(Player& player) {
         player.showInteractionMessage(text);
         updateStationVisuals();
     };
-    //åœ°ä¸Šå’Œå°ä¸Šçš„ç­ç«å™¨å…±ç”¨ä¸€ä»½ä½ç½®ï¼Œæ¡èµ°åæ‰è…¾å‡ºè¿™ä¸€æ ¼
+    //µØÉÏºÍÌ¨ÉÏµÄÃğ»ğÆ÷¹²ÓÃÒ»·İÎ»ÖÃ£¬¼ñ×ßºó²ÅÌÚ³öÕâÒ»¸ñ
     if (looseBottle_ && targetRow == bottleRow_ && targetCol == bottleCol_) {
         if (!player.isHandsEmpty()) {
             report("Empty your hands first");
@@ -938,7 +938,7 @@ void GameScene::interactPlayer(Player& player) {
             }
             report("Extinguisher returned");
         } else {
-            //åœ°ä¸Šã€å°ä¸Šå’Œä¸¤åç©å®¶æ‰‹é‡Œå…±ç”¨ä¸€ä¸ªç­ç«å™¨
+            //µØÉÏ¡¢Ì¨ÉÏºÍÁ½ÃûÍæ¼ÒÊÖÀï¹²ÓÃÒ»¸öÃğ»ğÆ÷
             bool available = !looseBottle_;
             for (const auto* other : players_) {
                 if (other->hasExtinguisher()) {
@@ -966,7 +966,7 @@ void GameScene::interactPlayer(Player& player) {
             station->spraying = playerId;
             player.sprayPose(true);
 
-            //æ ¹æ®æ‰‹æŒä½ç½®å’Œç¶å°ä½ç½®ç¡®å®šæ³¡æ²«çš„æ–¹å‘å’Œé•¿åº¦
+            //¸ù¾İÊÖ³ÖÎ»ÖÃºÍÔîÌ¨Î»ÖÃÈ·¶¨ÅİÄ­µÄ·½ÏòºÍ³¤¶È
             if (auto jet = station->jet) {
                 Vec2 start = player.getPosition() + Vec2(0, 37);
                 Vec2 delta = map_->tileToPosition(station->row, station->col) + Vec2(0, 12) - start;
@@ -988,7 +988,7 @@ void GameScene::interactPlayer(Player& player) {
                 return;
             }
 
-            //æ”¾ä¸‹å‰æ£€æŸ¥ä¸¤åç©å®¶çš„ç¢°æ’èŒƒå›´ï¼Œé¿å…æŠŠäººå¡ä½
+            //·ÅÏÂÇ°¼ì²éÁ½ÃûÍæ¼ÒµÄÅö×²·¶Î§£¬±ÜÃâ°ÑÈË¿¨×¡
             const auto bottlePos = bottleCenter(*map_, targetRow, targetCol);
             if (floor) {
                 for (auto* other : players_) {
@@ -1013,7 +1013,7 @@ void GameScene::interactPlayer(Player& player) {
                 bottle->setAnchorPoint(Vec2(.5f, .5f));
                 bottle->setPosition(bottlePos);
 
-                //é˜´å½±è·Ÿç€ç“¶å­ä¸€èµ·ç§»é™¤
+                //ÒõÓ°¸ú×ÅÆ¿×ÓÒ»ÆğÒÆ³ı
                 auto* shadow = DrawNode::create();
                 shadow->drawSolidCircle(Vec2::ZERO, 12.f, 0.f, 32, Color4F(.14f, .09f, .18f, .32f));
                 shadow->setScale(1.f / bottle->getScale(), .38f / bottle->getScale());
@@ -1137,7 +1137,7 @@ void GameScene::interactPlayer(Player& player) {
         return;
     }
 
-    //1. å‡ºé¤å£
+    //1. ³ö²Í¿Ú
     if (tile == 'O') {
         if (!heldPlate) {
             player.showInteractionMessage("Need a Plate!");
@@ -1155,13 +1155,13 @@ void GameScene::interactPlayer(Player& player) {
         return;
     }
 
-    //2. æŸ¥æ‰¾å¨æˆ¿è®¾æ–½
+    //2. ²éÕÒ³ø·¿ÉèÊ©
     if (station == nullptr) {
         player.showInteractionMessage("Nothing to interact!");
         return;
     }
 
-    //3. é£Ÿæå–æ–™å°
+    //3. Ê³²ÄÈ¡ÁÏÌ¨
     if (station->source) {
         if (station->source->tryTake(heldFood, heldPlate)) {
             player.refreshHeldItemView();
@@ -1173,7 +1173,7 @@ void GameScene::interactPlayer(Player& player) {
         return;
     }
 
-    //4. é¤ç›˜æ¶
+    //4. ²ÍÅÌ¼Ü
     if (station->worktop) {
         bool movingStack = !stack.empty() || station->worktop->stacked();
         if (movingStack ? (!heldFood && !heldPlate && station->worktop->transferStack(stack))
@@ -1187,7 +1187,7 @@ void GameScene::interactPlayer(Player& player) {
         return;
     }
 
-    //6. åˆ‡é…å°
+    //6. ÇĞÅäÌ¨
     if (station->cutting) {
         const int operatorId = station->cutting->operatorId();
         if (operatorId != 0 && operatorId != playerId) {
@@ -1195,7 +1195,7 @@ void GameScene::interactPlayer(Player& player) {
             return;
         }
 
-        //æ‰‹é‡Œæ‹¿ç€é£Ÿæï¼šæ”¾åˆ°åˆ‡é…å°
+        //ÊÖÀïÄÃ×ÅÊ³²Ä£º·Åµ½ÇĞÅäÌ¨
         if (heldFood) {
             if (station->cutting->tryPlace(heldFood)) {
                 player.refreshHeldItemView();
@@ -1207,7 +1207,7 @@ void GameScene::interactPlayer(Player& player) {
             return;
         }
 
-        //æ‰‹é‡Œæ‹¿ç€é¤ç›˜
+        //ÊÖÀïÄÃ×Å²ÍÅÌ
         if (heldPlate) {
             if (station->cutting->tryPlate(heldPlate)) {
                 player.refreshHeldItemView();
@@ -1228,7 +1228,7 @@ void GameScene::interactPlayer(Player& player) {
 
         const kitchen::Food* food = station->cutting->food();
 
-        //å·²åˆ‡å¥½çš„é£Ÿæå¯ä»¥æ‹¿å›
+        //ÒÑÇĞºÃµÄÊ³²Ä¿ÉÒÔÄÃ»Ø
         if (food != nullptr && food->isCut()) {
             if (station->cutting->tryTake(heldFood)) {
                 player.refreshHeldItemView();
@@ -1238,7 +1238,7 @@ void GameScene::interactPlayer(Player& player) {
             return;
         }
 
-        //ç©ºæ‰‹æ—¶å¼€å§‹åˆ‡é…
+        //¿ÕÊÖÊ±¿ªÊ¼ÇĞÅä
         const bool resuming = station->cutting->isPaused();
         if (station->cutting->tryStartCutting(playerId, player.isHandsEmpty())) {
             player.showInteractionMessage(resuming ? "Resuming..." : "Cutting...");
@@ -1251,13 +1251,13 @@ void GameScene::interactPlayer(Player& player) {
         return;
     }
 
-    //7. ç¶å°
+    //7. ÔîÌ¨
     if (station->stove) {
         if (station->stove->isOnFire()) {
             player.showInteractionMessage("Stove on fire!");
             return;
         }
-        //æ‰‹æŒé£Ÿæï¼šæ”¾å…¥ç¶å°
+        //ÊÖ³ÖÊ³²Ä£º·ÅÈëÔîÌ¨
         if (heldFood) {
             if (station->stove->tryPlace(heldFood)) {
                 player.refreshHeldItemView();
@@ -1309,7 +1309,7 @@ void GameScene::interactPlayer(Player& player) {
         return;
     }
 
-    //8. åƒåœ¾æ¡¶
+    //8. À¬»øÍ°
     if (station->trash) {
         if (station->trash->tryDiscard(heldFood, heldPlate)) {
             player.refreshHeldItemView();
@@ -1324,23 +1324,23 @@ void GameScene::interactPlayer(Player& player) {
     player.showInteractionMessage("Nothing to interact!");
 }
 
-//æ¯å¸§æ›´æ–°å¨æˆ¿åŠ å·¥
+//Ã¿Ö¡¸üĞÂ³ø·¿¼Ó¹¤
 void GameScene::update(float dt) {
     if (!hasRoundStarted() || gamePaused_) {
         return;
     }
-    //å›åˆç»“æŸåå†»ç»“åˆ‡èœã€çƒ¹é¥ªå’Œè®¾æ–½çŠ¶æ€ã€‚
-    //å…³å¡åˆ‡æ¢ç”±ç‹¬ç«‹é”®ç›˜ç›‘å¬å¤„ç†ï¼Œä¸å—æ­¤é™åˆ¶ã€‚
+    //»ØºÏ½áÊøºó¶³½áÇĞ²Ë¡¢Åëâ¿ºÍÉèÊ©×´Ì¬¡£
+    //¹Ø¿¨ÇĞ»»ÓÉ¶ÀÁ¢¼üÅÌ¼àÌı´¦Àí£¬²»ÊÜ´ËÏŞÖÆ¡£
     if (roundFinished_) {
         return;
     }
 
-    //1. æ›´æ–°åˆ‡èœå’Œçƒ¹é¥ªé€»è¾‘
+    //1. ¸üĞÂÇĞ²ËºÍÅëâ¿Âß¼­
     if (players_.empty() || !plates_) {
         return;
     }
 
-    //ä¾æ¬¡æ›´æ–°ä¸¤åç©å®¶çš„ä½ç½®ï¼Œé˜²æ­¢åŒä¸€å¸§å†…é‡å æˆ–äº’ç©¿
+    //ÒÀ´Î¸üĞÂÁ½ÃûÍæ¼ÒµÄÎ»ÖÃ£¬·ÀÖ¹Í¬Ò»Ö¡ÄÚÖØµş»ò»¥´©
     for (auto* player : players_) {
         player->update(dt);
     }
@@ -1354,7 +1354,7 @@ void GameScene::update(float dt) {
         return std::abs(slot.row - row) + std::abs(slot.col - col) == 1;
     };
 
-    //äººç‰©ç¦»å¼€å·¥ä½æˆ–æ‰‹é‡Œæ‹¿äº†ä¸œè¥¿æ—¶æš‚åœï¼Œå›æ¥åæŒ‰äº¤äº’é”®ç»§ç»­
+    //ÈËÎïÀë¿ª¹¤Î»»òÊÖÀïÄÃÁË¶«Î÷Ê±ÔİÍ££¬»ØÀ´ºó°´½»»¥¼ü¼ÌĞø
     const auto checkOperator = [this, &canContinue](kitchen::ManualStation& work,
                                                     const StationSlot* slot,
                                                     const char* message) -> Player* {
@@ -1369,7 +1369,7 @@ void GameScene::update(float dt) {
                 return player;
             }
         } else {
-            //æ´—ç¢—æ± ç”±åœºæ™¯å…±ç”¨ï¼Œé è¿‘ä»»æ„ä¸€ä¸ªæ°´æ± éƒ½å¯ä»¥ç»§ç»­æ´—
+            //Ï´Íë³ØÓÉ³¡¾°¹²ÓÃ£¬¿¿½üÈÎÒâÒ»¸öË®³Ø¶¼¿ÉÒÔ¼ÌĞøÏ´
             for (const auto& sink : stations_) {
                 if (sink.type == 'W' && canContinue(player, sink)) {
                     return player;
@@ -1395,7 +1395,7 @@ void GameScene::update(float dt) {
         }
     }
 
-    //ä¸¤åç©å®¶å…±ç”¨æ´—ç¢—æ± ï¼Œæ¯å¸§åªæ¨è¿›ä¸€æ¬¡æ´—ç¢—å’Œè¿˜ç›˜æ—¶é—´
+    //Á½ÃûÍæ¼Ò¹²ÓÃÏ´Íë³Ø£¬Ã¿Ö¡Ö»ÍÆ½øÒ»´ÎÏ´ÍëºÍ»¹ÅÌÊ±¼ä
     Player* washer = checkOperator(plates_->sink, nullptr, "Wash paused");
     const bool washing = plates_->sink.washing();
     plates_->update(dt);
@@ -1417,11 +1417,9 @@ void GameScene::update(float dt) {
             const bool wasOnFire = station.stove->isOnFire();
             station.stove->update(dt, map_ && map_->getCurrentLevel() == 2);
 
-            //ä¸€å¸§å†…ä»åŠ çƒ­ç›´æ¥å˜æˆèµ·ç«ï¼Œä¹Ÿåªæ‰£ä¸€æ¬¡çƒ§ç„¦åˆ†
+            //Ò»Ö¡ÄÚ´Ó¼ÓÈÈÖ±½Ó±ä³ÉÆğ»ğ£¬Ò²Ö»¿ÛÒ»´ÎÉÕ½¹·Ö
             if (!wasBurnt && station.stove->hasBurntFood()) {
-                const int deduction = score_ < 10 ? score_ : 10;
-                score_ -= deduction;
-                burntPointsLost_ += deduction;
+                const int deduction = scoring_.recordBurntFood();
                 showScoreChange(-deduction, "Food burnt!");
                 deliveryFeedback_ =
                     deduction ? "Food burnt | Score -" + std::to_string(deduction) : "Food burnt!";
@@ -1432,7 +1430,7 @@ void GameScene::update(float dt) {
                 refreshOrderLabel();
             }
 
-            //å–·å°„ç»“æŸåæ¢å¤æ‰‹æŒå§¿åŠ¿ï¼Œæ®‹çƒŸç»§ç»­æ¶ˆæ•£
+            //ÅçÉä½áÊøºó»Ö¸´ÊÖ³Ö×ËÊÆ£¬²ĞÑÌ¼ÌĞøÏûÉ¢
             station.effectTime = std::fmod(station.effectTime + dt, 60.f);
             station.mist = std::max(0.f, station.mist - dt);
             if (station.spraying && station.mist <= .56f) {
@@ -1444,11 +1442,11 @@ void GameScene::update(float dt) {
         }
     }
 
-    //2. æ ¹æ®æœ€æ–°çŠ¶æ€åˆ·æ–°è®¾æ–½è´´å›¾
+    //2. ¸ù¾İ×îĞÂ×´Ì¬Ë¢ĞÂÉèÊ©ÌùÍ¼
     updateStationVisuals();
 }
 
-//åˆ‡æ¢å…³å¡
+//ÇĞ»»¹Ø¿¨
 void GameScene::switchLevel(int level) {
     if (map_ == nullptr || players_.empty()) {
         return;
@@ -1463,7 +1461,7 @@ void GameScene::switchLevel(int level) {
         return;
     }
 
-    //æ–°å…³å¡åªé‡å»ºè®¾æ–½ä¸€æ¬¡
+    //ĞÂ¹Ø¿¨Ö»ÖØ½¨ÉèÊ©Ò»´Î
     gamePaused_ = false;
     if (pauseBackground_) {
         pauseBackground_->setVisible(false);
@@ -1474,10 +1472,10 @@ void GameScene::switchLevel(int level) {
     resetPlayers();
     rebuildStations();
 
-    //é‡ç½®è®¢å•
+    //ÖØÖÃ¶©µ¥
     resetOrders(level);
 
-    //æ›´æ–°å…³å¡æ ‡é¢˜
+    //¸üĞÂ¹Ø¿¨±êÌâ
     if (levelLabel_) {
         if (level == 1) {
             levelLabel_->setString("Level 1 - Beginner Kitchen");
@@ -1490,7 +1488,7 @@ void GameScene::switchLevel(int level) {
     CCLOG("Successfully switched to level %d", level);
 }
 
-//è®¢å•åˆå§‹åŒ–
+//¶©µ¥³õÊ¼»¯
 void GameScene::resetOrders(int level) {
     unschedule("order-countdown");
     roundStarted_ = false;
@@ -1506,12 +1504,7 @@ void GameScene::resetOrders(int level) {
     if (scoreEffects_) {
         scoreEffects_->removeAllChildren();
     }
-    score_ = 0;
-    deliveredCount_ = 0;
-    expiredCount_ = 0;
-    totalTips_ = 0;
-    timeoutPointsLost_ = 0;
-    burntPointsLost_ = 0;
+    scoring_.reset();
 
     targetScore_ = level == 3 ? 550 : level == 2 ? 450 : 300;
 
@@ -1569,7 +1562,7 @@ void GameScene::startRound() {
         return;
     }
 
-    //ç¡®è®¤äººæ•°åå†å¯åŠ¨å…±ç”¨çš„å…³å¡è®¡æ—¶å™¨
+    //È·ÈÏÈËÊıºóÔÙÆô¶¯¹²ÓÃµÄ¹Ø¿¨¼ÆÊ±Æ÷
     if (players_.size() != static_cast<std::size_t>(playerCount_)) {
         if (!rebuildPlayers()) {
             CCLOG("Failed to create selected players");
@@ -1608,13 +1601,10 @@ void GameScene::startRound() {
 
             const int newlyExpired = orders_.tickOneSecond();
 
-            expiredCount_ += newlyExpired;
+            
 
             if (newlyExpired > 0) {
-                const int penalty = 20 * newlyExpired;
-                const int deduction = penalty < score_ ? penalty : score_;
-                score_ -= deduction;
-                timeoutPointsLost_ += deduction;
+                const int deduction = scoring_.recordTimeout(newlyExpired);
                 showScoreChange(-deduction, "Time out!");
 
                 deliveryFeedback_ = "Orders timed out: " + std::to_string(newlyExpired) +
@@ -1639,15 +1629,15 @@ void GameScene::startRound() {
 
                 if (orderLabel_) {
                     orderLabel_->setString(
-                        "Time's up | Score: " + std::to_string(score_) + " / " +
+                        "Time's up | Score: " + std::to_string(scoring_.score()) + " / " +
                         std::to_string(targetScore_) +
-                        (score_ >= targetScore_ ? " | Passed" : " | Not passed") +
-                        "\nDelivered: " + std::to_string(deliveredCount_) +
-                        " | Timed out: " + std::to_string(expiredCount_) +
+                        (scoring_.score() >= targetScore_ ? " | Passed" : " | Not passed") +
+                        "\nDelivered: " + std::to_string(scoring_.deliveredCount()) +
+                        " | Timed out: " + std::to_string(scoring_.expiredCount()) +
                         " | Unfinished: " + std::to_string(unfinishedCount));
                 }
 
-                showRoundResult(score_ >= targetScore_);
+                showRoundResult(scoring_.score() >= targetScore_);
                 unschedule("order-countdown");
                 return;
             }
@@ -1665,7 +1655,7 @@ void GameScene::startRound() {
         1.0f, "order-countdown");
 }
 
-//å‡ºé¤ä¸è®¡åˆ†
+//³ö²ÍÓë¼Æ·Ö
 bool GameScene::servePlate(kitchen::Plate& plate) {
     if (!roundStarted_ || gamePaused_ || roundFinished_) {
         return false;
@@ -1676,16 +1666,14 @@ bool GameScene::servePlate(kitchen::Plate& plate) {
 
 bool GameScene::applyDelivery(const restaurant::DeliveryResult& result) {
     switch (result.status) {
-        case restaurant::DeliveryStatus::Served:
-            score_ += result.points + result.tip;
-            showScoreChange(result.points + result.tip);
-            totalTips_ += result.tip;
-
-            ++deliveredCount_;
+        case restaurant::DeliveryStatus::Served: {
+            const int gained = scoring_.recordDelivery(result.points, result.tip);
+            showScoreChange(gained);
 
             deliveryFeedback_ = "Served: +" + std::to_string(result.points) + " | Tip: +" +
                                 std::to_string(result.tip);
             break;
+        }
 
         case restaurant::DeliveryStatus::BurntFood:
             deliveryFeedback_ = "Cannot serve burnt food";
@@ -1702,12 +1690,12 @@ bool GameScene::applyDelivery(const restaurant::DeliveryResult& result) {
 
     refreshOrderLabel();
 
-    //å…³å¡å€’è®¡æ—¶ç»“æŸåå†åˆ¤æ–­æ˜¯å¦è¿‡å…³
+    //¹Ø¿¨µ¹¼ÆÊ±½áÊøºóÔÙÅĞ¶ÏÊÇ·ñ¹ı¹Ø
     return result.status == restaurant::DeliveryStatus::Served;
 }
 
-//åˆ·æ–°è®¢å•æ–‡å­—
-//ç»“ç®—æ—¶ä¿ç•™ä¸¤ä¾§çš„è®¢å•å’Œåˆ†æ•°
+//Ë¢ĞÂ¶©µ¥ÎÄ×Ö
+//½áËãÊ±±£ÁôÁ½²àµÄ¶©µ¥ºÍ·ÖÊı
 void GameScene::showRoundResult(bool success) {
     roundFinished_ = true;
     gamePaused_ = false;
@@ -1739,7 +1727,7 @@ void GameScene::showRoundResult(bool success) {
         resultOverlay_->getTexture()->setAliasTexParameters();
         addChild(resultOverlay_, 2000);
     } else {
-        //é‡å¼€æˆ–åˆ‡å…³æ—¶å¤ç”¨ç»“ç®—å›¾
+        //ÖØ¿ª»òÇĞ¹ØÊ±¸´ÓÃ½áËãÍ¼
         if (!setSpriteImage(resultOverlay_, imagePath)) {
             CCLOG("Cannot switch result image: %s", imagePath);
             return;
@@ -1780,7 +1768,7 @@ void GameScene::refreshRoundTimeBar() {
 
     const cocos2d::Color4F green(0.30f, 0.82f, 0.55f, 1.0f);
 
-    //é¡¶éƒ¨æ˜¾ç¤ºæ•´å±€å‰©ä½™æ—¶é—´å’Œè¿›åº¦æ¡ã€‚
+    //¶¥²¿ÏÔÊ¾Õû¾ÖÊ£ÓàÊ±¼äºÍ½ø¶ÈÌõ¡£
     auto* timeLabel = Label::createWithSystemFont(
         "Time: " + std::to_string(roundSecondsLeft_) + "s", "Arial", 16);
     const float timeY = size.height - 72.0f;
@@ -1799,7 +1787,7 @@ void GameScene::refreshRoundTimeBar() {
                                  Vec2(barX + barWidth * (roundSecondsLeft_ / 180.0f), timeY + 4.0f),
                                  green);
 
-    //å·¦ä¾§æ˜¾ç¤ºä»æœ‰æ•ˆçš„è®¢å•ï¼Œæ¯å¼ å¡ä½¿ç”¨è‡ªå·±çš„å‰©ä½™æ—¶é—´ã€‚
+    //×ó²àÏÔÊ¾ÈÔÓĞĞ§µÄ¶©µ¥£¬Ã¿ÕÅ¿¨Ê¹ÓÃ×Ô¼ºµÄÊ£ÓàÊ±¼ä¡£
     const bool mixed = map_->getCurrentLevel() == 3;
     float cardTop = size.height - (mixed ? 136.0f : 112.0f);
     for (const auto& order : orders_.orders()) {
@@ -1827,7 +1815,7 @@ void GameScene::refreshRoundTimeBar() {
         if (!path) {
             continue;
         }
-        //ç¼ºå›¾æ—¶æ²¿ç”¨åŸå¡ç‰‡çš„ä½ç½®å’Œå€’è®¡æ—¶ï¼Œäº¤å•å’Œè¶…æ—¶ä»ç”±è®¢å•é˜Ÿåˆ—å¤„ç†
+        //È±Í¼Ê±ÑØÓÃÔ­¿¨Æ¬µÄÎ»ÖÃºÍµ¹¼ÆÊ±£¬½»µ¥ºÍ³¬Ê±ÈÔÓÉ¶©µ¥¶ÓÁĞ´¦Àí
         auto texture = gameart::load(path, 400, 300);
         auto card = texture ? Sprite::createWithTexture(texture) : nullptr;
         if (card) {
@@ -1880,7 +1868,7 @@ void GameScene::showScoreChange(int amount, const char* zeroMessage) {
         return;
     }
 
-    //åˆ†æ•°ä¸º0æ—¶æ˜¾ç¤ºåŸå› ï¼Œé¿å…å‡ºç°æ‰£0åˆ†çš„æç¤º
+    //·ÖÊıÎª0Ê±ÏÔÊ¾Ô­Òò£¬±ÜÃâ³öÏÖ¿Û0·ÖµÄÌáÊ¾
     const std::string text =
         amount == 0 ? std::string(zeroMessage) : (amount > 0 ? "+" : "") + std::to_string(amount);
     if (text.empty()) {
@@ -1895,7 +1883,7 @@ void GameScene::showScoreChange(int amount, const char* zeroMessage) {
     label->enableBold();
     label->enableShadow(Color4B(255, 251, 226, 220), Size(1, -1), 0);
 
-    //çŸ­æ—¶é—´å†…è¿ç»­å¾—åˆ†æˆ–æ‰£åˆ†æ—¶ï¼Œå…ˆæŠŠä¸Šä¸€æ¡å¾€ä¸Šç§»å¼€
+    //¶ÌÊ±¼äÄÚÁ¬ĞøµÃ·Ö»ò¿Û·ÖÊ±£¬ÏÈ°ÑÉÏÒ»ÌõÍùÉÏÒÆ¿ª
     for (auto* old : scoreEffects_->getChildren()) {
         if (old->getPositionY() < -76) {
             old->setPositionY(-76);
@@ -1904,7 +1892,7 @@ void GameScene::showScoreChange(int amount, const char* zeroMessage) {
     label->setPosition(amount ? 159.f : 100.f, amount ? -86.f : -102.f);
     scoreEffects_->addChild(label);
 
-    //æ•°å­—ä¸Šæµ®1.5ç§’ï¼Œæœ€å0.65ç§’æ·¡å‡º
+    //Êı×ÖÉÏ¸¡1.5Ãë£¬×îºó0.65Ãëµ­³ö
     label->runAction(Sequence::create(
         Spawn::create(MoveBy::create(1.5f, Vec2(0, amount ? 39.f : 13.f)),
                       Sequence::create(DelayTime::create(.85f), FadeOut::create(.65f), nullptr),
@@ -1916,7 +1904,7 @@ void GameScene::refreshOrderLabel() {
     refreshRoundTimeBar();
 
     if (currentScoreLabel_) {
-        currentScoreLabel_->setString("Current score\n" + std::to_string(score_));
+        currentScoreLabel_->setString("Current score\n" + std::to_string(scoring_.score()));
     }
 
     if (targetScoreLabel_) {
@@ -1924,11 +1912,12 @@ void GameScene::refreshOrderLabel() {
     }
 
     if (orderStatsLabel_) {
-        orderStatsLabel_->setString("Delivered: " + std::to_string(deliveredCount_) + "\nTips: +" +
-                                    std::to_string(totalTips_) +
-                                    "\nTimed out: " + std::to_string(expiredCount_) + " (-" +
-                                    std::to_string(timeoutPointsLost_) + ")" +
-                                    "\nBurnt penalty: -" + std::to_string(burntPointsLost_));
+        orderStatsLabel_->setString("Delivered: " + std::to_string(scoring_.deliveredCount()) +
+                                    "\nTips: +" + std::to_string(scoring_.totalTips()) +
+                                    "\nTimed out: " + std::to_string(scoring_.expiredCount()) +
+                                    " (-" + std::to_string(scoring_.timeoutPointsLost()) + ")" +
+                                    "\nBurnt penalty: -" +
+                                    std::to_string(scoring_.burntPointsLost()));
     }
 
     if (orderLabel_) {
@@ -1936,7 +1925,7 @@ void GameScene::refreshOrderLabel() {
     }
 }
 
-//å…³å¡åˆ‡æ¢é”®ç›˜
+//¹Ø¿¨ÇĞ»»¼üÅÌ
 void GameScene::togglePause() {
     if (!roundStarted_ || roundFinished_) {
         return;
@@ -1995,13 +1984,13 @@ void GameScene::setupKeyboard() {
                 restartCurrentLevel();
                 break;
 
-                //F1 æˆ–æ•°å­—é”® 7ï¼šåˆ‡æ¢ç¬¬ä¸€å…³
+                //F1 »òÊı×Ö¼ü 7£ºÇĞ»»µÚÒ»¹Ø
             case EventKeyboard::KeyCode::KEY_F1:
             case EventKeyboard::KeyCode::KEY_7:
                 switchLevel(1);
                 break;
 
-                //F2 æˆ–æ•°å­—é”® 8ï¼šåˆ‡æ¢ç¬¬äºŒå…³
+                //F2 »òÊı×Ö¼ü 8£ºÇĞ»»µÚ¶ş¹Ø
             case EventKeyboard::KeyCode::KEY_F2:
             case EventKeyboard::KeyCode::KEY_8:
                 switchLevel(2);

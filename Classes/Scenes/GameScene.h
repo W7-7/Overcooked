@@ -1,4 +1,4 @@
-ï»¿
+
 #pragma once
 
 #include "cocos2d.h"
@@ -6,8 +6,9 @@
 #include "Map/KitchenMap.h"
 #include "PlateDelivery.h"
 #include "Player/Player.h"
+#include "Order/ScoreManager.h"
 
-//å¨æˆ¿è®¾æ–½
+//³ø·¿ÉèÊ©
 #include "Kitchen/CuttingStation.h"
 #include "Kitchen/Food.h"
 #include "Kitchen/IngredientSource.h"
@@ -46,7 +47,7 @@ public:
     bool transferPlayerItem(Player& sender);
     bool canPlayerOccupy(const Player& player, const cocos2d::Vec2& position) const;
 
-    //å½“å‰å›åˆæ˜¯å¦å·²ç»ç»“æŸï¼›ä¾› Player ç¦æ­¢ç§»åŠ¨å’Œäº¤äº’
+    //µ±Ç°»ØºÏÊÇ·ñÒÑ¾­½áÊø£»¹© Player ½ûÖ¹ÒÆ¶¯ºÍ½»»¥
     bool isRoundFinished() const {
         return roundFinished_;
     }
@@ -56,7 +57,7 @@ public:
     }
 
 private:
-    //å¨æˆ¿è®¾æ–½
+    //³ø·¿ÉèÊ©
     bool applyDelivery(const restaurant::DeliveryResult& result);
 
     struct StationSlot {
@@ -73,9 +74,9 @@ private:
         std::unique_ptr<kitchen::IngredientSource> source;
         cocos2d::Label* caption = nullptr;
 
-        //æ¯ä¸ªç¶å°å•ç‹¬è®°å½•åŠ¨ç”»æ—¶é—´ï¼Œç­ç«åè¿˜è¦ç­‰æ®‹çƒŸæ•£å»
+        //Ã¿¸öÔîÌ¨µ¥¶À¼ÇÂ¼¶¯»­Ê±¼ä£¬Ãğ»ğºó»¹ÒªµÈ²ĞÑÌÉ¢È¥
         float effectTime = 0, mist = 0;
-        int spraying = 0;  //æ­£åœ¨å–·å°„çš„ç©å®¶ç¼–å·ï¼Œ0è¡¨ç¤ºæ— äººå–·å°„
+        int spraying = 0;  //ÕıÔÚÅçÉäµÄÍæ¼Ò±àºÅ£¬0±íÊ¾ÎŞÈËÅçÉä
 
         cocos2d::Sprite *smoke = nullptr, *jet = nullptr;
         cocos2d::Sprite* fireIcon = nullptr;
@@ -87,17 +88,17 @@ private:
         std::unique_ptr<kitchen::TrashBin> trash;
         std::string currentBasePath;
         std::string currentItemPath;
-        //è®¾æ–½åº•å›¾
+        //ÉèÊ©µ×Í¼
         cocos2d::Sprite* baseSprite = nullptr;
 
-        //å°é¢ç‰©å“æˆ–é£Ÿæå›¾
+        //Ì¨ÃæÎïÆ·»òÊ³²ÄÍ¼
         cocos2d::Sprite* itemSprite = nullptr;
 
-        //é¤ç›˜å†…çš„é£Ÿæå åŠ å›¾
+        //²ÍÅÌÄÚµÄÊ³²Äµş¼ÓÍ¼
         kitchen::PlateView* plateView = nullptr;
     };
 
-    //åœºæ™¯ä¸åœ°å›¾
+    //³¡¾°ÓëµØÍ¼
     cocos2d::Node* world_ = nullptr;
     KitchenMap* map_ = nullptr;
     std::vector<Player*> players_;
@@ -112,7 +113,7 @@ private:
 
     cocos2d::Label* levelLabel_ = nullptr;
 
-    //ç»“ç®—å›¾åªè¦†ç›–å¨æˆ¿åŒºåŸŸ
+    //½áËãÍ¼Ö»¸²¸Ç³ø·¿ÇøÓò
     cocos2d::Sprite* resultOverlay_ = nullptr;
     cocos2d::LayerColor* pauseBackground_ = nullptr;
     cocos2d::Label* pauseLabel_ = nullptr;
@@ -122,23 +123,18 @@ private:
 
     std::vector<StationSlot> stations_;
 
-    //è®¢å•å’Œç»“ç®—
+    //¶©µ¥ºÍ½áËã
     restaurant::OrderQueue orders_;
 
-    //ç­ç«å™¨æ”¾åœ¨åœ°ä¸Šæˆ–å°ä¸Šæ—¶ï¼Œè®°å½•å®ƒæ‰€åœ¨çš„æ ¼å­
+    //Ãğ»ğÆ÷·ÅÔÚµØÉÏ»òÌ¨ÉÏÊ±£¬¼ÇÂ¼ËüËùÔÚµÄ¸ñ×Ó
     cocos2d::Sprite* looseBottle_ = nullptr;
     int bottleRow_ = -1, bottleCol_ = -1;
 
-    //å¾—åˆ†æç¤ºå•ç‹¬æ”¾åœ¨ä¸€å±‚ï¼Œé‡å¼€æ—¶ä¸€èµ·æ¸…é™¤
+    //µÃ·ÖÌáÊ¾µ¥¶À·ÅÔÚÒ»²ã£¬ÖØ¿ªÊ±Ò»ÆğÇå³ı
     cocos2d::Node* scoreEffects_ = nullptr;
     void showScoreChange(int amount, const char* zeroMessage = "");
 
-    int score_ = 0;
-    int deliveredCount_ = 0;
-    int expiredCount_ = 0;
-    int totalTips_ = 0;
-    int timeoutPointsLost_ = 0;
-    int burntPointsLost_ = 0;
+    ScoreManager scoring_;
     int targetScore_ = 300;
     int roundSecondsLeft_ = 180;
     cocos2d::DrawNode* roundTimeBar_ = nullptr;
@@ -157,20 +153,20 @@ private:
     cocos2d::Label* currentScoreLabel_ = nullptr;
     cocos2d::Label* targetScoreLabel_ = nullptr;
     cocos2d::Label* orderStatsLabel_ = nullptr;
-    //è®¾æ–½ç®¡ç†
+    //ÉèÊ©¹ÜÀí
     void rebuildStations();
 
     StationSlot* findStation(int row, int col);
 
-    //åˆ·æ–°æ‰€æœ‰è®¾æ–½ä¸Šçš„åŠ¨æ€å›¾ç‰‡
+    //Ë¢ĞÂËùÓĞÉèÊ©ÉÏµÄ¶¯Ì¬Í¼Æ¬
     void updateStationVisuals();
 
-    //è®¢å•ç®¡ç†
+    //¶©µ¥¹ÜÀí
     void resetOrders(int level);
 
     void refreshOrderLabel();
 
-    //è¾“å…¥ä¸æ›´æ–°
+    //ÊäÈëÓë¸üĞÂ
     void setupKeyboard();
     void togglePause();
     void restartCurrentLevel();
