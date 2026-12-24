@@ -76,6 +76,7 @@ list(APPEND GAME_SOURCE
      Classes/Map/KitchenMap.cpp
      Classes/Scenes/GameScene.cpp
      Classes/Order/ScoreManager.cpp
+     Classes/UI/OrderPanel.cpp
 )
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
@@ -105,6 +106,7 @@ list(APPEND GAME_HEADER
      Classes/Map/KitchenMap.h
      Classes/Scenes/GameScene.h
      Classes/Order/ScoreManager.h
+     Classes/UI/OrderPanel.h
      Classes/Order.h
      Classes/Recipe.h
      Classes/PlateDelivery.h
