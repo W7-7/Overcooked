@@ -7,9 +7,20 @@ namespace kitchen {
     class ManualStation {
     private:
         int operatorId_ = 0;  //0表示当前没人操作
+        double elapsedSeconds_ = 0.0;
 
     protected:
-        double elapsedSeconds_ = 0.0;
+        //每个工位只提供加工一份物品需要的时间
+        virtual double workSeconds() const = 0;
+
+        bool unitComplete() const {
+            return elapsedSeconds_ >= workSeconds();
+        }
+
+        //连续洗碗时保留多出来的时间，下一只盘子接着算
+        void consumeUnit() {
+            elapsedSeconds_ -= workSeconds();
+        }
 
         //各工位先检查台上的物品，接手时沿用上次的进度
         bool beginWork(int playerId, bool handsEmpty) {
@@ -62,6 +73,9 @@ namespace kitchen {
             return isWorking() || elapsedSeconds_ > 0.0;
         }
 
-        virtual double progress() const = 0;
+        //暂停后仍显示上一帧的进度，空闲时沿用隐藏标记
+        virtual double progress() const {
+            return showProgress() ? elapsedSeconds_ / workSeconds() : -1.0;
+        }
     };
 }

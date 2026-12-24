@@ -7,7 +7,7 @@ namespace kitchen {
     class WashingStation : public ManualStation {
         DirtyStack plates_;  //水池里还没洗完的盘子，最后一只先洗
 
-        static constexpr double secondsPerPlate() {
+        double workSeconds() const override {
             return 3.0;
         }
 
@@ -18,11 +18,6 @@ namespace kitchen {
 
         bool washing() const {
             return isWorking();
-        }
-
-        //只显示当前这只盘子的进度
-        double progress() const override {
-            return showProgress() ? elapsedSeconds_ / secondsPerPlate() : -1.0;
         }
 
         //新放进来的脏盘插在前面，免得把洗到一半的盘子换掉
@@ -45,7 +40,7 @@ namespace kitchen {
                 return;
             }
 
-            while (!plates_.empty() && elapsedSeconds_ >= secondsPerPlate()) {
+            while (!plates_.empty() && unitComplete()) {
                 auto& plate = plates_.back();
                 plate->dirty_ = false;
                 //放回盘架失败时，原来的盘子仍留在水池里
@@ -56,8 +51,7 @@ namespace kitchen {
                 }
                 plates_.pop_back();
 
-                //洗完一只只扣掉这一只用的时间，多出来的时间接着算到下一只
-                elapsedSeconds_ -= secondsPerPlate();
+                consumeUnit();
             }
 
             //所有盘子都洗完后再清除人物编号和计时

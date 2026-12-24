@@ -1,4 +1,5 @@
 ﻿#include "StationProgressBar.h"
+#include "ResourcePaths.h"
 
 #include "ManualStation.h"
 #include "Stove.h"
@@ -10,11 +11,10 @@
 namespace kitchen {
     namespace {
         const int kLastProgressFrame = 8;  //0为空条，8为满条
-
     }
 
     bool StationProgressBar::init() {
-        auto texture = gameart::load("KitchenArt/UI/progress_0.png", 16, 16);
+        auto texture = gameart::load(kitchenart::progress(0), 16, 16);
         if (texture) {
             if (!Sprite::initWithTexture(texture)) {
                 return false;
@@ -46,20 +46,20 @@ namespace kitchen {
 
     void StationProgressBar::refresh(const Stove& stove, bool fireEnabled) {
         using namespace cocos2d;
-        const auto* food = stove.food();
-
-        if (!food || stove.isOnFire() || stove.extinguished()) {
+        const auto state = stove.state();
+        if (state == StoveState::Empty || state == StoveState::OnFire ||
+            state == StoveState::Extinguished) {
             setVisible(false);
             return;
         }
 
-        const bool red = food->heatState() == HeatState::Burnt;
+        const bool red = state == StoveState::Burnt;
         if (red && !fireEnabled) {
             setVisible(false);
             return;
         }
 
-        const bool yellow = food->heatState() == HeatState::Cooked;
+        const bool yellow = state == StoveState::Cooked;
         const double seconds = stove.fireTime();
 
         //烧焦后改用灶台的起火计时，红条填满时正好起火
@@ -102,7 +102,7 @@ namespace kitchen {
         const double ratio = std::max(0.0, std::min(1.0, progress));
         const int frame = static_cast<int>(ratio * kLastProgressFrame + 0.5);
         if (!drawProgress_ && frame != shownFrame_) {
-            const auto path = cocos2d::StringUtils::format("KitchenArt/UI/progress_%d.png", frame);
+            const auto path = kitchenart::progress(frame);
             auto texture = gameart::load(path, 16, 16);
             if (texture) {
                 texture->setAliasTexParameters();

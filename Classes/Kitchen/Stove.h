@@ -8,7 +8,8 @@
 
 namespace kitchen {
 
-    //灶台
+    enum class StoveState { Empty, Heating, Cooked, Burnt, OnFire, Extinguished };
+
     class Stove {
     private:
         std::unique_ptr<Food> food_;  //锅里正在加工的一份食材
@@ -18,6 +19,13 @@ namespace kitchen {
         bool fireExtinguished_ = false;
 
     public:
+        StoveState state() const;
+
+        //起火和灭火后锅里仍然是焦食
+        bool hasBurntFood() const {
+            return food_ && food_->heatState() == HeatState::Burnt;
+        }
+
         //空锅只接收生肉和已切的未加热番茄，放入后自动开始加热
         bool tryPlace(std::unique_ptr<Food>& heldFood);
 
@@ -56,7 +64,7 @@ namespace kitchen {
         }
 
         //当前阶段的进度，范围是0到1。变熟时重新从0开始，显示烧焦前的进度。
-        //空锅为0，烧焦为1。界面可用 food() 和食材的 heatState() 决定是否显示进度条。
+        //空锅为0，烧焦为1。界面根据 state() 决定是否显示进度条。
         double progress() const;
 
         double elapsedSeconds() const {

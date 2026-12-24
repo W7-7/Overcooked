@@ -1,4 +1,5 @@
 ﻿#include "Kitchen/FireArt.h"
+#include "Kitchen/ResourcePaths.h"
 
 #include "GameScene.h"
 
@@ -414,48 +415,48 @@ void GameScene::rebuildStations() {
                     slot.source =
                         std::make_unique<kitchen::IngredientSource>(kitchen::FoodType::Lettuce);
 
-                    basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
-                    initialItemPath = "KitchenArt/Food/lettuce_raw.png";
+                    basePath = kitchenart::kIngredientCrate;
+                    initialItemPath = kitchenart::kLettuceRaw;
                     break;
 
                 case 'T':
                     slot.source =
                         std::make_unique<kitchen::IngredientSource>(kitchen::FoodType::Tomato);
 
-                    basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
-                    initialItemPath = "KitchenArt/Food/tomato_raw.png";
+                    basePath = kitchenart::kIngredientCrate;
+                    initialItemPath = kitchenart::kTomatoRaw;
                     break;
 
                 case 'M':
                     slot.source =
                         std::make_unique<kitchen::IngredientSource>(kitchen::FoodType::Meat);
 
-                    basePath = "KitchenArt/Stations/ingredient_crate_v2.png";
-                    initialItemPath = "KitchenArt/Food/beef_raw.png";
+                    basePath = kitchenart::kIngredientCrate;
+                    initialItemPath = kitchenart::kBeefRaw;
                     break;
 
                 case 'P':
-                    basePath = "KitchenArt/Stations/rack_new.png";
+                    basePath = kitchenart::kPlateRack;
                     break;
 
                 case 'C':
                     slot.cutting = std::make_unique<kitchen::CuttingStation>();
 
-                    basePath = "KitchenArt/Stations/cutting_board.png";
+                    basePath = kitchenart::kCuttingBoard;
                     break;
 
                 case 'H':
                     slot.stove = std::make_unique<kitchen::Stove>();
 
-                    basePath = "KitchenArt/Stations/stove_off.png";
+                    basePath = kitchenart::kStoveOff;
                     break;
 
                 case 'K':
                     slot.packing = std::make_unique<kitchen::PackingStation>();
-                    basePath = "KitchenArt/Stations/counter_single.png";
+                    basePath = kitchenart::kCounterSingle;
                     break;
                 case 'X':
-                    basePath = "KitchenArt/Stations/serving_pass.png";
+                    basePath = kitchenart::kServingPass;
                     break;
                 case 'V':
                 case 'B':
@@ -470,24 +471,24 @@ void GameScene::rebuildStations() {
                     const bool right = counter(map_->getTile(row, col + 1));
                     const char* part =
                         left ? (right ? "middle" : "right") : (right ? "left" : "single");
-                    basePath = std::string("KitchenArt/Stations/counter_") + part + ".png";
+                    basePath = kitchenart::counter(part);
                     break;
                 }
 
                 case 'G':
                     slot.trash = std::make_unique<kitchen::TrashBin>();
 
-                    basePath = "KitchenArt/Stations/trash_bin.png";
+                    basePath = kitchenart::kTrashBin;
                     break;
 
                 case 'W':
-                    basePath = "KitchenArt/Stations/sink_new.png";
+                    basePath = kitchenart::kSink;
                     break;
                 case 'D':
-                    basePath = "KitchenArt/Stations/return_new.png";
+                    basePath = kitchenart::kDirtyPlateRack;
                     break;
                 case 'O':
-                    basePath = "KitchenArt/Stations/serving_pass.png";
+                    basePath = kitchenart::kServingPass;
                     break;
 
                 default:
@@ -563,7 +564,7 @@ void GameScene::rebuildStations() {
             }
 
             //2. 创建台面物品图片
-            slot.itemSprite = Sprite::create("KitchenArt/Items/plate.png");
+            slot.itemSprite = Sprite::create(kitchenart::kPlate);
 
             if (slot.itemSprite) {
                 slot.itemSprite->setScale(2.0f);
@@ -640,16 +641,14 @@ void GameScene::rebuildStations() {
 }
 
 void GameScene::updateStationVisuals() {
-    using kitchen::HeatState;
 
     for (auto& station : stations_) {
         std::string basePath;
         std::string itemPath;
         if (station.stove) {
             auto& stove = *station.stove;
-            const auto food = stove.food();
-            const bool burning = stove.isOnFire();
-            const bool burnt = food && food->heatState() == kitchen::HeatState::Burnt;
+            const auto state = stove.state();
+            const bool burning = state == kitchen::StoveState::OnFire;
             const Vec2 center = map_->tileToPosition(station.row, station.col);
 
             if (station.progressBar) {
@@ -666,8 +665,8 @@ void GameScene::updateStationVisuals() {
 
             //烧焦前3秒冒浅烟，烧焦后改为浓烟
             if (auto smoke = station.smoke) {
-                bool heavy = burnt && !stove.extinguished();
-                bool light = food && !burnt && stove.elapsedSeconds() >= 12;
+                const bool heavy = burning || state == kitchen::StoveState::Burnt;
+                const bool light = state == kitchen::StoveState::Cooked && stove.elapsedSeconds() >= 12;
                 smoke->setVisible(heavy || light || station.mist > 0);
 
                 if (smoke->isVisible()) {
@@ -710,11 +709,11 @@ void GameScene::updateStationVisuals() {
 
         //1. 三种食材箱
         if (station.type == 'L') {
-            itemPath = "KitchenArt/Food/lettuce_raw.png";
+            itemPath = kitchenart::kLettuceRaw;
         } else if (station.type == 'T') {
-            itemPath = "KitchenArt/Food/tomato_raw.png";
+            itemPath = kitchenart::kTomatoRaw;
         } else if (station.type == 'M') {
-            itemPath = "KitchenArt/Food/beef_raw.png";
+            itemPath = kitchenart::kBeefRaw;
         }
 
         //2. 切菜板
@@ -723,13 +722,13 @@ void GameScene::updateStationVisuals() {
 
             if (food != nullptr) {
                 basePath = (food->isCut() || station.cutting->isCutting())
-                               ? "KitchenArt/Stations/cutting_board_chop.png"
-                               : "KitchenArt/Stations/cutting_board.png";
+                               ? kitchenart::kCuttingBoardChop
+                               : kitchenart::kCuttingBoard;
 
                 itemPath = kitchen::foodImagePath(*food);
 
             } else {
-                basePath = "KitchenArt/Stations/cutting_board.png";
+                basePath = kitchenart::kCuttingBoard;
             }
         }
 
@@ -738,26 +737,22 @@ void GameScene::updateStationVisuals() {
             const kitchen::Food* food = station.stove->food();
 
             if (food == nullptr) {
-                basePath = "KitchenArt/Stations/stove_off.png";
+                basePath = kitchenart::kStoveOff;
 
             } else {
                 const double elapsed = station.stove->elapsedSeconds();
 
-                if (food->heatState() == HeatState::Burnt) {
-                    //目前素材没有单独的烧焦灶台
-                    basePath = "KitchenArt/Stations/stove_on_3.png";
-
-                } else if (food->heatState() == HeatState::Cooked) {
-                    basePath = "KitchenArt/Stations/stove_on_3.png";
-
+                //煮熟后一直使用最后一帧，直到食材被取走
+                if (station.stove->state() != kitchen::StoveState::Heating) {
+                    basePath = kitchenart::kStoveOn3;
                 } else if (elapsed < 2.0) {
-                    basePath = "KitchenArt/Stations/stove_on_1.png";
+                    basePath = kitchenart::kStoveOn1;
 
                 } else if (elapsed < 4.0) {
-                    basePath = "KitchenArt/Stations/stove_on_2.png";
+                    basePath = kitchenart::kStoveOn2;
 
                 } else {
-                    basePath = "KitchenArt/Stations/stove_on_3.png";
+                    basePath = kitchenart::kStoveOn3;
                 }
 
                 itemPath = kitchen::foodImagePath(*food);
@@ -1418,18 +1413,12 @@ void GameScene::update(float dt) {
         }
 
         if (station.stove) {
-            const auto* foodBeforeUpdate = station.stove->food();
-            const bool wasBurnt =
-                foodBeforeUpdate && foodBeforeUpdate->heatState() == kitchen::HeatState::Burnt;
-
+            const bool wasBurnt = station.stove->hasBurntFood();
             const bool wasOnFire = station.stove->isOnFire();
             station.stove->update(dt, map_ && map_->getCurrentLevel() == 2);
 
-            const auto* foodAfterUpdate = station.stove->food();
-
-            //只在食材刚烧焦的这一帧扣分，分数最低为0
-            if (!wasBurnt && foodAfterUpdate &&
-                foodAfterUpdate->heatState() == kitchen::HeatState::Burnt) {
+            //一帧内从加热直接变成起火，也只扣一次烧焦分
+            if (!wasBurnt && station.stove->hasBurntFood()) {
                 const int deduction = score_ < 10 ? score_ : 10;
                 score_ -= deduction;
                 burntPointsLost_ += deduction;

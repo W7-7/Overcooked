@@ -4,24 +4,6 @@
 
 namespace restaurant {
 
-    enum class Dish { Salad, PanFriedMeat, TomatoMeatPlatter };
-
-    inline bool tryIdentifyDish(const std::vector<Ingredient>& ingredients, Dish& dish) {
-        if (isVegetableSalad(ingredients)) {
-            dish = Dish::Salad;
-            return true;
-        }
-        if (isPanFriedMeat(ingredients)) {
-            dish = Dish::PanFriedMeat;
-            return true;
-        }
-        if (isTomatoMeatPlatter(ingredients)) {
-            dish = Dish::TomatoMeatPlatter;
-            return true;
-        }
-        return false;
-    }
-
     class Order {
     public:
         explicit Order(int seconds = 60, Dish dish = Dish::Salad, bool takeaway = false)
