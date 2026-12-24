@@ -14,7 +14,11 @@ USING_NS_CC;
 
 //初始化玩家
 bool Player::init() {
-    if (!Sprite::initWithFile("Characters/Baker.png", Rect(0, 0, 32, 32))) {
+    //每行有6帧，四个方向共用一张角色图
+    auto baker = gameart::load("Characters/Baker.png", 192, 128);
+    if (!baker || !Sprite::initWithTexture(baker, Rect(0, 0, 32, 32))) {
+        cocos2d::ccMessageBox("Cannot load Resources/Characters/Baker.png. Please restore the file.",
+                            "Player initialization failed");
         return false;
     }
 
@@ -459,7 +463,7 @@ void Player::sprayPose(bool spraying) {
     if (!extinguisherIcon_) {
         return;
     }
-    extinguisherIcon_->setTextureRect(fireart::region(spraying ? fireart::Tilt : fireart::Bottle));
+    fireart::setFrame(extinguisherIcon_, spraying ? fireart::Tilt : fireart::Bottle);
     extinguisherIcon_->setFlippedX(spraying && getFacing() == Facing::Left);
 }
 

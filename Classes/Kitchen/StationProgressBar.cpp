@@ -3,7 +3,7 @@
 #include "ManualStation.h"
 #include "Stove.h"
 
-#include "renderer/ccShaders.h"
+#include "GameTexture.h"
 
 #include <algorithm>
 
@@ -14,11 +14,19 @@ namespace kitchen {
     }
 
     bool StationProgressBar::init() {
-        if (!Sprite::initWithFile("KitchenArt/UI/progress_0.png")) {
-            return false;
+        auto texture = gameart::load("KitchenArt/UI/progress_0.png", 16, 16);
+        if (texture) {
+            if (!Sprite::initWithTexture(texture)) {
+                return false;
+            }
+            texture->setAliasTexParameters();
+        } else {
+            if (!Sprite::init()) {
+                return false;
+            }
+            setContentSize(cocos2d::Size(16, 16));
+            drawProgress_ = true;
         }
-
-        getTexture()->setAliasTexParameters();
 
         heatBar_ = cocos2d::DrawNode::create();
         addChild(heatBar_);
@@ -63,6 +71,12 @@ namespace kitchen {
                              : yellow ? Color4F(1, .76, .04, 1)
                                       : Color4F(.17, .79, .07, 1);
 
+        drawBar(ratio, fill, red);
+    }
+
+    void StationProgressBar::drawBar(double ratio, const cocos2d::Color4F& fill, bool red) {
+        using namespace cocos2d;
+
         //只隐藏原来的绿色贴图，保留子节点绘制的进度条
         setOpacity(0);
         setCascadeOpacityEnabled(false);
@@ -87,17 +101,22 @@ namespace kitchen {
         //取最接近的进度帧，例如0.5显示第4张。
         const double ratio = std::max(0.0, std::min(1.0, progress));
         const int frame = static_cast<int>(ratio * kLastProgressFrame + 0.5);
-        if (frame != shownFrame_) {
+        if (!drawProgress_ && frame != shownFrame_) {
             const auto path = cocos2d::StringUtils::format("KitchenArt/UI/progress_%d.png", frame);
-            auto texture = cocos2d::Director::getInstance()->getTextureCache()->addImage(path);
-            if (texture == nullptr) {
-                setVisible(false);
-                return;
+            auto texture = gameart::load(path, 16, 16);
+            if (texture) {
+                texture->setAliasTexParameters();
+                setTexture(texture);
+                shownFrame_ = frame;
+            } else {
+                drawProgress_ = true;
             }
+        }
 
-            texture->setAliasTexParameters();
-            setTexture(texture);
-            shownFrame_ = frame;
+        //中途缺帧也从当前进度接着画，工位计时不变
+        if (drawProgress_) {
+            drawBar(ratio, cocos2d::Color4F(.17f, .79f, .07f, 1), false);
+            return;
         }
 
         setVisible(true);
