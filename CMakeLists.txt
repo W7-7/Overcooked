@@ -77,6 +77,7 @@ list(APPEND GAME_SOURCE
      Classes/Scenes/GameScene.cpp
      Classes/Order/ScoreManager.cpp
      Classes/UI/OrderPanel.cpp
+     Classes/UI/ResultPanel.cpp
 )
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
@@ -108,6 +109,7 @@ list(APPEND GAME_HEADER
      Classes/Scenes/RoundManager.h
      Classes/Order/ScoreManager.h
      Classes/UI/OrderPanel.h
+     Classes/UI/ResultPanel.h
      Classes/Order.h
      Classes/Recipe.h
      Classes/PlateDelivery.h

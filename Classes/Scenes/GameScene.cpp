@@ -1508,9 +1508,7 @@ void GameScene::resetOrders(int level) {
 
     targetScore_ = level == 3 ? 550 : level == 2 ? 450 : 300;
 
-    if (resultOverlay_) {
-        resultOverlay_->setVisible(false);
-    }
+    resultPanel_.hide();
     if (pauseBackground_) {
         pauseBackground_->setVisible(false);
     }
@@ -1704,45 +1702,14 @@ void GameScene::showRoundResult(bool success) {
     }
     stopAllPlayers();
 
-    const char* imagePath =
-        success ? "KitchenArt/UI/result_success.png" : "KitchenArt/UI/result_failure.png";
-
     if (world_ == nullptr || map_ == nullptr) {
         CCLOG("Cannot show result screen: world or map is null.");
         return;
     }
 
-    if (resultOverlay_ == nullptr) {
-        resultOverlay_ = Sprite::create(imagePath);
-        if (resultOverlay_ == nullptr) {
-            CCLOG("Cannot load result image: %s", imagePath);
-            return;
-        }
-        resultOverlay_->setAnchorPoint(Vec2::ZERO);
-        resultOverlay_->getTexture()->setAliasTexParameters();
-        addChild(resultOverlay_, 2000);
-    } else {
-        //重开或切关时复用结算图
-        if (!setSpriteImage(resultOverlay_, imagePath)) {
-            CCLOG("Cannot switch result image: %s", imagePath);
-            return;
-        }
-    }
-
-    const float mapWidth = KitchenMap::kCols * KitchenMap::kTileSize;
-    const float mapHeight = KitchenMap::kRows * KitchenMap::kTileSize;
-    const Size imageSize = resultOverlay_->getContentSize();
-    if (imageSize.width <= 0.0f || imageSize.height <= 0.0f) {
-        CCLOG("Invalid result image size: %s", imagePath);
-        return;
-    }
-
-    resultOverlay_->setAnchorPoint(Vec2::ZERO);
-    resultOverlay_->setPosition(world_->getPosition());
-    resultOverlay_->setScaleX(mapWidth / imageSize.width);
-    resultOverlay_->setScaleY(mapHeight / imageSize.height);
-    resultOverlay_->setLocalZOrder(2000);
-    resultOverlay_->setVisible(true);
+    const Size mapSize(KitchenMap::kCols * KitchenMap::kTileSize,
+                       KitchenMap::kRows * KitchenMap::kTileSize);
+    resultPanel_.show(*this, success, world_->getPosition(), mapSize);
 }
 
 void GameScene::refreshRoundTimeBar() {

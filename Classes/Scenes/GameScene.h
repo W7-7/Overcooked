@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 #include "RoundManager.h"
+#include "UI/ResultPanel.h"
 
 class GameScene : public cocos2d::Scene {
 public:
@@ -115,7 +116,7 @@ private:
     cocos2d::Label* levelLabel_ = nullptr;
 
     //结算图只覆盖厨房区域
-    cocos2d::Sprite* resultOverlay_ = nullptr;
+    ResultPanel resultPanel_;
     cocos2d::LayerColor* pauseBackground_ = nullptr;
     cocos2d::Label* pauseLabel_ = nullptr;
     cocos2d::LayerColor* startBackground_ = nullptr;
