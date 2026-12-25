@@ -3,6 +3,7 @@
 #define __PLAYER_H__
 
 #include "Kitchen/Food.h"
+#include "InteractionManager.h"
 #include "Kitchen/BoxView.h"
 #include "Kitchen/PlateView.h"
 #include "cocos2d.h"
@@ -16,7 +17,7 @@ class GameScene;
 
 class Player : public cocos2d::Sprite {
 public:
-    enum class Facing { Down, Left, Right, Up };
+    using Facing = InteractionManager::Facing;
 
     CREATE_FUNC(Player);
 

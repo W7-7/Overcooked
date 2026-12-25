@@ -137,8 +137,8 @@ private:
     void showScoreChange(int amount, const char* zeroMessage = "");
 
     ScoreManager scoring_;
-    int targetScore_ = 300;
-    int roundSecondsLeft_ = 180;
+    int targetScore_ = 0;
+    int roundSecondsLeft_ = 0;
     cocos2d::DrawNode* roundTimeBar_ = nullptr;
 
     void refreshRoundTimeBar();

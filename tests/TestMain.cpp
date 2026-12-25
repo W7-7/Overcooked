@@ -1,4 +1,7 @@
 #include "TestFramework.h"
+#include "Map/LevelConfig.h"
+#include "Player/InteractionManager.h"
+#include <cstring>
 #include "Kitchen/IngredientSource.h"
 #include "Kitchen/CuttingStation.h"
 #include "Kitchen/Stove.h"
@@ -151,9 +154,169 @@ static void orderTests(TestRunner& t) {
     CASE(Orders, TimeoutResetsStreak, r::OrderQueue q; q.addOrder(60,r::Dish::PanFriedMeat); q.addOrder(60,r::Dish::PanFriedMeat); q.addOrder(1,r::Dish::Salad); q.addOrder(60,r::Dish::PanFriedMeat); CHECK(q.submitPlate(meatRecipe()).tip==15); CHECK(q.submitPlate(meatRecipe()).tip==15); CHECK(q.tickOneSecond()==1); CHECK(q.submitPlate(meatRecipe()).tip==15);)
 }
 
+// A: configuration and interaction tests use the same implementation as the game.
+static void levelConfigTests(TestRunner& t) {
+    CASE(LevelConfig, LevelOneValues,
+        const auto& c=getLevelConfig(1);
+        CHECK(c.levelId==1 && c.durationSeconds==180 && c.targetScore==300);
+        CHECK(c.initialPlateCount==4 && c.orderIntervalSeconds==20 && c.maxActiveOrders==2);
+        CHECK(c.initialOrderCount==2 && !c.fireEnabled && !c.takeawayEnabled);
+    )
+    CASE(LevelConfig, LevelTwoValues,
+        const auto& c=getLevelConfig(2);
+        CHECK(c.levelId==2 && c.durationSeconds==180 && c.targetScore==450);
+        CHECK(c.initialPlateCount==5 && c.orderIntervalSeconds==15 && c.maxActiveOrders==3);
+        CHECK(c.initialOrderCount==3 && c.fireEnabled && !c.takeawayEnabled);
+    )
+    CASE(LevelConfig, LevelThreeValues,
+        const auto& c=getLevelConfig(3);
+        CHECK(c.levelId==3 && c.durationSeconds==180 && c.targetScore==550);
+        CHECK(c.initialPlateCount==5 && c.orderIntervalSeconds==15 && c.maxActiveOrders==3);
+        CHECK(c.initialOrderCount==3 && !c.fireEnabled && c.takeawayEnabled);
+    )
+    CASE(LevelConfig, InvalidLevel,
+        CHECK(!findLevelConfig(0) && !findLevelConfig(4) && !findLevelConfig(-1));
+        bool rejected=false;
+        try { getLevelConfig(4); } catch(const std::out_of_range&) { rejected=true; }
+        CHECK(rejected);
+    )
+    CASE(LevelConfig, StableReference,
+        CHECK(findLevelConfig(2)==&getLevelConfig(2));
+        CHECK(&getLevelConfig(1)!=&getLevelConfig(2));
+    )
+    CASE(LevelConfig, LayoutDimensionsAndWalls,
+        for(int level=1;level<=3;++level) {
+            const auto& c=getLevelConfig(level);
+            for(int row=0;row<LevelConfig::kRows;++row) {
+                CHECK(std::strlen(c.tiles[row])==LevelConfig::kCols);
+                CHECK(c.tileAt(row,0)=='#' && c.tileAt(row,LevelConfig::kCols-1)=='#');
+                if(row==0 || row==LevelConfig::kRows-1) {
+                    for(int col=0;col<LevelConfig::kCols;++col) CHECK(c.tileAt(row,col)=='#');
+                }
+            }
+            CHECK(c.tileAt(-1,1)=='#' && c.tileAt(1,13)=='#');
+        }
+    )
+    CASE(LevelConfig, OriginalSpawnPositions,
+        CHECK(getLevelConfig(1).spawns[0]==GridCell{6,6});
+        CHECK(getLevelConfig(1).spawns[1]==GridCell{6,8});
+        CHECK(getLevelConfig(2).spawns[0]==GridCell{7,3});
+        CHECK(getLevelConfig(2).spawns[1]==GridCell{7,4});
+        CHECK(getLevelConfig(3).spawns[0]==GridCell{6,4});
+        CHECK(getLevelConfig(3).spawns[1]==GridCell{6,8});
+        for(int level=1;level<=3;++level) {
+            const auto& c=getLevelConfig(level);
+            CHECK(!(c.spawns[0]==c.spawns[1]));
+            CHECK(c.tileAt(c.spawns[0].row,c.spawns[0].col)=='S');
+            for(const auto& spawn:c.spawns) {
+                CHECK(c.isWalkable(spawn.row,spawn.col));
+                CHECK(c.canOccupy(LevelConfig::cellCenter(spawn),14,14));
+            }
+        }
+    )
+    CASE(LevelConfig, CellRoundTrip,
+        for(int row=0;row<LevelConfig::kRows;++row) {
+            for(int col=0;col<LevelConfig::kCols;++col) {
+                CHECK(LevelConfig::cellAt(LevelConfig::cellCenter({row,col}))==GridCell{row,col});
+            }
+        }
+    )
+    CASE(LevelConfig, SpecialStationLayout,
+        CHECK(getLevelConfig(2).tileAt(7,5)=='E');
+        CHECK(getLevelConfig(3).tileAt(7,3)=='K');
+        CHECK(getLevelConfig(3).tileAt(7,4)=='X');
+        CHECK(!getLevelConfig(2).isWalkable(7,5));
+    )
+    CASE(LevelConfig, StaticCollisionBoundary,
+        const auto& c=getLevelConfig(1);
+        CHECK(c.canOccupy({78,416},14,14)); // left edge touches the wall
+        CHECK(!c.canOccupy({77.9f,416},14,14));
+        CHECK(!c.canOccupy(LevelConfig::cellCenter({4,4}),14,14));
+        CHECK(!c.canOccupy({-32,416},14,14));
+        CHECK(c.canOccupy({242,288},14,14)); // right edge touches the counter
+        CHECK(!c.canOccupy({242.1f,288},14,14));
+    )
+}
+
+using IM = InteractionManager;
+using TR = InteractionManager::TransferResult;
+static void interactionTests(TestRunner& t) {
+    CASE(Interaction, FourFacingTargets,
+        const MapPoint p=LevelConfig::cellCenter({4,5});
+        CHECK(IM::targetCell(p,IM::Facing::Up)==GridCell{3,5});
+        CHECK(IM::targetCell(p,IM::Facing::Down)==GridCell{5,5});
+        CHECK(IM::targetCell(p,IM::Facing::Left)==GridCell{4,4});
+        CHECK(IM::targetCell(p,IM::Facing::Right)==GridCell{4,6});
+    )
+    CASE(Interaction, SameCellBottleFromLeft,
+        const GridCell bottle{3,4};
+        const auto center=LevelConfig::cellCenter(bottle);
+        const MapPoint p{center.x-27,center.y};
+        CHECK(IM::targetCell(p,IM::Facing::Right,&bottle)==bottle);
+        CHECK(IM::targetCell(p,IM::Facing::Left,&bottle)==GridCell{3,3});
+        CHECK(IM::targetCell(p,IM::Facing::Right)==GridCell{3,5});
+    )
+    CASE(Interaction, SameCellBottleFromRight,
+        const GridCell bottle{3,4};
+        const auto center=LevelConfig::cellCenter(bottle);
+        const MapPoint p{center.x+27,center.y};
+        CHECK(IM::targetCell(p,IM::Facing::Left,&bottle)==bottle);
+        CHECK(IM::targetCell(p,IM::Facing::Right,&bottle)==GridCell{3,5});
+    )
+    CASE(Interaction, AdjacentNotDiagonal,
+        CHECK(IM::isAdjacent({3,4},{3,5}));
+        CHECK(IM::isAdjacent({3,4},{4,4}));
+        CHECK(!IM::isAdjacent({3,4},{4,5}));
+        CHECK(!IM::isAdjacent({3,4},{3,4}));
+        CHECK(!IM::isAdjacent({3,4},{3,6}));
+    )
+    CASE(Interaction, TransferDistanceBoundary,
+        const auto& c=getLevelConfig(1);
+        CHECK(IM::checkTransfer(c,false,true,{160,416},{215.99f,416})==TR::Allowed);
+        CHECK(IM::checkTransfer(c,false,true,{160,416},{216,416})==TR::Allowed);
+        CHECK(IM::checkTransfer(c,false,true,{160,416},{216.01f,416})==TR::TooFar);
+    )
+    CASE(Interaction, EmptySender,
+        CHECK(IM::checkTransfer(getLevelConfig(1),true,true,{160,416},{200,416})==TR::SenderEmpty);
+    )
+    CASE(Interaction, FullReceiver,
+        CHECK(IM::checkTransfer(getLevelConfig(1),false,false,{160,416},{200,416})==TR::ReceiverFull);
+    )
+    CASE(Interaction, FailurePriority,
+        const auto& c=getLevelConfig(1);
+        CHECK(IM::checkTransfer(c,true,false,{160,416},{300,416})==TR::SenderEmpty);
+        CHECK(IM::checkTransfer(c,false,false,{160,416},{300,416})==TR::ReceiverFull);
+    )
+    CASE(Interaction, CounterCornerBlocksTransfer,
+        const auto& c=getLevelConfig(1);
+        const MapPoint a{240,300}, b{276,334};
+        CHECK(c.canOccupy(a,14,14) && c.canOccupy(b,14,14));
+        CHECK(IM::checkTransfer(c,false,true,a,b)==TR::PathBlocked);
+        CHECK(IM::checkTransfer(c,false,true,b,a)==TR::PathBlocked);
+    )
+    CASE(Interaction, OpenPathBothDirections,
+        const auto& c=getLevelConfig(1);
+        CHECK(IM::checkTransfer(c,false,true,{160,416},{200,416})==TR::Allowed);
+        CHECK(IM::checkTransfer(c,false,true,{200,416},{160,416})==TR::Allowed);
+    )
+    CASE(Interaction, PlayerCollisionBoundary,
+        CHECK(IM::overlaps({0,0},14,14,{27.9f,0},14,14));
+        CHECK(!IM::overlaps({0,0},14,14,{28,0},14,14));
+        CHECK(!IM::overlaps({0,0},14,14,{0,28},14,14));
+        CHECK(IM::overlaps({0,0},14,14,{27,27},14,14));
+    )
+    CASE(Interaction, BottleCollisionFromBothSides,
+        CHECK(IM::overlaps({-25.9f,0},14,14,{0,0},12,12));
+        CHECK(IM::overlaps({25.9f,0},14,14,{0,0},12,12));
+        CHECK(!IM::overlaps({-26,0},14,14,{0,0},12,12));
+        CHECK(!IM::overlaps({26,0},14,14,{0,0},12,12));
+    )
+}
+
 int main(int argc,char** argv) {
     TestRunner t;
     foodTests(t); plateTests(t); cuttingTests(t); stoveTests(t);
     inventoryTests(t); worktopTests(t); packingTests(t); orderTests(t);
+    levelConfigTests(t); interactionTests(t);
     return t.run(argc>1?argv[1]:"");
 }

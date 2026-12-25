@@ -74,6 +74,8 @@ list(APPEND GAME_SOURCE
      Classes/Kitchen/Worktop.cpp
      Classes/Player/Player.cpp
      Classes/Map/KitchenMap.cpp
+     Classes/Map/LevelConfig.cpp
+     Classes/Player/InteractionManager.cpp
      Classes/Scenes/GameScene.cpp
      Classes/Order/ScoreManager.cpp
      Classes/UI/OrderPanel.cpp
@@ -105,6 +107,8 @@ list(APPEND GAME_HEADER
      Classes/Kitchen/Worktop.h
      Classes/Player/Player.h
      Classes/Map/KitchenMap.h
+     Classes/Map/LevelConfig.h
+     Classes/Player/InteractionManager.h
      Classes/Scenes/GameScene.h
      Classes/Scenes/RoundManager.h
      Classes/Order/ScoreManager.h

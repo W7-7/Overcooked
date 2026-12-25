@@ -2,6 +2,7 @@
 #include "Kitchen/ResourcePaths.h"
 
 #include "GameScene.h"
+#include "Player/InteractionManager.h"
 
 #include <algorithm>
 #include <cmath>
@@ -91,7 +92,7 @@ bool GameScene::init() {
     }
 
     //关卡标题
-    levelLabel_ = Label::createWithTTF("Level 1 - Beginner Kitchen", "fonts/arial.ttf", 28);
+    levelLabel_ = Label::createWithTTF(map_->config().title, "fonts/arial.ttf", 28);
 
     if (levelLabel_) {
         levelLabel_->setPosition(origin.x + visibleSize.width / 2,
@@ -249,8 +250,9 @@ static Vec2 bottleCenter(const KitchenMap& map, int row, int col) {
 }
 
 static bool overlapsBottle(const Player& player, const Vec2& pos, const Vec2& bottlePos) {
-    return std::abs(pos.x - bottlePos.x) < 12.f + player.collisionHalfWidth() &&
-           std::abs(pos.y - bottlePos.y) < 12.f + player.collisionHalfHeight();
+    return InteractionManager::overlaps({pos.x, pos.y}, player.collisionHalfWidth(),
+                                        player.collisionHalfHeight(),
+                                        {bottlePos.x, bottlePos.y}, 12.f, 12.f);
 }
 
 bool GameScene::transferPlayerItem(Player& sender) {
@@ -267,35 +269,26 @@ bool GameScene::transferPlayerItem(Player& sender) {
         return false;
     }
 
-    if (sender.isHandsEmpty()) {
-        sender.showInteractionMessage("Nothing to pass");
-        return false;
-    }
-    if (!receiver->isHandsEmpty()) {
-        sender.showInteractionMessage("Other player hands full");
-        return false;
-    }
-
     const Vec2 from = sender.getPosition();
     const Vec2 to = receiver->getPosition();
-    const Vec2 delta = to - from;
-    const float distanceSquared = delta.lengthSquared();
-    constexpr float kMaxPassDistance = 56.0f;
-    if (distanceSquared > kMaxPassDistance * kMaxPassDistance) {
-        sender.showInteractionMessage("Move closer to pass");
-        return false;
-    }
-
-    //沿两人之间的连线检查障碍，防止隔墙或隔工位递物
-    const float distance = std::sqrt(distanceSquared);
-    const int samples = std::max(1, static_cast<int>(std::ceil(distance / 8.0f)));
-    for (int i = 1; i < samples; ++i) {
-        const float t = static_cast<float>(i) / samples;
-        const Vec2 point = from + delta * t;
-        if (!map_->canOccupy(point, 1.0f, 1.0f)) {
+    using TransferResult = InteractionManager::TransferResult;
+    switch (InteractionManager::checkTransfer(map_->config(), sender.isHandsEmpty(),
+                                               receiver->isHandsEmpty(), {from.x, from.y},
+                                               {to.x, to.y})) {
+        case TransferResult::SenderEmpty:
+            sender.showInteractionMessage("Nothing to pass");
+            return false;
+        case TransferResult::ReceiverFull:
+            sender.showInteractionMessage("Other player hands full");
+            return false;
+        case TransferResult::TooFar:
+            sender.showInteractionMessage("Move closer to pass");
+            return false;
+        case TransferResult::PathBlocked:
             sender.showInteractionMessage("Path blocked");
             return false;
-        }
+        case TransferResult::Allowed:
+            break;
     }
 
     if (!sender.transferHeldItemTo(*receiver)) {
@@ -316,9 +309,10 @@ bool GameScene::canPlayerOccupy(const Player& player, const Vec2& position) cons
         if (other == &player) {
             continue;
         }
-        const Vec2 delta = position - other->getPosition();
-        if (std::abs(delta.x) < player.collisionHalfWidth() + other->collisionHalfWidth() &&
-            std::abs(delta.y) < player.collisionHalfHeight() + other->collisionHalfHeight()) {
+        const Vec2 otherPos = other->getPosition();
+        if (InteractionManager::overlaps({position.x, position.y}, player.collisionHalfWidth(),
+                                         player.collisionHalfHeight(), {otherPos.x, otherPos.y},
+                                         other->collisionHalfWidth(), other->collisionHalfHeight())) {
             return false;
         }
     }
@@ -383,7 +377,7 @@ void GameScene::rebuildStations() {
     }
 
     stations_.clear();
-    plates_ = std::make_unique<kitchen::PlateCycle>(map_->getCurrentLevel() == 1 ? 4 : 5);
+    plates_ = std::make_unique<kitchen::PlateCycle>(map_->config().initialPlateCount);
 
     for (int row = 0; row < KitchenMap::kRows; ++row) {
         for (int col = 0; col < KitchenMap::kCols; ++col) {
@@ -620,7 +614,7 @@ void GameScene::rebuildStations() {
 
                 //所有关卡都能冒烟，只有第二关会起火
                 slot.smoke = effect(fireart::Light, .16f, 9);
-                if (map_->getCurrentLevel() == 2) {
+                if (map_->config().fireEnabled) {
                     slot.fireIcon = effect(fireart::Flame, .21f, 11);
                     slot.jet = effect(fireart::Foam, .18f, 13);
                     if (slot.fireIcon) {
@@ -652,7 +646,7 @@ void GameScene::updateStationVisuals() {
             const Vec2 center = map_->tileToPosition(station.row, station.col);
 
             if (station.progressBar) {
-                station.progressBar->refresh(stove, map_->getCurrentLevel() == 2);
+                station.progressBar->refresh(stove, map_->config().fireEnabled);
             }
 
             if (station.fireIcon) {
@@ -830,14 +824,6 @@ GameScene::StationSlot* GameScene::findStation(int row, int col) {
 }
 
 //处理两名玩家的工位交互
-static void playerCell(const Player& player, int& playerRow, int& playerCol) {
-    const Vec2 pos = player.getPosition();
-
-    playerCol = static_cast<int>(std::floor(pos.x / KitchenMap::kTileSize));
-
-    playerRow = KitchenMap::kRows - 1 - static_cast<int>(std::floor(pos.y / KitchenMap::kTileSize));
-}
-
 void GameScene::interactPlayer(Player& player) {
     if (!hasRoundStarted() || isGamePaused()) {
         return;
@@ -854,41 +840,12 @@ void GameScene::interactPlayer(Player& player) {
     const int playerId = player.playerId();
 
     //玩家坐标
-    int playerRow, playerCol;
-    playerCell(player, playerRow, playerCol);
-
-    //面前格子
-    int targetRow = playerRow;
-    int targetCol = playerCol;
-
-    switch (player.getFacing()) {
-        case Player::Facing::Up:
-            --targetRow;
-            break;
-
-        case Player::Facing::Down:
-            ++targetRow;
-            break;
-
-        case Player::Facing::Left:
-            --targetCol;
-            break;
-
-        case Player::Facing::Right:
-            ++targetCol;
-            break;
-    }
-
-    //走到瓶边时人物中心可能已经进了同一格，朝向瓶子仍然可以捡起
-    if (looseBottle_ && playerRow == bottleRow_ && playerCol == bottleCol_) {
-        const Vec2 delta = bottleCenter(*map_, playerRow, playerCol) - player.getPosition();
-        const Vec2 facing(static_cast<float>(targetCol - playerCol),
-                          static_cast<float>(playerRow - targetRow));
-        if (delta.dot(facing) >= std::abs(delta.cross(facing))) {
-            targetRow = playerRow;
-            targetCol = playerCol;
-        }
-    }
+    const Vec2 pos = player.getPosition();
+    const GridCell bottleCell{bottleRow_, bottleCol_};
+    const GridCell target = InteractionManager::targetCell(
+        {pos.x, pos.y}, player.getFacing(), looseBottle_ ? &bottleCell : nullptr);
+    const int targetRow = target.row;
+    const int targetCol = target.col;
     const char tile = map_->getTile(targetRow, targetCol);
     StationSlot* station = findStation(targetRow, targetCol);
     for (auto& slot : stations_) {
@@ -1350,9 +1307,9 @@ void GameScene::update(float dt) {
         if (!player || !player->isHandsEmpty()) {
             return false;
         }
-        int row, col;
-        playerCell(*player, row, col);
-        return std::abs(slot.row - row) + std::abs(slot.col - col) == 1;
+        const Vec2 pos = player->getPosition();
+        return InteractionManager::isAdjacent(LevelConfig::cellAt({pos.x, pos.y}),
+                                              {slot.row, slot.col});
     };
 
     //人物离开工位或手里拿了东西时暂停，回来后按交互键继续
@@ -1416,7 +1373,7 @@ void GameScene::update(float dt) {
         if (station.stove) {
             const bool wasBurnt = station.stove->hasBurntFood();
             const bool wasOnFire = station.stove->isOnFire();
-            station.stove->update(dt, map_ && map_->getCurrentLevel() == 2);
+            station.stove->update(dt, map_ && map_->config().fireEnabled);
 
             //一帧内从加热直接变成起火，也只扣一次烧焦分
             if (!wasBurnt && station.stove->hasBurntFood()) {
@@ -1477,12 +1434,7 @@ void GameScene::switchLevel(int level) {
 
     //更新关卡标题
     if (levelLabel_) {
-        if (level == 1) {
-            levelLabel_->setString("Level 1 - Beginner Kitchen");
-        } else {
-            levelLabel_->setString(level == 2 ? "Level 2 - Divided Kitchen"
-                                              : "Level 3 - Takeaway Rush");
-        }
+        levelLabel_->setString(map_->config().title);
     }
 
     CCLOG("Successfully switched to level %d", level);
@@ -1506,7 +1458,8 @@ void GameScene::resetOrders(int level) {
     }
     scoring_.reset();
 
-    targetScore_ = level == 3 ? 550 : level == 2 ? 450 : 300;
+    const auto& config = getLevelConfig(level);
+    targetScore_ = config.targetScore;
 
     resultPanel_.hide();
     if (pauseBackground_) {
@@ -1515,14 +1468,15 @@ void GameScene::resetOrders(int level) {
     if (pauseLabel_) {
         pauseLabel_->setVisible(false);
     }
-    roundSecondsLeft_ = 180;
+    roundSecondsLeft_ = config.durationSeconds;
 
     deliveryFeedback_.clear();
 
     orders_.addOrder(60, restaurant::Dish::Salad);
-    orders_.addOrder(level == 3 ? 75 : 60, restaurant::Dish::PanFriedMeat, level == 3);
+    orders_.addOrder(config.takeawayEnabled ? 75 : 60, restaurant::Dish::PanFriedMeat,
+                     config.takeawayEnabled);
 
-    if (level >= 2) {
+    if (config.initialOrderCount >= 3) {
         orders_.addOrder(60, restaurant::Dish::TomatoMeatPlatter);
     }
 
@@ -1573,20 +1527,20 @@ void GameScene::startRound() {
     if (startLabel_) {
         startLabel_->setVisible(false);
     }
-    const int level = map_->getCurrentLevel();
-
-    const int spawnInterval = level >= 2 ? 15 : 20;
-
-    const std::size_t maxActiveOrders = level >= 2 ? 3 : 2;
+    const auto& config = map_->config();
+    const int spawnInterval = config.orderIntervalSeconds;
+    const std::size_t maxActiveOrders = config.maxActiveOrders;
+    const int duration = config.durationSeconds;
+    const bool takeawayEnabled = config.takeawayEnabled;
 
     int elapsedSeconds = 0;
 
-    std::size_t nextDish = level >= 2 ? 0 : 2;
+    std::size_t nextDish = static_cast<std::size_t>(config.initialOrderCount) % 3;
 
     unschedule("order-countdown");
 
     schedule(
-        [this, spawnInterval, maxActiveOrders, elapsedSeconds, nextDish, level,
+        [this, spawnInterval, maxActiveOrders, elapsedSeconds, nextDish, duration, takeawayEnabled,
          nextType = 0](float) mutable {
             if (isGamePaused() || isRoundFinished()) {
                 return;
@@ -1607,9 +1561,9 @@ void GameScene::startRound() {
 
             ++elapsedSeconds;
 
-            roundSecondsLeft_ = 180 - elapsedSeconds;
+            roundSecondsLeft_ = duration - elapsedSeconds;
 
-            if (elapsedSeconds >= 180) {
+            if (elapsedSeconds >= duration) {
                 round_.finish();
                 refreshOrderLabel();
 
@@ -1636,7 +1590,7 @@ void GameScene::startRound() {
                 return;
             }
 
-            const bool takeaway = level == 3 && (nextType == 0 || nextType == 3);
+            const bool takeaway = takeawayEnabled && (nextType == 0 || nextType == 3);
             if (elapsedSeconds % spawnInterval == 0 &&
                 orders_.tryAddOrder(maxActiveOrders, takeaway ? 75 : 60, rotation[nextDish],
                                     takeaway)) {
@@ -1746,11 +1700,11 @@ void GameScene::refreshRoundTimeBar() {
     roundTimeBar_->drawSolidRect(Vec2(barX, timeY - 4.0f), Vec2(barX + barWidth, timeY + 4.0f),
                                  cocos2d::Color4F(0.25f, 0.29f, 0.34f, 1.0f));
     roundTimeBar_->drawSolidRect(Vec2(barX, timeY - 4.0f),
-                                 Vec2(barX + barWidth * (roundSecondsLeft_ / 180.0f), timeY + 4.0f),
+                                 Vec2(barX + barWidth * (roundSecondsLeft_ / static_cast<float>(map_->config().durationSeconds)), timeY + 4.0f),
                                  green);
 
     //左侧显示仍有效的订单，每张卡使用自己的剩余时间。
-    const bool mixed = map_->getCurrentLevel() == 3;
+    const bool mixed = map_->config().takeawayEnabled;
     OrderPanel::draw(*roundTimeBar_, orders_, size.height, mixed);
 }
 

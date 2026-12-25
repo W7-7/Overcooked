@@ -1,21 +1,8 @@
 ﻿#include "KitchenMap.h"
-#include <cmath>
 
 USING_NS_CC;
 
 namespace {
-    const std::array<std::string, KitchenMap::kRows> kLevel1 = {
-        "#############", "#LTMBBCH.PW.#", "#...........#", "#...........#", "#...B.B.....#",
-        "#...........#", "#.....S.....#", "#G.BBBABOD..#", "#############"};
-
-    const std::array<std::string, KitchenMap::kRows> kLevel2 = {
-        "#############", "#LTMPW#BBHBB#", "#.....#.....#", "#..C..#..B..#", "#...........#",
-        "#..BB....A..#", "#.....#.....#", "#BBS.E#BDOGB#", "#############"};
-
-    const std::array<std::string, KitchenMap::kRows> kLevel3 = {
-        "#############", "#VLTMBCBHPWV#", "#B.........B#", "#B.........B#", "#C..BB.BB..H#",
-        "#B.........B#", "#B..S......B#", "#VGKXBBBODBV#", "#############"};
-
     Color4F getTileColor(char tile) {
         switch (tile) {
             case '#':
@@ -96,62 +83,38 @@ bool KitchenMap::init() {
 }
 
 bool KitchenMap::loadLevel(int level) {
-    if (level == 1) {
-        mapData_ = kLevel1;
-    } else if (level == 2) {
-        mapData_ = kLevel2;
-    } else if (level == 3) {
-        mapData_ = kLevel3;
-    } else {
+    if (!findLevelConfig(level)) {
         return false;
     }
-
     currentLevel_ = level;
-
-    for (int row = 0; row < kRows; ++row) {
-        for (int col = 0; col < kCols; ++col) {
-            if (mapData_[row][col] == 'S') {
-                spawnPositions_[0] = tileToPosition(row, col);
-            }
-        }
-    }
-
-    //P1 keeps the original S tile. P2 starts on a nearby free floor tile.
-    spawnPositions_[1] = level == 2 ? tileToPosition(7, 4) : tileToPosition(6, 8);
-
     drawMap();
-
     return true;
 }
 
 char KitchenMap::getTile(int row, int col) const {
-    if (row < 0 || row >= kRows || col < 0 || col >= kCols) {
-        return '#';
-    }
-
-    return mapData_[row][col];
+    return config().tileAt(row, col);
 }
 
 bool KitchenMap::isWalkable(int row, int col) const {
-    char tile = getTile(row, col);
-
-    return tile == '.' || tile == 'S';
+    return config().isWalkable(row, col);
 }
 
 Vec2 KitchenMap::tileToPosition(int row, int col) const {
-    float x = col * kTileSize + kTileSize / 2;
-
-    float y = (kRows - 1 - row) * kTileSize + kTileSize / 2;
-
-    return Vec2(x, y);
+    const auto point = LevelConfig::cellCenter({row, col});
+    return Vec2(point.x, point.y);
 }
 
 Vec2 KitchenMap::getSpawnPosition(int playerId) const {
-    return spawnPositions_[playerId == 2 ? 1 : 0];
+    const auto cell = config().spawns[playerId == 2 ? 1 : 0];
+    return tileToPosition(cell.row, cell.col);
 }
 
 int KitchenMap::getCurrentLevel() const {
     return currentLevel_;
+}
+
+const LevelConfig& KitchenMap::config() const {
+    return getLevelConfig(currentLevel_);
 }
 
 void KitchenMap::drawMap() {
@@ -193,25 +156,5 @@ void KitchenMap::drawMap() {
 }
 
 bool KitchenMap::canOccupy(const Vec2& position, float halfWidth, float halfHeight) const {
-    const float epsilon = 0.001f;
-
-    int left = static_cast<int>(std::floor((position.x - halfWidth) / kTileSize));
-
-    int right = static_cast<int>(std::floor((position.x + halfWidth - epsilon) / kTileSize));
-
-    int bottom = static_cast<int>(std::floor((position.y - halfHeight) / kTileSize));
-
-    int top = static_cast<int>(std::floor((position.y + halfHeight - epsilon) / kTileSize));
-
-    for (int y = bottom; y <= top; ++y) {
-        for (int col = left; col <= right; ++col) {
-            int row = kRows - 1 - y;
-
-            if (!isWalkable(row, col)) {
-                return false;
-            }
-        }
-    }
-
-    return true;
+    return config().canOccupy({position.x, position.y}, halfWidth, halfHeight);
 }
