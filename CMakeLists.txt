@@ -105,6 +105,7 @@ list(APPEND GAME_HEADER
      Classes/Player/Player.h
      Classes/Map/KitchenMap.h
      Classes/Scenes/GameScene.h
+     Classes/Scenes/RoundManager.h
      Classes/Order/ScoreManager.h
      Classes/UI/OrderPanel.h
      Classes/Order.h

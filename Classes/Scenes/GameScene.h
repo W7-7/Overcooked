@@ -23,6 +23,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "RoundManager.h"
 
 class GameScene : public cocos2d::Scene {
 public:
@@ -36,7 +37,7 @@ public:
     void startRound();
 
     bool hasRoundStarted() const {
-        return roundStarted_;
+        return round_.hasStarted();
     }
 
     int playerCount() const {
@@ -49,11 +50,11 @@ public:
 
     //当前回合是否已经结束；供 Player 禁止移动和交互
     bool isRoundFinished() const {
-        return roundFinished_;
+        return round_.isFinished();
     }
 
     bool isGamePaused() const {
-        return gamePaused_;
+        return round_.isPaused();
     }
 
 private:
@@ -119,7 +120,7 @@ private:
     cocos2d::Label* pauseLabel_ = nullptr;
     cocos2d::LayerColor* startBackground_ = nullptr;
     cocos2d::Label* startLabel_ = nullptr;
-    bool gamePaused_ = false;
+    
 
     std::vector<StationSlot> stations_;
 
@@ -141,8 +142,8 @@ private:
 
     void refreshRoundTimeBar();
 
-    bool roundFinished_ = false;
-    bool roundStarted_ = false;
+    
+    RoundManager round_;
     int playerCount_ = 1;
 
     void refreshStartPrompt();

@@ -254,7 +254,7 @@ static bool overlapsBottle(const Player& player, const Vec2& pos, const Vec2& bo
 }
 
 bool GameScene::transferPlayerItem(Player& sender) {
-    if (playerCount_ != 2 || !hasRoundStarted() || gamePaused_ || roundFinished_ || !map_ ||
+    if (playerCount_ != 2 || !hasRoundStarted() || isGamePaused() || isRoundFinished() || !map_ ||
         players_.size() != 2) {
         return false;
     }
@@ -642,7 +642,6 @@ void GameScene::rebuildStations() {
 }
 
 void GameScene::updateStationVisuals() {
-
     for (auto& station : stations_) {
         std::string basePath;
         std::string itemPath;
@@ -667,7 +666,8 @@ void GameScene::updateStationVisuals() {
             //烧焦前3秒冒浅烟，烧焦后改为浓烟
             if (auto smoke = station.smoke) {
                 const bool heavy = burning || state == kitchen::StoveState::Burnt;
-                const bool light = state == kitchen::StoveState::Cooked && stove.elapsedSeconds() >= 12;
+                const bool light =
+                    state == kitchen::StoveState::Cooked && stove.elapsedSeconds() >= 12;
                 smoke->setVisible(heavy || light || station.mist > 0);
 
                 if (smoke->isVisible()) {
@@ -839,11 +839,11 @@ static void playerCell(const Player& player, int& playerRow, int& playerCol) {
 }
 
 void GameScene::interactPlayer(Player& player) {
-    if (!hasRoundStarted() || gamePaused_) {
+    if (!hasRoundStarted() || isGamePaused()) {
         return;
     }
     //回合结束后禁止继续使用厨房设施或出餐。
-    if (roundFinished_) {
+    if (isRoundFinished()) {
         player.showInteractionMessage("Round Finished!");
         return;
     }
@@ -1327,12 +1327,12 @@ void GameScene::interactPlayer(Player& player) {
 
 //每帧更新厨房加工
 void GameScene::update(float dt) {
-    if (!hasRoundStarted() || gamePaused_) {
+    if (!hasRoundStarted() || isGamePaused()) {
         return;
     }
     //回合结束后冻结切菜、烹饪和设施状态。
     //关卡切换由独立键盘监听处理，不受此限制。
-    if (roundFinished_) {
+    if (isRoundFinished()) {
         return;
     }
 
@@ -1463,7 +1463,6 @@ void GameScene::switchLevel(int level) {
     }
 
     //新关卡只重建设施一次
-    gamePaused_ = false;
     if (pauseBackground_) {
         pauseBackground_->setVisible(false);
     }
@@ -1492,7 +1491,7 @@ void GameScene::switchLevel(int level) {
 //订单初始化
 void GameScene::resetOrders(int level) {
     unschedule("order-countdown");
-    roundStarted_ = false;
+    round_.reset();
     refreshStartPrompt();
     if (startBackground_) {
         startBackground_->setVisible(true);
@@ -1509,8 +1508,6 @@ void GameScene::resetOrders(int level) {
 
     targetScore_ = level == 3 ? 550 : level == 2 ? 450 : 300;
 
-    roundFinished_ = false;
-    gamePaused_ = false;
     if (resultOverlay_) {
         resultOverlay_->setVisible(false);
     }
@@ -1559,7 +1556,7 @@ void GameScene::refreshStartPrompt() {
 }
 
 void GameScene::startRound() {
-    if (!map_ || roundStarted_ || roundFinished_) {
+    if (!map_ || hasRoundStarted() || isRoundFinished()) {
         return;
     }
 
@@ -1571,7 +1568,7 @@ void GameScene::startRound() {
         }
     }
     stopAllPlayers();
-    roundStarted_ = true;
+    round_.start();
     if (startBackground_) {
         startBackground_->setVisible(false);
     }
@@ -1593,7 +1590,7 @@ void GameScene::startRound() {
     schedule(
         [this, spawnInterval, maxActiveOrders, elapsedSeconds, nextDish, level,
          nextType = 0](float) mutable {
-            if (gamePaused_ || roundFinished_) {
+            if (isGamePaused() || isRoundFinished()) {
                 return;
             }
             const restaurant::Dish rotation[] = {restaurant::Dish::Salad,
@@ -1601,8 +1598,6 @@ void GameScene::startRound() {
                                                  restaurant::Dish::TomatoMeatPlatter};
 
             const int newlyExpired = orders_.tickOneSecond();
-
-            
 
             if (newlyExpired > 0) {
                 const int deduction = scoring_.recordTimeout(newlyExpired);
@@ -1617,7 +1612,7 @@ void GameScene::startRound() {
             roundSecondsLeft_ = 180 - elapsedSeconds;
 
             if (elapsedSeconds >= 180) {
-                roundFinished_ = true;
+                round_.finish();
                 refreshOrderLabel();
 
                 int unfinishedCount = 0;
@@ -1658,7 +1653,7 @@ void GameScene::startRound() {
 
 //出餐与计分
 bool GameScene::servePlate(kitchen::Plate& plate) {
-    if (!roundStarted_ || gamePaused_ || roundFinished_) {
+    if (!hasRoundStarted() || isGamePaused() || isRoundFinished()) {
         return false;
     }
 
@@ -1698,8 +1693,7 @@ bool GameScene::applyDelivery(const restaurant::DeliveryResult& result) {
 //刷新订单文字
 //结算时保留两侧的订单和分数
 void GameScene::showRoundResult(bool success) {
-    roundFinished_ = true;
-    gamePaused_ = false;
+    round_.finish();
     unschedule("order-countdown");
 
     if (pauseBackground_) {
@@ -1759,7 +1753,7 @@ void GameScene::refreshRoundTimeBar() {
     roundTimeBar_->clear();
     roundTimeBar_->removeAllChildren();
 
-    if (roundFinished_) {
+    if (isRoundFinished()) {
         return;
     }
 
@@ -1857,17 +1851,17 @@ void GameScene::refreshOrderLabel() {
 
 //关卡切换键盘
 void GameScene::togglePause() {
-    if (!roundStarted_ || roundFinished_) {
+    if (!hasRoundStarted() || isRoundFinished()) {
         return;
     }
-    gamePaused_ = !gamePaused_;
+    round_.togglePause();
     if (pauseBackground_) {
-        pauseBackground_->setVisible(gamePaused_);
+        pauseBackground_->setVisible(isGamePaused());
     }
     if (pauseLabel_) {
-        pauseLabel_->setVisible(gamePaused_);
+        pauseLabel_->setVisible(isGamePaused());
     }
-    if (gamePaused_) {
+    if (isGamePaused()) {
         stopAllPlayers();
     }
 }
@@ -1877,7 +1871,6 @@ void GameScene::restartCurrentLevel() {
         return;
     }
     const int level = map_->getCurrentLevel();
-    gamePaused_ = false;
     if (pauseBackground_) {
         pauseBackground_->setVisible(false);
     }
@@ -1897,7 +1890,7 @@ void GameScene::setupKeyboard() {
         switch (keyCode) {
             case EventKeyboard::KeyCode::KEY_1:
             case EventKeyboard::KeyCode::KEY_2:
-                if (!roundStarted_ && !roundFinished_) {
+                if (!hasRoundStarted() && !isRoundFinished()) {
                     playerCount_ = keyCode == EventKeyboard::KeyCode::KEY_2 ? 2 : 1;
                     refreshStartPrompt();
                 }
