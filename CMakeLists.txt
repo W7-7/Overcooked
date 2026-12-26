@@ -62,11 +62,62 @@ endif()
 list(APPEND GAME_SOURCE
      Classes/AppDelegate.cpp
      Classes/HelloWorldScene.cpp
-     )
+     Classes/Kitchen/CuttingStation.cpp
+     Classes/Kitchen/Food.cpp
+     Classes/Kitchen/IngredientSource.cpp
+     Classes/Kitchen/Plate.cpp
+     Classes/Kitchen/PlateView.cpp
+     Classes/Kitchen/PlateRack.cpp
+     Classes/Kitchen/StationProgressBar.cpp
+     Classes/Kitchen/Stove.cpp
+     Classes/Kitchen/TrashBin.cpp
+     Classes/Kitchen/Worktop.cpp
+     Classes/Player/Player.cpp
+     Classes/Map/KitchenMap.cpp
+     Classes/Map/LevelConfig.cpp
+     Classes/Player/InteractionManager.cpp
+     Classes/Scenes/GameScene.cpp
+     Classes/Order/ScoreManager.cpp
+     Classes/UI/OrderPanel.cpp
+     Classes/UI/ResultPanel.cpp
+)
 list(APPEND GAME_HEADER
      Classes/AppDelegate.h
+     Classes/GameTexture.h
+     Classes/RecipeBook.h
+     Classes/Kitchen/ResourcePaths.h
      Classes/HelloWorldScene.h
-     )
+     Classes/Kitchen/BoxView.h
+     Classes/Kitchen/CuttingStation.h
+     Classes/Kitchen/FireArt.h
+     Classes/Kitchen/Food.h
+     Classes/Kitchen/IngredientSource.h
+     Classes/Kitchen/ManualStation.h
+     Classes/Kitchen/PackingStation.h
+     Classes/Kitchen/Plate.h
+     Classes/Kitchen/PlateView.h
+     Classes/Kitchen/DirtyPlateRack.h
+     Classes/Kitchen/PlateReturnManager.h
+     Classes/Kitchen/WashingStation.h
+     Classes/Kitchen/PlateCycle.h
+     Classes/Kitchen/PlateRack.h
+     Classes/Kitchen/StationProgressBar.h
+     Classes/Kitchen/Stove.h
+     Classes/Kitchen/TrashBin.h
+     Classes/Kitchen/Worktop.h
+     Classes/Player/Player.h
+     Classes/Map/KitchenMap.h
+     Classes/Map/LevelConfig.h
+     Classes/Player/InteractionManager.h
+     Classes/Scenes/GameScene.h
+     Classes/Scenes/RoundManager.h
+     Classes/Order/ScoreManager.h
+     Classes/UI/OrderPanel.h
+     Classes/UI/ResultPanel.h
+     Classes/Order.h
+     Classes/Recipe.h
+     Classes/PlateDelivery.h
+)
 
 if(ANDROID)
     # change APP_NAME to the share library name for Android, it's value depend on AndroidManifest.xml
@@ -160,4 +211,11 @@ endif()
 if(LINUX OR WINDOWS)
     cocos_get_resource_path(APP_RES_DIR ${APP_NAME})
     cocos_copy_target_res(${APP_NAME} LINK_TO ${APP_RES_DIR} FOLDERS ${GAME_RES_FOLDER})
+endif()
+
+# Automated tests
+include(CTest)
+
+if(BUILD_TESTING)
+    add_subdirectory(tests)
 endif()

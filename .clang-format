@@ -1,0 +1,29 @@
+BasedOnStyle: Google
+Language: Cpp
+IndentWidth: 4
+ContinuationIndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+AccessModifierOffset: -4
+NamespaceIndentation: All
+BreakBeforeBraces: Attach
+InsertBraces: true
+PointerAlignment: Left
+DerivePointerAlignment: false
+ReferenceAlignment: Left
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortLambdasOnASingleLine: Empty
+SeparateDefinitionBlocks: Always
+SortIncludes: Never
+ReflowComments: Never
+SpacesInLineCommentPrefix:
+  Minimum: 0
+  Maximum: 0
+FixNamespaceComments: false
+MaxEmptyLinesToKeep: 1
+BreakStringLiterals: false
+AlignTrailingComments: Never
